@@ -120,8 +120,18 @@ async function navigate(v,d=null) {
     if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report}); else notice('Módulo administrativo indisponível.');
   }
 }
+function renderIdentity() {
+  $('preferencia').hidden=!!me.nomePreferido;
+  $('identidade').textContent=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
+}
+listen($('preferencia'),'submit',async()=>{
+  const nomePreferido=$('preferencia').elements.nomePreferido.value.trim();
+  if (!nomePreferido) return notice('Informe um nome para exibição.');
+  const saved=await api('conta/nome-preferido','PUT',{nomePreferido});
+  me.nomePreferido=saved.nomePreferido; renderIdentity(); notice('Nome de exibição salvo.');
+});
 async function openPortal() {
-  me=await api('me'); $('identidade').textContent=`Minha conta · ${me.nome} (${me.perfil})`;
+  me=await api('me'); renderIdentity();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
   $('acesso').hidden=true; $('menu').hidden=$('portal').hidden=false; await navigate('biblioteca');
 }

@@ -8,6 +8,11 @@ test('bootstrap, cadastro administrativo e login imediato',async t=>{
   request(){const p={};return {input(k,type,v){p[k]=v;},async query(q){
    if(q.startsWith('SELECT id,nome,perfil,setorId,senhaHash')) return {recordset:rows.has(p.e)?[rows.get(p.e)]:[]};
    if(q.startsWith('SELECT u.id'))return {recordset:[...rows.values()].filter(u=>p.id===undefined||u.id===p.id).map(({senhaHash,...u})=>({...u,setorNome:u.setorId?'Setor':null}))};
+   if(q.startsWith('SELECT nomePreferido')||q.startsWith('UPDATE dbo.Usuarios SET nomePreferido')){
+    assert.match(q,/ WHERE id=@id$/);const u=[...rows.values()].find(u=>u.id===p.id);
+    if(u&&q.startsWith('UPDATE'))u.nomePreferido=p.n;
+    return {recordset:u?[{nomePreferido:u.nomePreferido??null}]:[]};
+   }
    if(q.startsWith('SELECT senhaHash'))return {recordset:[...rows.values()].filter(u=>u.id===p.id)};
    if(q.startsWith('UPDATE dbo.Usuarios SET senhaHash')){const u=[...rows.values()].find(v=>v.id===p.id&&v.senhaHash===p.old);if(u)u.senhaHash=p.h;return {recordset:u?[{id:u.id}]:[]};}
    if(q.includes('FROM dbo.Documentos d')){
@@ -36,7 +41,13 @@ test('bootstrap, cadastro administrativo e login imediato',async t=>{
   if(setorId) assert.equal((await api('usuarios',{...data,setorId:null},admin)).status,400);
   assert.equal((await api('usuarios',data,admin)).status,201);assert.notEqual(rows.get(email).senhaHash,senha);
   assert.equal((await login(email,'incorreta')).status,401);const r=await login(email);assert.equal(r.status,200);const session=cookie(r);
-  assert.deepEqual(await (await api('me',null,session)).json(),{nome:'Teste',perfil,setorId});
+  assert.deepEqual(await (await api('me',null,session)).json(),{nome:'Teste',perfil,setorId,nomePreferido:null});
+  const pref='conta/nome-preferido';
+  assert.equal((await api(pref,{nomePreferido:'Apelido'},'','PUT')).status,401);
+  for(const valor of ['   ','x'.repeat(161)])assert.equal((await api(pref,{nomePreferido:valor},session,'PUT')).status,400);
+  assert.deepEqual(await (await api(pref,{id:1,nomePreferido:'  Apelido  '},session,'PUT')).json(),{nomePreferido:'Apelido'});
+  assert.equal((await (await api('me',null,admin)).json()).nomePreferido,null);
+  assert.deepEqual(await (await api('me',null,cookie(await login(email)))).json(),{nome:'Teste',perfil,setorId,nomePreferido:'Apelido'});
   const conta=await (await api('conta',null,session)).json();assert.equal(conta.email,email);assert.equal(conta.setorId,setorId);assert.ok(!('senhaHash' in conta));
   assert.equal((await api('usuarios/'+conta.id,null,session)).status,setorId?403:200);
   assert.equal((await api('usuarios',null,session)).status,setorId?403:200);

@@ -45,7 +45,16 @@ function application(secure){
  const {nome,perfil,setorId}=row, me={nome,perfil,setorId}, token=randomBytes(32).toString('hex');sessions.set(token,{id:row.id,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
  api.use((r,s,next)=>{const token=(r.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);const session=sessions.get(token);if(!session||session.until<=Date.now())fail(401);r.token=token;r.me=session.me;r.scope=r.me.perfil===admin?0:r.me.setorId??-1;next();});
  const roles=(...allowed)=>(r,s,next)=>allowed.includes(r.me.perfil)?next():s.sendStatus(403);
- api.get('/me',(r,s)=>s.json(r.me));api.post('/logout',(r,s)=>{sessions.delete(r.token);s.clearCookie(cookie,options).status(204).end();});
+ api.get('/me',async(r,s)=>{
+  const [row]=await query('SELECT nomePreferido FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});if(!row)fail(401);
+  s.json({...r.me,nomePreferido:row.nomePreferido});
+ });
+ api.put('/conta/nome-preferido',...json,async(r,s)=>{
+  const {nomePreferido}=r.body;if(!text(nomePreferido,160))fail(400);
+  const [row]=await query('UPDATE dbo.Usuarios SET nomePreferido=@n OUTPUT inserted.nomePreferido WHERE id=@id',{id:sessions.get(r.token).id,n:nomePreferido.trim()});if(!row)fail(404);
+  s.json(row);
+ });
+ api.post('/logout',(r,s)=>{sessions.delete(r.token);s.clearCookie(cookie,options).status(204).end();});
  api.post('/usuarios',roles(admin),...json,async(r,s)=>{const {nome,email:e,senha,perfil,setorId=null}=r.body;if(!text(nome,160)||!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
  s.status(201).json((await query('INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id VALUES(@n,@e,@h,@p,@s)',{n:nome.trim(),e:e.trim(),h:await hash(senha),p:perfil,s:setorId}))[0]);});
  const users='SELECT u.id,u.nome,u.email,u.perfil,u.setorId,t.nome AS setorNome FROM dbo.Usuarios u LEFT JOIN dbo.Setores t ON t.id=u.setorId';
