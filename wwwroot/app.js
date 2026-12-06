@@ -1,6 +1,12 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id), doc = $('doc'), file = doc.elements.arquivo;
+$('ver-senha').addEventListener('click', e => {
+  const field = $('senha-login'), show = field.type === 'password';
+  field.type = show ? 'text' : 'password';
+  e.currentTarget.textContent = show ? 'Ocultar' : 'Mostrar';
+  e.currentTarget.setAttribute('aria-label', e.currentTarget.textContent + ' senha');
+});
 const buttons = [...document.querySelectorAll('#menu [data-view]')];
 let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view;
 const notice = text => { $('aviso').textContent = text; };
