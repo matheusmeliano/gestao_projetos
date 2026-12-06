@@ -29,7 +29,7 @@ const dest='SELECT s.id'+subs+' WHERE s.id=@sub AND (@scope=0 OR g.setorId=@scop
 const levels={
  setores:['SELECT id,nome FROM dbo.Setores WHERE @scope=0 OR id=@scope','INSERT dbo.Setores(nome) OUTPUT inserted.id SELECT @n WHERE @scope=0'],
  grupos:['SELECT id,nome,setorId FROM dbo.Grupos WHERE @scope=0 OR setorId=@scope','INSERT dbo.Grupos(nome,setorId) OUTPUT inserted.id SELECT @n,id FROM dbo.Setores WHERE id=@parent AND (@scope=0 OR id=@scope)'],
- subgrupos:['SELECT s.id,s.nome,s.grupoId'+subs+' WHERE @scope=0 OR g.setorId=@scope','INSERT dbo.Subgrupos(nome,grupoId) OUTPUT inserted.id SELECT @n,id FROM dbo.Grupos WHERE id=@parent AND (@scope=0 OR setorId=@scope)']
+ subgrupos:['SELECT s.id,s.nome,s.grupoId,s.paiId'+subs+' WHERE @scope=0 OR g.setorId=@scope','INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id SELECT @n,g.id,@sub FROM dbo.Grupos g WHERE g.id=@parent AND (@scope=0 OR g.setorId=@scope) AND (@sub IS NULL OR EXISTS(SELECT 1 FROM dbo.Subgrupos p WHERE p.id=@sub AND p.grupoId=g.id))']
 };
 function application(secure){
  const app=express(), api=express.Router(), sessions=new Map(), ttl=4*3600000;
@@ -41,16 +41,38 @@ function application(secure){
  api.use((r,s,next)=>{s.set('Cache-Control','no-store'); if(r.method!=='GET'&&r.get('X-Requested-With')!=='XMLHttpRequest')fail(403);next();});
  const json=[(r,s,next)=>r.is('application/json')?next():s.sendStatus(415),express.json({limit:11*1024*1024,inflate:false}),(r,s,next)=>{if(!r.body||Array.isArray(r.body))fail(400);next();}];
  api.post('/login',...json,async(r,s)=>{const {email:e,senha}=r.body;if(!email(e)||typeof senha!=='string'||!senha.length||senha.length>256)fail(401);
- const [row]=await query('SELECT nome,perfil,setorId,senhaHash FROM dbo.Usuarios WHERE email=@e',{e:e.trim()});if(!row||!await verify(senha,row.senhaHash))fail(401);
- const {nome,perfil,setorId}=row, me={nome,perfil,setorId}, token=randomBytes(32).toString('hex');sessions.set(token,{me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
+ const [row]=await query('SELECT id,nome,perfil,setorId,senhaHash FROM dbo.Usuarios WHERE email=@e',{e:e.trim()});if(!row||!await verify(senha,row.senhaHash))fail(401);
+ const {nome,perfil,setorId}=row, me={nome,perfil,setorId}, token=randomBytes(32).toString('hex');sessions.set(token,{id:row.id,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
  api.use((r,s,next)=>{const token=(r.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);const session=sessions.get(token);if(!session||session.until<=Date.now())fail(401);r.token=token;r.me=session.me;r.scope=r.me.perfil===admin?0:r.me.setorId??-1;next();});
  const roles=(...allowed)=>(r,s,next)=>allowed.includes(r.me.perfil)?next():s.sendStatus(403);
  api.get('/me',(r,s)=>s.json(r.me));api.post('/logout',(r,s)=>{sessions.delete(r.token);s.clearCookie(cookie,options).status(204).end();});
  api.post('/usuarios',roles(admin),...json,async(r,s)=>{const {nome,email:e,senha,perfil,setorId=null}=r.body;if(!text(nome,160)||!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
  s.status(201).json((await query('INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id VALUES(@n,@e,@h,@p,@s)',{n:nome.trim(),e:e.trim(),h:await hash(senha),p:perfil,s:setorId}))[0]);});
+ const users='SELECT u.id,u.nome,u.email,u.perfil,u.setorId,t.nome AS setorNome FROM dbo.Usuarios u LEFT JOIN dbo.Setores t ON t.id=u.setorId';
+ const showUser=async(id,s)=>{const [row]=await query(users+' WHERE u.id=@id',{id});if(!row)fail(404);s.json(row);};
+ const revoke=(id,keep)=>{for(const [token,v] of sessions)if(v.id===id&&token!==keep)sessions.delete(token);};
+ api.get('/conta',(r,s)=>showUser(sessions.get(r.token).id,s));
+ api.put('/conta/senha',...json,async(r,s)=>{
+  const {senhaAtual,novaSenha}=r.body,id=sessions.get(r.token).id;
+  if(typeof senhaAtual!=='string'||!senhaAtual.length||senhaAtual.length>256||!password(novaSenha))fail(400);
+  const [u]=await query('SELECT senhaHash FROM dbo.Usuarios WHERE id=@id',{id});if(!u||!await verify(senhaAtual,u.senhaHash))fail(403);
+  const rows=await query('UPDATE dbo.Usuarios SET senhaHash=@h OUTPUT inserted.id WHERE id=@id AND senhaHash COLLATE Latin1_General_100_BIN2=@old',{id,h:await hash(novaSenha),old:u.senhaHash});if(!rows.length)fail(409);
+  revoke(id,r.token);s.status(204).end();
+ });
+ api.get('/usuarios',roles(admin),async(r,s)=>s.json(await query(users+' ORDER BY u.nome,u.id')));
+ api.get('/usuarios/:id',roles(admin),(r,s)=>showUser(+r.params.id,s));
+ api.put('/usuarios/:id',roles(admin),...json,async(r,s)=>{
+  const {nome,email:e,perfil,setorId=null}=r.body,id=+r.params.id;
+  if(!text(nome,160)||!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
+  if(id===sessions.get(r.token).id&&perfil!==admin)fail(409);
+  const rows=await query('UPDATE dbo.Usuarios SET nome=@n,email=@e,perfil=@p,setorId=@s OUTPUT inserted.id WHERE id=@id',{id,n:nome.trim(),e:e.trim(),p:perfil,s:setorId});if(!rows.length)fail(404);
+  revoke(id);s.status(204).end();
+ });
+ const rename={setores:' FROM dbo.Setores x WHERE x.id=@id AND @scope=0',grupos:' FROM dbo.Grupos x WHERE x.id=@id AND (@scope=0 OR x.setorId=@scope)',subgrupos:' FROM dbo.Subgrupos x JOIN dbo.Grupos g ON g.id=x.grupoId WHERE x.id=@id AND (@scope=0 OR g.setorId=@scope)'};
  for(const [level,[select,insert]] of Object.entries(levels)){
- api.get('/'+level,async(r,s)=>s.json(await query(select+' ORDER BY nome,id',{scope:r.scope})));
- api.post('/'+level,roles(...(level==='setores'?[admin]:[admin,gestor])),...json,async(r,s)=>{const {nome,setorId,grupoId}=r.body,parent=level==='grupos'?setorId:grupoId;if(!text(nome,160)||level!=='setores'&&!positive(parent))fail(400);const [row]=await query(insert,{n:nome.trim(),parent:parent??null,scope:r.scope});if(!row)fail(404);s.status(201).json(row);});}
+ api.put('/'+level+'/:id',roles(admin),...json,async(r,s)=>{const {nome}=r.body;if(!text(nome,160))fail(400);const rows=await query('UPDATE x SET nome=@n OUTPUT inserted.id'+rename[level],{n:nome.trim(),scope:r.scope,id:+r.params.id});if(!rows.length)fail(404);s.status(204).end();});
+ api.get('/'+level,async(r,s)=>s.json(await query(select+(level==='subgrupos'?' ORDER BY s.nome,s.id':' ORDER BY nome,id'),{scope:r.scope})));
+ api.post('/'+level,roles(admin),...json,async(r,s)=>{const {nome,setorId,grupoId,paiId=null}=r.body,parent=level==='grupos'?setorId:grupoId;if(!text(nome,160)||level!=='setores'&&!positive(parent)||level==='subgrupos'&&paiId!==null&&!positive(paiId))fail(400);const [row]=await query(insert,{n:nome.trim(),parent:parent??null,sub:level==='subgrupos'?paiId:null,scope:r.scope});if(!row)fail(404);s.status(201).json(row);});}
  api.param('id',(r,s,next,id)=>/^-?\d+$/.test(id)&&Number(id)>=-2147483648&&Number(id)<=2147483647?next():s.sendStatus(404));
  api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.arquivado"+docs+" AND d.arquivado=@a AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{scope:r.scope,q,a:arquivados.toLowerCase()==='true'}));});
  api.get('/documentos/:id/download',async(r,s)=>{const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+' AND d.id=@id',{scope:r.scope,id:+r.params.id});if(!row)fail(404);s.set({'X-Content-Type-Options':'nosniff','Content-Disposition':disposition(row.nomeArquivo),'Content-Type':'application/octet-stream'}).send(row.arquivo);});
@@ -71,4 +93,5 @@ async function main(){if(process.argv[2]==='bootstrap-admin'){try{await bootstra
  if(!secure&&(env.GP_TLS_CERT||env.GP_TLS_KEY||env.NODE_ENV==='production'||!['127.0.0.1','::1'].includes(host)))throw Error('HTTPS obrigatório para implantação.');
  const app=application(secure),server=secure?require('node:https').createServer({cert:readFileSync(env.GP_TLS_CERT),key:readFileSync(env.GP_TLS_KEY)},app):require('node:http').createServer(app);
  server.listen(port,host,()=>console.log(`Portal: ${secure?'https':'http'}://${host.includes(':')?'['+host+']':host}:${server.address().port}/`));}
-main().catch(()=>{console.error('Não foi possível iniciar ou executar o comando. Verifique argumentos, terminal e configuração.');process.exitCode=1;});
+module.exports={application,bootstrap};
+if(require.main===module)main().catch(()=>{console.error('Não foi possível iniciar ou executar o comando. Verifique argumentos, terminal e configuração.');process.exitCode=1;});

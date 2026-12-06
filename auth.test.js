@@ -1,0 +1,59 @@
+'use strict';
+const {test}=require('node:test'), assert=require('node:assert/strict');
+
+test('bootstrap, cadastro administrativo e login imediato',async t=>{
+ const senha='segredo-sintetico', rows=new Map();
+ class Pool {
+  on(){return this;} async connect(){return this;}
+  request(){const p={};return {input(k,type,v){p[k]=v;},async query(q){
+   if(q.startsWith('SELECT id,nome,perfil,setorId,senhaHash')) return {recordset:rows.has(p.e)?[rows.get(p.e)]:[]};
+   if(q.startsWith('SELECT u.id'))return {recordset:[...rows.values()].filter(u=>p.id===undefined||u.id===p.id).map(({senhaHash,...u})=>({...u,setorNome:u.setorId?'Setor':null}))};
+   if(q.startsWith('SELECT senhaHash'))return {recordset:[...rows.values()].filter(u=>u.id===p.id)};
+   if(q.startsWith('UPDATE dbo.Usuarios SET senhaHash')){const u=[...rows.values()].find(v=>v.id===p.id&&v.senhaHash===p.old);if(u)u.senhaHash=p.h;return {recordset:u?[{id:u.id}]:[]};}
+   if(q.includes('FROM dbo.Documentos d')){
+    assert.match(q,/JOIN dbo\.Subgrupos s ON s\.id=d\.subgrupoId JOIN dbo\.Grupos g ON g\.id=s\.grupoId WHERE \(@scope=0 OR g\.setorId=@scope\)/);
+    const visible=[{id:1,setor:7},{id:2,setor:8}].filter(d=>!p.scope||d.setor===p.scope);
+    if(q.startsWith('SELECT d.id'))return {recordset:visible.map(({id})=>({id}))};
+    assert.match(q,/AND d\.id=@id/);return {recordset:visible.filter(d=>d.id===p.id).map(d=>({...d,nomeArquivo:'teste.txt',arquivo:Buffer.from('teste')}))};
+   }
+   assert.match(q,/^INSERT dbo\.Usuarios/);
+   const inicial=q.includes('WHERE NOT EXISTS');
+   if(inicial && [...rows.values()].some(u=>u.perfil==='Administrador')) return {recordset:[]};
+   rows.set(p.e,{id:rows.size+1,email:p.e,nome:p.n,perfil:inicial?'Administrador':p.p,setorId:p.s??null,senhaHash:p.h});return {recordset:[{id:rows.size}]};
+  }};}
+ }
+ const driver=require.resolve('mssql'); require.cache[driver]={loaded:true,exports:{ConnectionPool:Pool,NVarChar:()=>0,Int:0,MAX:-1}};
+ t.mock.method(require('./identity'),'readPassword',async()=>senha);
+ process.env.ConnectionStrings__GestaoProjetos='apenas-mock';
+ const {application,bootstrap}=require('./server');
+ const argv=process.argv;try{process.argv=['node','server','bootstrap-admin','Inicial','a@example.test'];await bootstrap(...process.argv.slice(3));await bootstrap('Outro','b@example.test');assert.equal(rows.size,1);}finally{process.argv=argv;}
+ const server=application(false).listen(0,'127.0.0.1');await require('node:events').once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const api=(path,data,cookie='',method=data?'POST':'GET')=>fetch(`http://127.0.0.1:${server.address().port}/api/${path}`,{method,headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest',cookie},body:data?JSON.stringify(data):undefined});
+ const login=(email,pass=senha)=>api('login',{email,senha:pass}); const cookie=r=>r.headers.get('set-cookie').split(';')[0];
+ const admin=cookie(await login('a@example.test'));assert.equal((await api('usuarios',{})).status,401);
+ for(const perfil of ['Colaborador','Gestor','Administrador']){
+  const email=perfil+'@example.test', setorId=perfil==='Administrador'?null:7, data={nome:'Teste',email,senha,perfil,setorId};
+  if(setorId) assert.equal((await api('usuarios',{...data,setorId:null},admin)).status,400);
+  assert.equal((await api('usuarios',data,admin)).status,201);assert.notEqual(rows.get(email).senhaHash,senha);
+  assert.equal((await login(email,'incorreta')).status,401);const r=await login(email);assert.equal(r.status,200);const session=cookie(r);
+  assert.deepEqual(await (await api('me',null,session)).json(),{nome:'Teste',perfil,setorId});
+  const conta=await (await api('conta',null,session)).json();assert.equal(conta.email,email);assert.equal(conta.setorId,setorId);assert.ok(!('senhaHash' in conta));
+  assert.equal((await api('usuarios/'+conta.id,null,session)).status,setorId?403:200);
+  assert.equal((await api('usuarios',null,session)).status,setorId?403:200);
+  for(const level of ['setores','grupos','subgrupos']){
+   assert.equal((await api(level,{},session)).status,setorId?403:400);
+   assert.equal((await api(level+'/1',{},session,'PUT')).status,setorId?403:400);
+  }
+  assert.deepEqual(await (await api('documentos',null,session)).json(),setorId?[{id:1}]:[{id:1},{id:2}]);
+  for(const id of [1,2]){
+   const visible=id===1||!setorId;
+   assert.equal((await api(`documentos/${id}/download`,null,session)).status,visible?200:404);
+   for(const action of ['arquivar','restaurar'])assert.equal((await api(`documentos/${id}/${action}`,{},session)).status,perfil==='Colaborador'?403:visible?204:404);
+  }
+  const outra=cookie(await login(email)), troca={senhaAtual:senha,novaSenha:senha+'-nova'};
+  assert.equal((await api('conta/senha',{...troca,senhaAtual:'errada'},session,'PUT')).status,403);
+  assert.equal((await api('conta/senha',troca,session,'PUT')).status,204);assert.equal((await api('me',null,outra)).status,401);assert.equal((await login(email,troca.novaSenha)).status,200);
+  if(setorId)assert.equal((await api('usuarios',data,session)).status,403);
+  assert.equal((await api('logout',{},session)).status,204);assert.equal((await api('me',null,session)).status,401);
+ }
+});

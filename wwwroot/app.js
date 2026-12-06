@@ -1,112 +1,115 @@
+(() => {
 'use strict';
-const $ = id => document.getElementById(id);
-const field = (form, name) => form.elements.namedItem(name);
-const doc = $('doc');
-let setores = [], grupos = [], subgrupos = [], documentos = [], editando = null, consulta = 0;
+const $ = id => document.getElementById(id), doc = $('doc'), file = doc.elements.arquivo;
+const buttons = [...document.querySelectorAll('#menu [data-view]')];
+let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view;
 const notice = text => { $('aviso').textContent = text; };
-function listen(el, event, fn) {
-  el.addEventListener(event, async e => {
-    e.preventDefault();
-    const button = e.submitter;
-    if (button) button.disabled = true;
-    try { await fn(); } catch (err) { notice(err.message); }
-    finally { if (button) button.disabled = false; }
+const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
+const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : v === 'envio' ? writer() : ['conta','biblioteca'].includes(v));
+function listen(el,event,fn) {
+  el.addEventListener(event,async e => {
+    e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
+    try { await fn(e); } catch (err) { notice(err.message); } finally { if (b) b.disabled = false; }
   });
 }
-async function api(path, method = 'GET', data) {
+async function api(path,method='GET',body) {
   const headers = method === 'GET' ? {} : {'X-Requested-With':'XMLHttpRequest'};
-  let body = data;
-  if (data && !(data instanceof FormData)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(data); }
-  const r = await fetch('/api/' + path, {method, headers, body, credentials:'same-origin'});
+  if (body != null && !(body instanceof FormData)) { headers['Content-Type']='application/json'; body=JSON.stringify(body); }
+  const r = await fetch('/api/'+path,{method,headers,body,credentials:'same-origin'});
   if (!r.ok) {
-    if (r.status === 401 && !$('portal').hidden) location.reload();
-    const err = new Error(r.status === 401 ? 'Autenticação necessária. Confira seu e-mail e senha.' : r.status === 403 ? 'Seu perfil não tem permissão para esta ação.' : `Não foi possível concluir a solicitação (HTTP ${r.status}).`);
-    err.status = r.status; throw err;
+    if (r.status === 401 && me) location.reload();
+    if (r.status === 403 && path === 'conta/senha') throw new Error('Senha atual incorreta.');
+    const err = new Error(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? 'Seu perfil não tem permissão para esta ação.' : `Não foi possível concluir a solicitação (HTTP ${r.status}).`);
+    err.status=r.status; throw err;
   }
-  if (method === 'GET') return r.json();
+  if (r.status !== 204 && r.headers.get('content-type')?.includes('json')) return r.json();
 }
-function node(tag, text) { const el = document.createElement(tag); el.textContent = text; return el; }
-function options(select, items, placeholder, label = x => x.nome) {
-  const previous = select.value;
-  select.replaceChildren(new Option(placeholder, ''));
-  for (const item of items) select.add(new Option(label(item), item.id));
-  if (items.some(x => String(x.id) === previous)) select.value = previous;
+function node(tag,text) { const e=document.createElement(tag); e.textContent=text; return e; }
+function options(el,items,label,name=x=>x.nome) {
+  const old=el.value; el.replaceChildren(new Option(label,''));
+  for (const x of items) el.add(new Option(name(x),x.id));
+  if (items.some(x=>String(x.id)===old)) el.value=old;
 }
-const lookup = (items, id) => items.find(x => String(x.id) === String(id));
-function groupPath(g) { return [lookup(setores,g.setorId)?.nome,g.nome].filter(Boolean).join(' / '); }
-function subPath(s) { const g = lookup(grupos,s.grupoId); return g ? groupPath(g) + ' / ' + s.nome : s.nome; }
+const find=(items,id)=>items.find(x=>String(x.id)===String(id));
+const groupPath=g=>[find(setores,g.setorId)?.nome,g.nome].filter(Boolean).join(' / ');
+const subPath=s=>[find(grupos,s.grupoId) && groupPath(find(grupos,s.grupoId)),s.nome].filter(Boolean).join(' / ');
 function filters() {
-  const s = $('fs').value, g = $('fg');
-  const available = grupos.filter(x => !s || String(x.setorId) === s);
-  options(g, available, 'Todos os grupos', groupPath);
-  options($('fu'), subgrupos.filter(x => g.value ? String(x.grupoId) === g.value : !s || lookup(available,x.grupoId)), 'Todos os subgrupos', subPath);
-  render();
+  const s=$('fs').value, gs=grupos.filter(x=>!s || String(x.setorId)===s);
+  options($('fg'),gs,'Todos os grupos',groupPath);
+  const g=$('fg').value; options($('fu'),subs.filter(x=>g ? String(x.grupoId)===g : !s || find(gs,x.grupoId)),'Todos os subgrupos',subPath); render();
+}
+function destinations() {
+  options($('eg'),grupos.filter(x=>String(x.setorId)===$('es').value),'Selecione um grupo');
+  options(doc.elements.subgrupoId,subs.filter(x=>String(x.grupoId)===$('eg').value),'Selecione um subgrupo');
+  $('eg').disabled=!$('es').value; doc.elements.subgrupoId.disabled=!$('eg').value;
 }
 async function hierarchy() {
-  [setores, grupos, subgrupos] = await Promise.all(['setores','grupos','subgrupos'].map(x => api(x)));
-  options($('fs'), setores, 'Todos os setores'); filters();
-  options(field(doc,'subgrupoId'), subgrupos, 'Selecione', subPath);
-  document.querySelectorAll('#admin select[name=setorId]').forEach(s => options(s,setores,'Selecione'));
-  document.querySelectorAll('#admin select[name=grupoId]').forEach(s => options(s,grupos,'Selecione',groupPath));
+  [setores,grupos,subs]=await Promise.all(['setores','grupos','subgrupos'].map(p=>api(p)));
+  options($('fs'),setores,'Todos os setores'); filters();
 }
-function editor(d = null) {
-  editando = d; doc.reset(); $('cancelar').hidden = !d;
-  $('editor').textContent = d ? 'Atualizar documento' : 'Enviar documento';
-  field(doc,'arquivo').required = !d;
-  $('rotuloArquivo').firstChild.textContent = d ? 'Novo arquivo (opcional)' : 'Arquivo';
-  if (d) { field(doc,'titulo').value = d.titulo; field(doc,'subgrupoId').value = d.subgrupoId; field(doc,'titulo').focus(); }
-}
-const pathFor = d => 'documentos/' + encodeURIComponent(d.id);
-function action(text, fn) { const b = node('button',text); b.type = 'button'; listen(b,'click',fn); return b; }
+function action(text,fn) { const b=node('button',text); b.type='button'; listen(b,'click',fn); return b; }
+const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
 function render() {
-  const list = $('lista'); list.replaceChildren();
-  for (const d of documentos) {
-    const sub = lookup(subgrupos,d.subgrupoId), group = sub && lookup(grupos,sub.grupoId);
-    if ([['fs',group?.setorId],['fg',sub?.grupoId],['fu',d.subgrupoId]].some(([key,id]) => $(key).value && $(key).value !== String(id))) continue;
-    const li = document.createElement('li'), link = node('a','Baixar');
-    link.href = '/api/' + pathFor(d) + '/download'; link.download = '';
-    li.append(node('strong',d.titulo),node('small',sub ? subPath(sub) : 'Subgrupo não disponível'), link);
-    if (!d.arquivado) li.append(action('Editar',() => editor(d)));
-    const verb = d.arquivado ? 'Restaurar' : 'Arquivar';
-    li.append(action(verb,async () => {
-      if (!confirm(`${verb} o documento “${d.titulo}”?`)) return;
-      await api(pathFor(d) + '/' + verb.toLowerCase(),'POST'); if (editando?.id === d.id) editor(); await search(); notice('Situação do documento atualizada.');
-    })); list.append(li);
+  const list=$('lista'); list.replaceChildren();
+  for (const d of docs) {
+    const sub=find(subs,d.subgrupoId), g=sub && find(grupos,sub.grupoId);
+    if ([['fs',g?.setorId],['fg',sub?.grupoId],['fu',d.subgrupoId]].some(([key,id])=>$(key).value && $(key).value!==String(id))) continue;
+    const row=node('li',''), title=node('div',''), link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download='';
+    title.append(node('strong',d.titulo),node('small',sub ? subPath(sub) : 'Subgrupo não disponível')); row.append(title,link);
+    if (writer()) {
+      if (!d.arquivado) row.append(action('Editar',()=>navigate('envio',d)));
+      const verb=d.arquivado?'Restaurar':'Arquivar'; row.append(action(verb,async()=>{
+        if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
+        await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); await search(); notice('Situação do documento atualizada.');
+      }));
+    }
+    list.append(row);
   }
   if (!list.children.length) list.append(node('li','Nenhum documento encontrado.'));
 }
 async function search() {
-  const serial = ++consulta;
-  const rows = await api('documentos?' + new URLSearchParams({q:$('q').value.trim(),arquivados:$('situacao').value}));
-  if (serial === consulta) { documentos = rows; render(); }
+  const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:$('q').value.trim(),arquivados:$('situacao').value}));
+  if (seq===serial) { docs=rows; render(); }
+}
+async function navigate(v,d=null) {
+  if (!allowed(v)) return;
+  view=v; notice(''); $('senha').reset(); doc.reset(); editing=null;
+  for (const b of buttons) { const active=b.dataset.view===v; $(b.dataset.view).hidden=!active; b.setAttribute('aria-current',active?'page':'false'); }
+  if (v==='biblioteca') { await hierarchy(); await search(); }
+  if (v==='envio') {
+    editing=d; $('editor').textContent=d?'Editar documento':'Enviar documento'; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
+    options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
+    if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; } }
+  }
+  if (v==='conta') {
+    $('dados').replaceChildren(); const a=await api('conta'); if (view!==v) return;
+    for (const [label,value] of [['Nome',a.nome],['E-mail',a.email],['Perfil',a.perfil],['Setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) if (value) $('dados').append(node('dt',label),node('dd',value));
+  }
+  if (v==='admin') {
+    const container=node('div',''); $('admin').replaceChildren(container);
+    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice}); else notice('Módulo administrativo indisponível.');
+  }
 }
 async function openPortal() {
-  const me = await api('me');
-  $('identidade').textContent = `${me.nome} · ${me.perfil}`;
-  $('admin').hidden = me.perfil !== 'Administrador'; $('acesso').hidden = true; $('portal').hidden = false;
-  await hierarchy(); await search();
+  me=await api('me'); $('identidade').textContent=`Minha conta · ${me.nome} (${me.perfil})`;
+  for (const b of buttons) b.hidden=!allowed(b.dataset.view);
+  $('acesso').hidden=true; $('menu').hidden=$('portal').hidden=false; await navigate('biblioteca');
 }
-listen($('login'),'submit',async () => { await api('login','POST',Object.fromEntries(new FormData($('login')))); $('login').reset(); notice(''); await openPortal(); });
-listen($('sair'),'click',async () => { await api('logout','POST'); location.reload(); });
+for (const b of buttons) listen(b,'click',()=>navigate(b.dataset.view));
+listen($('login'),'submit',async()=>{ await api('login','POST',Object.fromEntries(new FormData($('login')))); $('login').reset(); await openPortal(); });
+listen($('sair'),'click',async()=>{ await api('logout','POST'); location.reload(); });
 listen($('busca'),'submit',search); listen($('situacao'),'change',search);
 for (const key of ['fs','fg','fu']) listen($(key),'change',filters);
-listen($('cancelar'),'click',() => editor());
-listen(doc,'submit',async () => {
-  const data = new FormData(doc); if (!field(doc,'arquivo').files.length) data.delete('arquivo');
-  await api(editando ? pathFor(editando) : 'documentos', editando ? 'PUT' : 'POST',data);
-  editor(); await search(); notice('Documento salvo.');
+for (const key of ['es','eg']) listen($(key),'change',destinations);
+listen($('cancelar'),'click',()=>navigate('biblioteca'));
+const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
+listen(drop,'drop',e=>{ drop.classList.remove('over'); if (e.dataTransfer.files.length!==1) return notice('Selecione apenas um arquivo.'); file.files=e.dataTransfer.files; notice(''); });
+listen(doc,'submit',async()=>{
+  if (!writer() || view!=='envio') return;
+  if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
+  const data=new FormData(doc), f=file.files[0]; if (!f) data.delete('arquivo'); else if (!f.size || f.size>10485760) return notice('Selecione um arquivo não vazio de até 10 MB.');
+  await api(editing ? pathFor(editing) : 'documentos',editing?'PUT':'POST',data); await navigate('biblioteca'); notice('Documento salvo.');
 });
-function payload(form) {
-  const data = Object.fromEntries(new FormData(form));
-  for (const key of ['setorId','grupoId']) if (key in data) data[key] = lookup(key === 'setorId' ? setores : grupos,data[key]).id;
-  return data;
-}
-for (const [resource, title, parent, caption] of [['setores','setor'],['grupos','grupo','setorId','Setor'],['subgrupos','subgrupo','grupoId','Grupo']]) {
-  const form = document.createElement('form'), input = document.createElement('input'), label = node('label','Nome do ' + title);
-  input.name = 'nome'; input.required = true; label.append(input); form.append(label);
-  if (parent) { const s = document.createElement('select'), l = node('label',caption); s.name = parent; s.required = true; l.append(s); form.append(l); }
-  form.append(node('button','Cadastrar ' + title)); $('cadastros').append(form);
-  listen(form,'submit',async () => { await api(resource,'POST',payload(form)); form.reset(); await hierarchy(); notice('Hierarquia atualizada.'); });
-}
-listen($('usuario'),'submit',async () => { await api('usuarios','POST',payload($('usuario'))); $('usuario').reset(); notice('Usuário cadastrado.'); });
-openPortal().catch(err => { if (err.status !== 401) notice(err.message); });
+listen($('senha'),'submit',async()=>{ if (view!=='conta') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
+openPortal().catch(err=>{ if (err.status!==401) notice(err.message); });
+})();
