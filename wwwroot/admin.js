@@ -23,7 +23,7 @@
     form.append(label);
     return input;
   }
-  window.renderAdmin = function (container, {api, notice}) {
+  window.renderAdmin = function (container, {api, notice, report}) {
     const prefix = 'admin-' + ++sequence;
     const root = el('section'), back = el('a', 'Voltar à biblioteca');
     back.href = '#biblioteca';
@@ -53,7 +53,7 @@
             notice('Alterações salvas.');
             await load(active);
           }
-        } catch (err) { if (version === revision && container.contains(root)) notice(err.message); }
+        } catch (err) { if (version === revision && container.contains(root)) report(err); }
         finally { submit.disabled = false; }
       });
     }
@@ -159,7 +159,7 @@
       } catch (err) {
         if (version !== revision || !container.contains(root)) return;
         panel.replaceChildren(button('Tentar novamente', () => load(i)));
-        notice(err.message);
+        report(err);
       }
     }
     return load(0);

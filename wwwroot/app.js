@@ -10,25 +10,49 @@ $('ver-senha').addEventListener('click', e => {
 const buttons = [...document.querySelectorAll('#menu [data-view]')];
 let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view;
 const notice = text => { $('aviso').textContent = text; };
+const messages = new WeakMap();
+function uiError(text, status) {
+  const err = new Error();
+  err.status = status;
+  messages.set(err, text);
+  return err;
+}
+const report = err => notice(messages.get(err) ?? 'Não foi possível concluir a operação. Tente novamente.');
+document.addEventListener('invalid', ({target}) => {
+  const v = target.validity;
+  target.setCustomValidity(v.valueMissing ? (target.type === 'file' ? 'Selecione um arquivo.' : target.tagName === 'SELECT' ? 'Selecione uma opção.' : 'Preencha este campo.') :
+    v.typeMismatch && target.type === 'email' ? 'Informe um endereço de e-mail válido.' :
+    v.tooShort ? `Use pelo menos ${target.minLength} caracteres.` : v.tooLong ? `Use no máximo ${target.maxLength} caracteres.` : 'Confira o valor informado.');
+}, true);
+for (const event of ['input','change','reset']) document.addEventListener(event, ({target}) => {
+  for (const control of target.form?.elements ?? target.elements ?? []) control.setCustomValidity?.('');
+});
+const fileStatus = () => { $('nomeArquivo').textContent = file.files[0]?.name ?? 'Nenhum arquivo selecionado.'; };
+file.addEventListener('change', fileStatus);
+doc.addEventListener('reset', () => queueMicrotask(fileStatus));
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : v === 'envio' ? writer() : ['conta','biblioteca'].includes(v));
 function listen(el,event,fn) {
   el.addEventListener(event,async e => {
     e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
-    try { await fn(e); } catch (err) { notice(err.message); } finally { if (b) b.disabled = false; }
+    try { await fn(e); } catch (err) { report(err); } finally { if (b) b.disabled = false; }
   });
 }
 async function api(path,method='GET',body) {
   const headers = method === 'GET' ? {} : {'X-Requested-With':'XMLHttpRequest'};
   if (body != null && !(body instanceof FormData)) { headers['Content-Type']='application/json'; body=JSON.stringify(body); }
-  const r = await fetch('/api/'+path,{method,headers,body,credentials:'same-origin'});
+  let r;
+  try { r = await fetch('/api/'+path,{method,headers,body,credentials:'same-origin'}); }
+  catch { throw uiError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'); }
   if (!r.ok) {
     if (r.status === 401 && me) location.reload();
-    if (r.status === 403 && path === 'conta/senha') throw new Error('Senha atual incorreta.');
-    const err = new Error(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? 'Seu perfil não tem permissão para esta ação.' : `Não foi possível concluir a solicitação (HTTP ${r.status}).`);
-    err.status=r.status; throw err;
+    if (r.status === 403 && path === 'conta/senha') throw uiError('Senha atual incorreta.', r.status);
+    throw uiError(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? 'Seu perfil não tem permissão para esta ação.' : `Não foi possível concluir a solicitação (HTTP ${r.status}).`, r.status);
   }
-  if (r.status !== 204 && r.headers.get('content-type')?.includes('json')) return r.json();
+  if (r.status !== 204 && r.headers.get('content-type')?.includes('json')) {
+    try { return await r.json(); }
+    catch { throw uiError('O servidor enviou uma resposta inválida. Tente novamente.'); }
+  }
 }
 function node(tag,text) { const e=document.createElement(tag); e.textContent=text; return e; }
 function options(el,items,label,name=x=>x.nome) {
@@ -93,7 +117,7 @@ async function navigate(v,d=null) {
   }
   if (v==='admin') {
     const container=node('div',''); $('admin').replaceChildren(container);
-    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice}); else notice('Módulo administrativo indisponível.');
+    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report}); else notice('Módulo administrativo indisponível.');
   }
 }
 async function openPortal() {
@@ -109,7 +133,7 @@ for (const key of ['fs','fg','fu']) listen($(key),'change',filters);
 for (const key of ['es','eg']) listen($(key),'change',destinations);
 listen($('cancelar'),'click',()=>navigate('biblioteca'));
 const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
-listen(drop,'drop',e=>{ drop.classList.remove('over'); if (e.dataTransfer.files.length!==1) return notice('Selecione apenas um arquivo.'); file.files=e.dataTransfer.files; notice(''); });
+listen(drop,'drop',e=>{ drop.classList.remove('over'); if (e.dataTransfer.files.length!==1) return notice('Selecione apenas um arquivo.'); file.files=e.dataTransfer.files; file.dispatchEvent(new Event('change', {bubbles:true})); notice(''); });
 listen(doc,'submit',async()=>{
   if (!writer() || view!=='envio') return;
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
@@ -117,5 +141,5 @@ listen(doc,'submit',async()=>{
   await api(editing ? pathFor(editing) : 'documentos',editing?'PUT':'POST',data); await navigate('biblioteca'); notice('Documento salvo.');
 });
 listen($('senha'),'submit',async()=>{ if (view!=='conta') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
-openPortal().catch(err=>{ if (err.status!==401) notice(err.message); });
+openPortal().catch(err=>{ if (err?.status!==401) report(err); });
 })();
