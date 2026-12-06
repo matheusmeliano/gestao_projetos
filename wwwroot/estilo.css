@@ -5,7 +5,7 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
 #acesso{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'marca entrada';align-items:stretch;border:0;padding:0;margin:0;gap:clamp(2rem,5vw,5rem)}
 #acesso .marca{grid-area:marca;display:grid;align-content:center;justify-items:center;border-right:1px solid #ccc;text-align:center;padding-right:clamp(2rem,5vw,5rem)}
 #acesso .marca img{display:block;width:min(80%,25rem);height:auto}#acesso .marca p{margin:.4rem 0}
-#acesso .entrada{grid-area:entrada;min-width:0}#titulo-login{margin:0 0 1.5rem}#acesso .entrada p{margin:1.25rem 0 0}#acesso .entrada strong{display:block}
+#acesso .entrada{grid-area:entrada;min-width:0}#titulo-login{margin:0 0 1.5rem;text-align:center}#acesso .entrada p{margin:1.25rem 0 0}#acesso .entrada strong{display:block}
 #login{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}#login input{width:100%}#login .campo-senha{display:flex;gap:.4rem;margin-top:.25rem}#ver-senha{position:relative;background:white;white-space:nowrap;overflow:hidden;-webkit-text-fill-color:transparent}
 #ver-senha::before,#ver-senha::after{content:'';position:absolute;top:50%;left:50%;pointer-events:none}
 #ver-senha::before{width:1.05rem;height:1.05rem;border:2px solid currentColor;border-radius:75% 12%;transform:translate(-50%,-50%) rotate(45deg);background:radial-gradient(circle,currentColor 0 23%,transparent 26%)}
