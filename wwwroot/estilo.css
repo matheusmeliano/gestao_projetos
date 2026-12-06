@@ -4,7 +4,7 @@ main:has(#acesso:not([hidden])){min-height:100vh;min-height:100svh;max-width:64r
 main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
 #acesso{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'marca entrada';align-items:stretch;border:0;padding:0;margin:0;gap:clamp(2rem,5vw,5rem)}
 #acesso .marca{grid-area:marca;display:grid;align-content:center;justify-items:center;border-right:1px solid #ccc;text-align:center;padding-right:clamp(2rem,5vw,5rem)}
-#acesso .marca strong{font-size:2rem}#acesso .marca p{margin:.4rem 0}
+#acesso .marca img{display:block;width:min(80%,25rem);height:auto}#acesso .marca p{margin:.4rem 0}
 #acesso .entrada{grid-area:entrada;min-width:0}#titulo-login{margin:0 0 1.5rem}#acesso .entrada p{margin:1.25rem 0 0}#acesso .entrada strong{display:block}
 #login{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}#login input{width:100%}#login .campo-senha{display:flex;gap:.4rem;margin-top:.25rem}#ver-senha{background:white;color:#155d59;border-color:#87a3a3}
 @media(max-width:650px){#acesso{grid-template-columns:minmax(0,1fr);grid-template-areas:'entrada' 'marca';width:100%;max-width:27rem;align-self:center}#acesso .marca{border:0;padding:0}}
