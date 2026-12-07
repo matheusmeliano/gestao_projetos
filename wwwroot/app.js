@@ -121,6 +121,7 @@ async function navigate(v,d=null) {
   }
 }
 function renderIdentity() {
+  $('saudacao').textContent=`Olá! Seja bem-vindo(a), ${me.nomePreferido}.`;
   const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
   $('identidade').title=rotulo; $('identidade').setAttribute('aria-label',rotulo);
 }
