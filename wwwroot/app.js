@@ -121,20 +121,39 @@ async function navigate(v,d=null) {
   }
 }
 function renderIdentity() {
-  $('preferencia').hidden=!!me.nomePreferido;
   const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
   $('identidade').title=rotulo; $('identidade').setAttribute('aria-label',rotulo);
 }
+const modal=$('modal-nome'), campoNome=$('preferencia').elements.nomePreferido, erroNome=$('erro-nome');
+modal.addEventListener('cancel',e=>e.preventDefault());
+campoNome.addEventListener('input',()=>{ campoNome.removeAttribute('aria-invalid'); erroNome.textContent=''; });
 listen($('preferencia'),'submit',async()=>{
-  const nomePreferido=$('preferencia').elements.nomePreferido.value.trim();
-  if (!nomePreferido) return notice('Informe um nome para exibição.');
-  const saved=await api('conta/nome-preferido','PUT',{nomePreferido});
-  me.nomePreferido=saved.nomePreferido; renderIdentity(); notice('Nome de exibição salvo.');
+  if (!modal.open || campoNome.readOnly || me.nomePreferido?.trim()) return;
+  const nomePreferido=campoNome.value.trim();
+  if (!nomePreferido) {
+    campoNome.setAttribute('aria-invalid','true'); erroNome.textContent='Informe um nome para exibição.'; campoNome.focus(); return;
+  }
+  campoNome.readOnly=true; erroNome.textContent='';
+  try {
+    const saved=await api('conta/nome-preferido','PUT',{nomePreferido});
+    if (!saved?.nomePreferido?.trim()) throw uiError('O servidor não confirmou o nome. Tente novamente.');
+    me.nomePreferido=saved.nomePreferido;
+  } catch (err) {
+    erroNome.textContent=messages.get(err) ?? 'Não foi possível salvar o nome. Tente novamente.'; campoNome.focus(); return;
+  } finally { campoNome.readOnly=false; }
+  modal.close(); await enterPortal();
 });
 async function openPortal() {
-  me=await api('me'); renderIdentity();
+  me=await api('me');
+  if (!me.nomePreferido?.trim()) {
+    $('acesso').hidden=true; if (!modal.open) modal.showModal(); return;
+  }
+  await enterPortal();
+}
+async function enterPortal() {
+  renderIdentity();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
-  $('acesso').hidden=true; $('menu').hidden=$('portal').hidden=false; await navigate('biblioteca');
+  $('acesso').hidden=true; $('menu').hidden=$('portal').hidden=false; $('titulo-biblioteca').focus(); await navigate('biblioteca');
 }
 for (const b of buttons) listen(b,'click',()=>navigate(b.dataset.view));
 listen($('login'),'submit',async()=>{ await api('login','POST',Object.fromEntries(new FormData($('login')))); $('login').reset(); await openPortal(); });

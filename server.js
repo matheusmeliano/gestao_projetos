@@ -41,8 +41,8 @@ function application(secure){
  api.use((r,s,next)=>{s.set('Cache-Control','no-store'); if(r.method!=='GET'&&r.get('X-Requested-With')!=='XMLHttpRequest')fail(403);next();});
  const json=[(r,s,next)=>r.is('application/json')?next():s.sendStatus(415),express.json({limit:11*1024*1024,inflate:false}),(r,s,next)=>{if(!r.body||Array.isArray(r.body))fail(400);next();}];
  api.post('/login',...json,async(r,s)=>{const {email:e,senha}=r.body;if(!email(e)||typeof senha!=='string'||!senha.length||senha.length>256)fail(401);
- const [row]=await query('SELECT id,nome,perfil,setorId,senhaHash FROM dbo.Usuarios WHERE email=@e',{e:e.trim()});if(!row||!await verify(senha,row.senhaHash))fail(401);
- const {nome,perfil,setorId}=row, me={nome,perfil,setorId}, token=randomBytes(32).toString('hex');sessions.set(token,{id:row.id,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
+ const [row]=await query('SELECT id,nome,perfil,setorId,senhaHash,nomePreferido FROM dbo.Usuarios WHERE email=@e',{e:e.trim()});if(!row||!await verify(senha,row.senhaHash))fail(401);
+ const {nome,perfil,setorId}=row, me={nome,perfil,setorId,nomePreferido:row.nomePreferido??null}, token=randomBytes(32).toString('hex');sessions.set(token,{id:row.id,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
  api.use((r,s,next)=>{const token=(r.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);const session=sessions.get(token);if(!session||session.until<=Date.now())fail(401);r.token=token;r.me=session.me;r.scope=r.me.perfil===admin?0:r.me.setorId??-1;next();});
  const roles=(...allowed)=>(r,s,next)=>allowed.includes(r.me.perfil)?next():s.sendStatus(403);
  api.get('/me',async(r,s)=>{
@@ -55,9 +55,17 @@ function application(secure){
   s.json(row);
  });
  api.post('/logout',(r,s)=>{sessions.delete(r.token);s.clearCookie(cookie,options).status(204).end();});
- api.post('/usuarios',roles(admin),...json,async(r,s)=>{const {nome,email:e,senha,perfil,setorId=null}=r.body;if(!text(nome,160)||!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
- s.status(201).json((await query('INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id VALUES(@n,@e,@h,@p,@s)',{n:nome.trim(),e:e.trim(),h:await hash(senha),p:perfil,s:setorId}))[0]);});
- const users='SELECT u.id,u.nome,u.email,u.perfil,u.setorId,t.nome AS setorNome FROM dbo.Usuarios u LEFT JOIN dbo.Setores t ON t.id=u.setorId';
+ api.use(async(r,s,next)=>{
+  if(!r.me.nomePreferido?.trim()){
+   const [row]=await query('SELECT nomePreferido FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});
+   if(!row?.nomePreferido?.trim())return s.status(403).json({erro:'Defina seu nome de exibição para continuar.'});
+   r.me.nomePreferido=row.nomePreferido;
+  }
+  next();
+ });
+ api.post('/usuarios',roles(admin),...json,async(r,s)=>{const {email:e,senha,perfil,setorId=null}=r.body;if(!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
+ s.status(201).json((await query('INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id VALUES(@n,@e,@h,@p,@s)',{n:'',e:e.trim(),h:await hash(senha),p:perfil,s:setorId}))[0]);});
+ const users='SELECT u.id,u.nome,u.nomePreferido,u.email,u.perfil,u.setorId,t.nome AS setorNome FROM dbo.Usuarios u LEFT JOIN dbo.Setores t ON t.id=u.setorId';
  const showUser=async(id,s)=>{const [row]=await query(users+' WHERE u.id=@id',{id});if(!row)fail(404);s.json(row);};
  const revoke=(id,keep)=>{for(const [token,v] of sessions)if(v.id===id&&token!==keep)sessions.delete(token);};
  api.get('/conta',(r,s)=>showUser(sessions.get(r.token).id,s));
@@ -71,10 +79,10 @@ function application(secure){
  api.get('/usuarios',roles(admin),async(r,s)=>s.json(await query(users+' ORDER BY u.nome,u.id')));
  api.get('/usuarios/:id',roles(admin),(r,s)=>showUser(+r.params.id,s));
  api.put('/usuarios/:id',roles(admin),...json,async(r,s)=>{
-  const {nome,email:e,perfil,setorId=null}=r.body,id=+r.params.id;
-  if(!text(nome,160)||!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
+  const {email:e,perfil,setorId=null}=r.body,id=+r.params.id;
+  if(!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
   if(id===sessions.get(r.token).id&&perfil!==admin)fail(409);
-  const rows=await query('UPDATE dbo.Usuarios SET nome=@n,email=@e,perfil=@p,setorId=@s OUTPUT inserted.id WHERE id=@id',{id,n:nome.trim(),e:e.trim(),p:perfil,s:setorId});if(!rows.length)fail(404);
+  const rows=await query('UPDATE dbo.Usuarios SET email=@e,perfil=@p,setorId=@s OUTPUT inserted.id WHERE id=@id',{id,e:e.trim(),p:perfil,s:setorId});if(!rows.length)fail(404);
   revoke(id);s.status(204).end();
  });
  const rename={setores:' FROM dbo.Setores x WHERE x.id=@id AND @scope=0',grupos:' FROM dbo.Grupos x WHERE x.id=@id AND (@scope=0 OR x.setorId=@scope)',subgrupos:' FROM dbo.Subgrupos x JOIN dbo.Grupos g ON g.id=x.grupoId WHERE x.id=@id AND (@scope=0 OR g.setorId=@scope)'};

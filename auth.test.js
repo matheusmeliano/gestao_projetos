@@ -13,6 +13,11 @@ test('bootstrap, cadastro administrativo e login imediato',async t=>{
     if(u&&q.startsWith('UPDATE'))u.nomePreferido=p.n;
     return {recordset:u?[{nomePreferido:u.nomePreferido??null}]:[]};
    }
+   if(q.startsWith('UPDATE dbo.Usuarios SET email=')){
+    assert.doesNotMatch(q,/nome/i);const u=[...rows.values()].find(u=>u.id===p.id);
+    if(u){rows.delete(u.email);Object.assign(u,{email:p.e,perfil:p.p,setorId:p.s});rows.set(u.email,u);}
+    return {recordset:u?[{id:u.id}]:[]};
+   }
    if(q.startsWith('SELECT senhaHash'))return {recordset:[...rows.values()].filter(u=>u.id===p.id)};
    if(q.startsWith('UPDATE dbo.Usuarios SET senhaHash')){const u=[...rows.values()].find(v=>v.id===p.id&&v.senhaHash===p.old);if(u)u.senhaHash=p.h;return {recordset:u?[{id:u.id}]:[]};}
    if(q.includes('FROM dbo.Documentos d')){
@@ -36,18 +41,22 @@ test('bootstrap, cadastro administrativo e login imediato',async t=>{
  const api=(path,data,cookie='',method=data?'POST':'GET')=>fetch(`http://127.0.0.1:${server.address().port}/api/${path}`,{method,headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest',cookie},body:data?JSON.stringify(data):undefined});
  const login=(email,pass=senha)=>api('login',{email,senha:pass}); const cookie=r=>r.headers.get('set-cookie').split(';')[0];
  const admin=cookie(await login('a@example.test'));assert.equal((await api('usuarios',{})).status,401);
+ assert.equal((await api('usuarios',null,admin)).status,403);
+ assert.equal((await api('conta/nome-preferido',{nomePreferido:'Inicial escolhido'},admin,'PUT')).status,200);
  for(const perfil of ['Colaborador','Gestor','Administrador']){
   const email=perfil+'@example.test', setorId=perfil==='Administrador'?null:7, data={nome:'Teste',email,senha,perfil,setorId};
   if(setorId) assert.equal((await api('usuarios',{...data,setorId:null},admin)).status,400);
   assert.equal((await api('usuarios',data,admin)).status,201);assert.notEqual(rows.get(email).senhaHash,senha);
   assert.equal((await login(email,'incorreta')).status,401);const r=await login(email);assert.equal(r.status,200);const session=cookie(r);
-  assert.deepEqual(await (await api('me',null,session)).json(),{nome:'Teste',perfil,setorId,nomePreferido:null});
+  assert.deepEqual(await (await api('me',null,session)).json(),{nome:'',perfil,setorId,nomePreferido:null});
+  assert.equal((await api('documentos',null,session)).status,403);
+  assert.equal((await api('logout',{},cookie(await login(email)))).status,204);
   const pref='conta/nome-preferido';
   assert.equal((await api(pref,{nomePreferido:'Apelido'},'','PUT')).status,401);
   for(const valor of ['   ','x'.repeat(161)])assert.equal((await api(pref,{nomePreferido:valor},session,'PUT')).status,400);
   assert.deepEqual(await (await api(pref,{id:1,nomePreferido:'  Apelido  '},session,'PUT')).json(),{nomePreferido:'Apelido'});
-  assert.equal((await (await api('me',null,admin)).json()).nomePreferido,null);
-  assert.deepEqual(await (await api('me',null,cookie(await login(email)))).json(),{nome:'Teste',perfil,setorId,nomePreferido:'Apelido'});
+  assert.equal((await (await api('me',null,admin)).json()).nomePreferido,'Inicial escolhido');
+  assert.deepEqual(await (await api('me',null,cookie(await login(email)))).json(),{nome:'',perfil,setorId,nomePreferido:'Apelido'});
   const conta=await (await api('conta',null,session)).json();assert.equal(conta.email,email);assert.equal(conta.setorId,setorId);assert.ok(!('senhaHash' in conta));
   assert.equal((await api('usuarios/'+conta.id,null,session)).status,setorId?403:200);
   assert.equal((await api('usuarios',null,session)).status,setorId?403:200);
@@ -66,5 +75,8 @@ test('bootstrap, cadastro administrativo e login imediato',async t=>{
   assert.equal((await api('conta/senha',troca,session,'PUT')).status,204);assert.equal((await api('me',null,outra)).status,401);assert.equal((await login(email,troca.novaSenha)).status,200);
   if(setorId)assert.equal((await api('usuarios',data,session)).status,403);
   assert.equal((await api('logout',{},session)).status,204);assert.equal((await api('me',null,session)).status,401);
+  assert.equal((await api('usuarios/'+conta.id,{email,perfil,setorId,nome:'Outro',nomePreferido:'Outro'},admin,'PUT')).status,204);
+  const editado=await (await api('usuarios/'+conta.id,null,admin)).json();
+  assert.equal(editado.nome,'');assert.equal(editado.nomePreferido,'Apelido');
  }
 });

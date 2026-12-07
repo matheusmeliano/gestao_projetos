@@ -97,8 +97,6 @@
       function edit(row) {
         const form = el('form');
         form.append(el('h3', row ? 'Editar usuário' : 'Cadastrar usuário'));
-        const name = field(form, 'Nome', 'nome', 'text', row?.nome);
-        name.maxLength = 160;
         const email = field(form, 'E-mail', 'email', 'email', row?.email);
         email.maxLength = 254;
         const password = row ? null : field(form, 'Senha', 'senha', 'password');
@@ -116,15 +114,15 @@
         sector.value = row?.setorId ?? '';
         const sync = () => { sector.required = role.value !== 'Administrador'; };
         sync(); role.addEventListener('change', sync);
-        save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({nome:name.value.trim(), email:email.value.trim(), perfil:role.value,
+        save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
           setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value} : {})}));
         editor.replaceChildren(form);
-        name.focus();
+        email.focus();
       }
       panel.append(button('Cadastrar usuário', () => edit()), editor, el('h3', 'Usuários cadastrados'), list);
       for (const row of rows) {
-        const li = el('li', [row.nome,row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor'].join(' — ') + ' ');
-        li.append(button('Editar ' + row.nome, () => edit(row)));
+        const li = el('li', [row.nomePreferido || 'Nome pendente',row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor'].join(' — ') + ' ');
+        li.append(button('Editar ' + (row.nomePreferido || row.email), () => edit(row)));
         list.append(li);
       }
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
