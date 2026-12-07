@@ -36,7 +36,7 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
 #termo-topo{width:100%;padding-right:3rem;background:white;color:#19344e;border:0;border-radius:.35rem;box-shadow:none}
 #busca-topo button{position:absolute;right:0;top:0;height:100%;width:2.75rem;display:grid;place-items:center;background:transparent;color:#123e69}
 #busca-topo button:hover{background:#edf3fa}
-@media(min-width:721px){#busca-topo{margin-inline-start:2rem}}
+@media(min-width:721px){header:has(#busca-topo){--espaco-marca:clamp(1rem,3vw,3rem);padding-inline-start:var(--espaco-marca);column-gap:var(--espaco-marca)}header:has(#busca-topo)>strong{padding-right:var(--espaco-marca)}header:has(#busca-topo)>nav{margin-inline-start:calc(1rem - var(--espaco-marca))}}
 @media(max-width:720px){#busca-topo{order:1;flex-basis:100%}header #menu{margin-left:auto}}
 #saudacao{margin:0;color:#075599;font-size:clamp(1.35rem,3vw,1.75rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 #portal:has(> #biblioteca[hidden]) > #saudacao{display:none}
