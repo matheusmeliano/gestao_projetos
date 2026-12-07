@@ -37,6 +37,7 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
 #busca-topo button{position:absolute;right:0;top:0;height:100%;width:2.75rem;display:grid;place-items:center;background:transparent;color:#123e69}
 #busca-topo button:hover{background:#edf3fa}
 @media(min-width:721px){#busca-topo{margin-inline-start:2rem}}
+#validacao{min-height:100svh;display:grid;place-content:center;text-align:center;color:#495f75}
 .barra-acoes{display:contents}
 @media(max-width:720px){
   .barra-acoes:has(#menu:not([hidden])){position:fixed;inset:auto 0 0;z-index:10;display:flex;align-items:center;gap:.5rem;background:#123e69;padding:.5rem .75rem calc(.5rem + env(safe-area-inset-bottom))}

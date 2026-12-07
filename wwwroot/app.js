@@ -147,6 +147,8 @@ listen($('preferencia'),'submit',async()=>{
 });
 async function openPortal() {
   me=await api('me');
+  $('validacao').hidden=true;
+  document.querySelector('main').hidden=document.querySelector('header').hidden=false;
   if (!me.nomePreferido?.trim()) {
     $('acesso').hidden=true; if (!modal.open) modal.showModal(); return;
   }
@@ -177,5 +179,15 @@ listen(doc,'submit',async()=>{
   await api(editing ? pathFor(editing) : 'documentos',editing?'PUT':'POST',data); await navigate('biblioteca'); notice('Documento salvo.');
 });
 listen($('senha'),'submit',async()=>{ if (view!=='conta') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
-openPortal().catch(err=>{ if (err?.status!==401) report(err); });
+$('revalidar').addEventListener('click',()=>location.reload());
+openPortal().catch(err=>{
+  if (me) return report(err);
+  if (err?.status===401) {
+    $('validacao').hidden=true;
+    $('acesso').hidden=document.querySelector('main').hidden=false;
+    return;
+  }
+  $('validacao').querySelector('[role=status]').textContent='Não foi possível verificar sua sessão.';
+  $('revalidar').hidden=false;
+});
 })();
