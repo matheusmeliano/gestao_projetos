@@ -7,7 +7,7 @@ $('ver-senha').addEventListener('click', e => {
   e.currentTarget.textContent = show ? 'Ocultar' : 'Mostrar';
   e.currentTarget.setAttribute('aria-label', e.currentTarget.textContent + ' senha');
 });
-const buttons = [...document.querySelectorAll('#menu [data-view]')];
+const buttons = [...document.querySelectorAll('#menu [data-view], #conta [data-view]')];
 let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view;
 const notice = text => { $('aviso').textContent = text; };
 const messages = new WeakMap();
@@ -122,7 +122,8 @@ async function navigate(v,d=null) {
 }
 function renderIdentity() {
   $('preferencia').hidden=!!me.nomePreferido;
-  $('identidade').textContent=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
+  const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
+  $('identidade').title=rotulo; $('identidade').setAttribute('aria-label',rotulo);
 }
 listen($('preferencia'),'submit',async()=>{
   const nomePreferido=$('preferencia').elements.nomePreferido.value.trim();
