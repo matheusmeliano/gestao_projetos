@@ -155,12 +155,16 @@ async function openPortal() {
 async function enterPortal() {
   renderIdentity();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
-  $('acesso').hidden=true; $('menu').hidden=$('portal').hidden=false; $('q').focus(); await navigate('biblioteca');
+  $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false; $('q').focus(); await navigate('biblioteca');
 }
 for (const b of buttons) listen(b,'click',()=>navigate(b.dataset.view));
 listen($('login'),'submit',async()=>{ await api('login','POST',Object.fromEntries(new FormData($('login')))); $('login').reset(); await openPortal(); });
 listen($('sair'),'click',async()=>{ await api('logout','POST'); location.reload(); });
-listen($('busca'),'submit',search); listen($('situacao'),'change',search);
+listen($('busca-topo'),'submit',async()=>{
+  $('q').value=$('termo-topo').value.trim();
+  if (view==='biblioteca') await search(); else await navigate('biblioteca');
+});
+listen($('busca'),'submit',async()=>{ $('termo-topo').value=$('q').value.trim(); await search(); }); listen($('situacao'),'change',search);
 for (const key of ['fs','fg','fu']) listen($(key),'change',filters);
 for (const key of ['es','eg']) listen($(key),'change',destinations);
 listen($('cancelar'),'click',()=>navigate('biblioteca'));

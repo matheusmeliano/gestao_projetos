@@ -32,6 +32,11 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
   #acesso{width:min(100%,70rem);align-self:center;min-height:clamp(22rem,52svh,29rem);grid-template-columns:repeat(2,minmax(0,1fr))}
   #acesso .entrada{width:min(100%,26rem);align-self:center;justify-self:center}
 }
+#busca-topo{position:relative;display:block;flex:1 1 12rem;min-width:0;margin:0}
+#termo-topo{width:100%;padding-right:3rem;background:white;color:#19344e;border:0;border-radius:.35rem;box-shadow:none}
+#busca-topo button{position:absolute;right:0;top:0;height:100%;width:2.75rem;display:grid;place-items:center;background:transparent;color:#123e69}
+#busca-topo button:hover{background:#edf3fa}
+@media(max-width:720px){#busca-topo{order:1;flex-basis:100%}header #menu{margin-left:auto}}
 #saudacao{margin:0;color:#075599;font-size:clamp(1.35rem,3vw,1.75rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 #portal:has(> #biblioteca[hidden]) > #saudacao{display:none}
 @media(max-width:650px){#acesso{grid-template-columns:minmax(0,1fr);grid-template-areas:'entrada' 'marca';width:100%;max-width:27rem;align-self:center}#acesso .marca{border:0;padding:0}}
