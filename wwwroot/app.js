@@ -155,7 +155,7 @@ async function openPortal() {
 async function enterPortal() {
   renderIdentity();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
-  $('acesso').hidden=true; $('menu').hidden=$('portal').hidden=false; $('titulo-biblioteca').focus(); await navigate('biblioteca');
+  $('acesso').hidden=true; $('menu').hidden=$('portal').hidden=false; $('q').focus(); await navigate('biblioteca');
 }
 for (const b of buttons) listen(b,'click',()=>navigate(b.dataset.view));
 listen($('login'),'submit',async()=>{ await api('login','POST',Object.fromEntries(new FormData($('login')))); $('login').reset(); await openPortal(); });
