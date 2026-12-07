@@ -3,8 +3,12 @@
 body:has(#acesso:not([hidden])){background:white}
 #modal-nome{box-sizing:border-box;width:min(26rem,92vw);border:0;border-radius:.75rem;padding:1.5rem}
 #modal-nome::backdrop{background:rgba(0,0,0,.6)}
-#erro-nome{color:#942121}
-#erro-nome:empty{margin:0}
+#modal-nome h2{margin:0 0 1rem;line-height:1.25}
+#preferencia{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:none;margin:0;padding:0;gap:1rem;box-sizing:border-box}
+#preferencia label{display:grid;gap:.4rem;min-width:0}
+#preferencia input,#preferencia button{box-sizing:border-box;width:100%;max-width:none;min-height:2.75rem}
+#erro-nome{color:#942121;margin:0;line-height:1.4}
+#erro-nome:empty{display:none}
 body:has(#acesso:not([hidden]))>header,main:has(#acesso:not([hidden]))>h1{display:none}
 main:has(#acesso:not([hidden])){min-height:100vh;min-height:100svh;width:100%;max-width:none;display:flex;flex-direction:column;justify-content:center;padding:clamp(1.25rem,4vh,3rem) clamp(1rem,5vw,7rem)}
 main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
