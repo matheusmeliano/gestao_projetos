@@ -2,7 +2,7 @@
 #rotuloArquivo:focus-within,input:focus,select:focus,textarea:focus{outline:3px solid var(--cor-foco);outline-offset:2px;border-color:var(--cor-foco)}
 body:has(#acesso:not([hidden])){background:white}
 #modal-nome{box-sizing:border-box;width:min(26rem,92vw);border:0;border-radius:.75rem;padding:1.5rem}
-#modal-nome::backdrop{background:rgba(0,0,0,.6)}
+#modal-nome::backdrop{background:#fff}
 #modal-nome h2{margin:0 0 1rem;line-height:1.25}
 #preferencia{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:none;margin:0;padding:0;gap:1rem;box-sizing:border-box}
 #preferencia label{display:grid;gap:.4rem;min-width:0}
