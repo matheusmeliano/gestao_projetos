@@ -31,7 +31,9 @@ const fileStatus = () => { $('nomeArquivo').textContent = file.files[0]?.name ??
 file.addEventListener('change', fileStatus);
 doc.addEventListener('reset', () => queueMicrotask(fileStatus));
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
-const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : v === 'envio' ? writer() : ['conta','biblioteca'].includes(v));
+let pastas=[], aberta=null;
+const paginasEnvio=['envio','enviar','criar','excluir'];
+const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : paginasEnvio.includes(v) ? writer() : ['conta','biblioteca'].includes(v));
 function listen(el,event,fn) {
   el.addEventListener(event,async e => {
     e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
@@ -63,53 +65,155 @@ function options(el,items,label,name=x=>x.nome) {
 const find=(items,id)=>items.find(x=>String(x.id)===String(id));
 const groupPath=g=>[find(setores,g.setorId)?.nome,g.nome].filter(Boolean).join(' / ');
 const subPath=s=>[find(grupos,s.grupoId) && groupPath(find(grupos,s.grupoId)),s.nome].filter(Boolean).join(' / ');
+const applied={situacao:'false',fs:'',fg:'',fu:''}, filterDialog=$('modal-filtros');
 function filters() {
   const s=$('fs').value, gs=grupos.filter(x=>!s || String(x.setorId)===s);
   options($('fg'),gs,'Todos os grupos',groupPath);
-  const g=$('fg').value; options($('fu'),subs.filter(x=>g ? String(x.grupoId)===g : !s || find(gs,x.grupoId)),'Todos os subgrupos',subPath); render();
+  const g=$('fg').value; options($('fu'),subs.filter(x=>g ? String(x.grupoId)===g : !s || find(gs,x.grupoId)),'Todos os subgrupos',subPath);
 }
 function destinations() {
   options($('eg'),grupos.filter(x=>String(x.setorId)===$('es').value),'Selecione um grupo');
   options(doc.elements.subgrupoId,subs.filter(x=>String(x.grupoId)===$('eg').value),'Selecione um subgrupo');
+  folderOptions();
   $('eg').disabled=!$('es').value; doc.elements.subgrupoId.disabled=!$('eg').value;
+}
+function folderOptions() {
+  const items=pastas.filter(p=>String(p.subgrupoId)===doc.elements.subgrupoId.value);
+  options(doc.elements.pastaId,items,items.length?'Selecione uma pasta':'Nenhuma pasta neste subgrupo');
 }
 async function hierarchy() {
   [setores,grupos,subs]=await Promise.all(['setores','grupos','subgrupos'].map(p=>api(p)));
+  pastas=await api('pastas').catch(()=>pastas);
   options($('fs'),setores,'Todos os setores'); filters();
 }
 function action(text,fn) { const b=node('button',text); b.type='button'; listen(b,'click',fn); return b; }
+const actionPaths={
+  Baixar:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  Editar:'m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4',
+  Arquivar:'M3 4h18v5H3zM5 9v12h14V9m-10 4h6',
+  Restaurar:'M4 4v6h6M4 10a8 8 0 1 1 0 6'
+};
+function documentAction(control) {
+  const ns='http://www.w3.org/2000/svg', icon=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
+  icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false');
+  path.setAttribute('d',actionPaths[control.textContent]); icon.append(path); control.prepend(icon);
+  control.classList.add('acao-documento'); return control;
+}
 const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
+function downloadLink(d) {
+  const link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download=''; return link;
+}
+let previewRequest, previewUrl, opener;
+function closePreview() {
+  previewRequest?.abort(); previewRequest=null;
+  $('detalhe').hidden=true; $('previa').replaceChildren();
+  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
+}
+listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; (opener?.isConnected?opener:$('q')).focus(); });
+async function openPreview(d,button) {
+  closePreview(); opener=button; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
+  $('titulo-detalhe').textContent=d.titulo; $('voltar').focus();
+  const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
+  box.textContent='Carregando prévia…';
+  try {
+    const r=await fetch(link.href,{credentials:'same-origin',signal:request.signal,redirect:'error'});
+    if (request.signal.aborted) return;
+    if (r.status===204) {
+      const aviso=document.createElement('small');
+      aviso.textContent='Pasta vazia';
+      box.replaceChildren(aviso);
+      return;
+    }
+    if (r.status!==200) throw uiError(`Não foi possível carregar o arquivo (HTTP ${r.status}).`);
+    const type=r.headers.get('X-Preview-Type');
+    if (type==='application/pdf') {
+      request.abort();
+      const ajuda=node('p','Se o navegador não exibir o PDF, use Baixar.');
+      if (navigator.pdfViewerEnabled===false) { box.replaceChildren(ajuda,link); return; }
+      const frame=document.createElement('iframe'); frame.title='Prévia PDF: '+d.titulo;
+      frame.setAttribute('sandbox','');
+      frame.src='/api/'+pathFor(d)+'/pdf'; frame.referrerPolicy='no-referrer';
+      frame.style.width='100%'; frame.style.height='70vh';
+      box.replaceChildren(ajuda,link,frame);
+    } else if (type==='text/plain') {
+      const text=await r.text(); if (!request.signal.aborted) box.replaceChildren(node('pre',text),link);
+    } else if (type==='image/png' || type==='image/jpeg') {
+      const data=await r.arrayBuffer(); if (request.signal.aborted) return;
+      const bytes=new Uint8Array(data), signature=type==='image/png'?[137,80,78,71,13,10,26,10]:[255,216,255];
+      if (!signature.every((v,i)=>bytes[i]===v)) throw Error();
+      const img=document.createElement('img'); img.alt=d.titulo; img.style.maxWidth='100%';
+      img.src=previewUrl=URL.createObjectURL(new Blob([data],{type})); await img.decode();
+      if (!request.signal.aborted) box.replaceChildren(img,link);
+    } else if (type==='none') { box.replaceChildren(node('p','Prévia indisponível para este formato.'),link); request.abort(); }
+    else throw Error();
+  } catch (err) { if (!request.signal.aborted) box.replaceChildren(node('p',messages.get(err)??'Não foi possível carregar a prévia.'),link); }
+}
+function openFolder(id) { aberta=id; render(); }
 function render() {
   const list=$('lista'); list.replaceChildren();
+  const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
+  const query=$('q').value.trim();
+  if (aberta) {
+    const p=find(pastas,aberta), row=node('li','voltar-pasta'), s=p&&find(subs,p.subgrupoId);
+    row.append(action('Voltar',()=>{ aberta=null; render(); }), node('strong',p?.nome??'Pasta'));
+    if (s) row.append(node('small',subPath(s)));
+    list.append(row);
+  }
+  if (!aberta && !query) for (const p of pastas.filter(p=>matches(p.subgrupoId))) {
+    const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div',''), total=p.totalDocumentos??0;
+    const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
+    title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)${total?'':' · Pasta vazia'}`),open);
+    row.append(title); list.append(row);
+  }
   for (const d of docs) {
-    const sub=find(subs,d.subgrupoId), g=sub && find(grupos,sub.grupoId);
-    if ([['fs',g?.setorId],['fg',sub?.grupoId],['fu',d.subgrupoId]].some(([key,id])=>$(key).value && $(key).value!==String(id))) continue;
-    const row=node('li',''), title=node('div',''), link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download='';
-    title.append(node('strong',d.titulo),node('small',sub ? subPath(sub) : 'Subgrupo não disponível')); row.append(title,link);
+    const sub=find(subs,d.subgrupoId);
+    if (!matches(d.subgrupoId)) continue;
+    if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
+    if (query && !d.titulo.toLowerCase().includes(query.toLowerCase())) continue;
+    const row=node('li',''), title=node('div',''), open=action('',()=>openPreview(d,open));
+    open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
+    const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
+    const metadados=d.temArquivo===false ? `${caminho} · Pasta vazia` : caminho;
+    title.append(node('strong',d.titulo),node('small',metadados),open); row.append(title,downloadLink(d));
     if (writer()) {
-      if (!d.arquivado) row.append(action('Editar',()=>navigate('envio',d)));
+      if (!d.arquivado) row.append(action('Editar',()=>navigate('enviar',d)));
       const verb=d.arquivado?'Restaurar':'Arquivar'; row.append(action(verb,async()=>{
         if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
         await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); await search(); notice('Situação do documento atualizada.');
       }));
     }
+    for (const control of row.querySelectorAll(':scope > a,:scope > button')) documentAction(control);
     list.append(row);
   }
+  if (aberta && !docs.some(d=>String(d.pastaId)===String(aberta) && matches(d.subgrupoId) && (!query || d.titulo.toLowerCase().includes(query.toLowerCase())))) { const linha=node('li',''); linha.append(node('small','Pasta vazia')); list.append(linha); }
   if (!list.children.length) list.append(node('li','Nenhum documento encontrado.'));
 }
 async function search() {
-  const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:$('q').value.trim(),arquivados:$('situacao').value}));
+  const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:$('q').value.trim(),arquivados:applied.situacao}));
   if (seq===serial) { docs=rows; render(); }
+}
+function fillDeleteTargets() {
+  const sel=$('alvo'); sel.replaceChildren(new Option('Selecione um item para excluir',''));
+  for (const p of pastas) { const s=find(subs,p.subgrupoId); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${p.totalDocumentos?` (${p.totalDocumentos} documento(s) — serão excluídos junto)`:''}`,'pasta:'+p.id)); }
+  for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId); sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${p?' — Pasta: '+p.nome:''}`,'documento:'+d.id)); }
+}
+function showOnly(v) {
+  for (const id of ['biblioteca','envio','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
+  for (const b of buttons) { const active=b.dataset.view===v || (paginasEnvio.includes(v) && b.dataset.view==='envio'); b.setAttribute('aria-current',active?'page':'false'); }
 }
 async function navigate(v,d=null) {
   if (!allowed(v)) return;
-  view=v; notice(''); $('senha').reset(); doc.reset(); editing=null;
-  for (const b of buttons) { const active=b.dataset.view===v; $(b.dataset.view).hidden=!active; b.setAttribute('aria-current',active?'page':'false'); }
+  closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null;
+  showOnly(v);
   if (v==='biblioteca') { await hierarchy(); await search(); }
-  if (v==='envio') {
+  if (v==='envio') { await hierarchy(); document.querySelector('[data-page="excluir"]').hidden=!writer(); }
+  if (v==='criar') { await hierarchy(); options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
+  if (v==='excluir') { await hierarchy(); await search(); if (view===v) fillDeleteTargets(); }
+  if (v==='enviar') {
+    await hierarchy();
     editing=d; $('editor').textContent=d?'Editar documento':'Enviar documento'; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
     options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
-    if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; } }
+    if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
   }
   if (v==='conta') {
     $('dados').replaceChildren(); const a=await api('conta'); if (view!==v) return;
@@ -117,12 +221,12 @@ async function navigate(v,d=null) {
   }
   if (v==='admin') {
     const container=node('div',''); $('admin').replaceChildren(container);
-    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report}); else notice('Módulo administrativo indisponível.');
+    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me}); else notice('Módulo administrativo indisponível.');
   }
 }
 function renderIdentity() {
-  const [primeiroNome]=me.nomePreferido.trim().split(/\s+/, 1);
-  $('saudacao').textContent=`Olá! Seja bem-vindo(a), ${primeiroNome}.`;
+  const [primeiroNome]=(me.nomePreferido?.trim() || me.nome?.trim() || '').split(/\s+/, 1);
+  $('saudacao').textContent=primeiroNome ? `Olá! Seja bem-vindo(a), ${primeiroNome}.` : 'Olá! Seja bem-vindo(a).';
   const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
   $('identidade').title=rotulo; $('identidade').setAttribute('aria-label',rotulo);
 }
@@ -149,7 +253,8 @@ async function openPortal() {
   me=await api('me');
   $('validacao').hidden=true;
   document.querySelector('main').hidden=document.querySelector('header').hidden=false;
-  if (!me.nomePreferido?.trim()) {
+  $('senha').hidden=!!me.contaProtegida;
+  if (!me.contaProtegida && !me.nomePreferido?.trim()) {
     $('acesso').hidden=true; if (!modal.open) modal.showModal(); return;
   }
   await enterPortal();
@@ -166,15 +271,51 @@ listen($('busca-topo'),'submit',async()=>{
   $('q').value=$('termo-topo').value.trim();
   if (view==='biblioteca') await search(); else await navigate('biblioteca');
 });
-listen($('busca'),'submit',async()=>{ $('termo-topo').value=$('q').value.trim(); await search(); }); listen($('situacao'),'change',search);
-for (const key of ['fs','fg','fu']) listen($(key),'change',filters);
+listen($('busca'),'submit',async()=>{ $('termo-topo').value=$('q').value.trim(); await search(); });
+listen($('abrir-filtros'),'click',()=>{
+  $('situacao').value=applied.situacao;
+  $('fs').value=applied.fs; filters();
+  $('fg').value=applied.fg; filters();
+  $('fu').value=applied.fu;
+  filterDialog.showModal();
+});
+for (const key of ['fs','fg']) listen($(key),'change',filters);
+listen($('cancelar-filtros'),'click',()=>filterDialog.close());
+filterDialog.addEventListener('close',()=>$('abrir-filtros').focus());
+listen($('form-filtros'),'submit',async()=>{
+  for (const key of Object.keys(applied)) applied[key]=$(key).value;
+  filterDialog.close(); await search();
+});
 for (const key of ['es','eg']) listen($(key),'change',destinations);
-listen($('cancelar'),'click',()=>navigate('biblioteca'));
+listen(doc.elements.subgrupoId,'change',folderOptions);
+for (const b of document.querySelectorAll('[data-page]')) listen(b,'click',()=>navigate(b.dataset.page));
+listen($('nova-pasta'),'submit',async()=>{
+  if (!writer() || view!=='criar') return;
+  const subgrupoId=$('destino-pasta').value, nome=$('nome-pasta').value.trim();
+  if (!subgrupoId) return notice('Selecione um subgrupo.');
+  if (!nome) return notice('Informe o nome da pasta.');
+  await api('pastas','POST',{nome,subgrupoId:+subgrupoId});
+  $('nova-pasta').reset();
+  await navigate('envio'); notice('Pasta criada.');
+});
+listen($('remocao'),'submit',async()=>{
+  if (!writer() || view!=='excluir') return;
+  const valor=$('alvo').value;
+  if (!valor) return notice('Selecione um item para excluir.');
+  const [tipo,id]=valor.split(':');
+  const rotulo=tipo==='pasta' ? `a pasta “${find(pastas,id)?.nome??''}” e todos os documentos dentro dela` : `o documento “${find(docs,id)?.titulo??''}”`;
+  if (!confirm(`Excluir ${rotulo}? Esta ação não pode ser desfeita.`)) return;
+  await api((tipo==='pasta'?'pastas':'documentos')+'/'+id,'DELETE');
+  if (String(aberta)===String(id)) aberta=null;
+  await navigate('envio'); notice('Item excluído.');
+});
+listen($('cancelar'),'click',()=>navigate('envio'));
 const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
 listen(drop,'drop',e=>{ drop.classList.remove('over'); if (e.dataTransfer.files.length!==1) return notice('Selecione apenas um arquivo.'); file.files=e.dataTransfer.files; file.dispatchEvent(new Event('change', {bubbles:true})); notice(''); });
 listen(doc,'submit',async()=>{
-  if (!writer() || view!=='envio') return;
+  if (!writer() || view!=='enviar') return;
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
+  if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
   const data=new FormData(doc), f=file.files[0]; if (!f) data.delete('arquivo'); else if (!f.size || f.size>10485760) return notice('Selecione um arquivo não vazio de até 10 MB.');
   await api(editing ? pathFor(editing) : 'documentos',editing?'PUT':'POST',data); await navigate('biblioteca'); notice('Documento salvo.');
 });

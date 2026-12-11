@@ -10,5 +10,11 @@ CREATE TABLE dbo.Grupos(id int IDENTITY PRIMARY KEY, nome nvarchar(160) NOT NULL
 CREATE TABLE dbo.Subgrupos(id int IDENTITY PRIMARY KEY, nome nvarchar(160) NOT NULL, grupoId int NOT NULL REFERENCES dbo.Grupos(id), paiId int NULL, CONSTRAINT UQ_Subgrupo_Grupo UNIQUE(grupoId,id), CONSTRAINT FK_Subgrupo_Pai FOREIGN KEY(grupoId,paiId) REFERENCES dbo.Subgrupos(grupoId,id), CONSTRAINT CK_Subgrupo_Ordem CHECK(paiId < id), CONSTRAINT UQ_Subgrupo_Irmaos UNIQUE(grupoId,paiId,nome));
 CREATE TABLE dbo.Usuarios(id int IDENTITY PRIMARY KEY, nome nvarchar(160) NOT NULL, nomePreferido nvarchar(160) NULL, email nvarchar(254) COLLATE Latin1_General_100_CI_AS NOT NULL UNIQUE, senhaHash varchar(512) NOT NULL, perfil varchar(16) NOT NULL CHECK(perfil IN ('Administrador','Gestor','Colaborador')), setorId int NULL REFERENCES dbo.Setores(id), CHECK(perfil='Administrador' OR setorId IS NOT NULL));
 CREATE TABLE dbo.Documentos(id int IDENTITY PRIMARY KEY,titulo nvarchar(240) NOT NULL,subgrupoId int NOT NULL REFERENCES dbo.Subgrupos(id),arquivado bit NOT NULL DEFAULT 0,nomeArquivo nvarchar(255) NOT NULL,arquivo varbinary(max) NOT NULL CHECK(DATALENGTH(arquivo) BETWEEN 1 AND 10485760));
+CREATE TABLE dbo.Pastas(id int IDENTITY PRIMARY KEY,nome nvarchar(160) NOT NULL,subgrupoId int NOT NULL REFERENCES dbo.Subgrupos(id), UNIQUE(subgrupoId,nome), UNIQUE(id,subgrupoId));
+ALTER TABLE dbo.Documentos ADD pastaId int NOT NULL;
+ALTER TABLE dbo.Documentos ADD CONSTRAINT FK_Documentos_Pasta FOREIGN KEY(pastaId,subgrupoId) REFERENCES dbo.Pastas(id,subgrupoId);
+CREATE INDEX IX_Documentos_Pasta ON dbo.Documentos(pastaId,arquivado);
 CREATE INDEX IX_Documentos_Subgrupo ON dbo.Documentos(subgrupoId,arquivado);
+CREATE TABLE dbo.Auditoria(id bigint IDENTITY PRIMARY KEY,dataHora datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),ator nvarchar(320) NOT NULL,acao nvarchar(100) NOT NULL,alvo nvarchar(320) NOT NULL);
+ALTER TABLE dbo.Usuarios ADD CONSTRAINT CK_Usuarios_EmailReservado CHECK (LTRIM(RTRIM(email)) <> N'projetoswaybrasil@gmail.com' OR (perfil='Administrador' AND DATALENGTH(email)=DATALENGTH(N'projetoswaybrasil@gmail.com')));
 COMMIT;

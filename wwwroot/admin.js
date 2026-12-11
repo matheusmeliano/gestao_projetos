@@ -23,7 +23,8 @@
     form.append(label);
     return input;
   }
-  window.renderAdmin = function (container, {api, notice, report}) {
+  window.renderAdmin = function (container, {api, notice, report, sessao}) {
+    const superAdmin = sessao?.superAdmin === true;
     const prefix = 'admin-' + ++sequence;
     const root = el('section'), back = el('a', 'Voltar à biblioteca');
     back.href = '#biblioteca';
@@ -123,24 +124,60 @@
       for (const row of rows) {
         const li = el('li', [row.nomePreferido || 'Nome pendente',row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor'].join(' — ') + ' ');
         li.append(button('Editar ' + (row.nomePreferido || row.email), () => edit(row)));
+        if (superAdmin && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
+          const remove = button('Excluir', async () => {
+            const email = row.email?.trim();
+            if (!email || window.prompt(`Para excluir ${row.nomePreferido || email}, digite o e-mail ${email}:`)?.trim() !== email) return;
+            remove.disabled = true;
+            const version = revision;
+            try {
+              await api(`usuarios/${encodeURIComponent(row.id)}`, 'DELETE');
+              if (version === revision && root.isConnected) { notice('Usuário excluído.'); await load(1); }
+            } catch (err) { if (version === revision && root.isConnected) report(err); }
+            finally { remove.disabled = false; }
+          });
+          remove.setAttribute('aria-label', 'Excluir ' + row.email);
+          li.append(remove);
+        }
         list.append(li);
       }
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
     }
-    const tabs = ['Hierarquia', 'Usuários'].map((title, i) => {
+    function audit({registros, temMais}, pagina) {
+      if (!registros.length) panel.append(el('p', 'Nenhum registro de auditoria nesta página.'));
+      else {
+        const table = el('table');
+        table.createCaption().textContent = 'Registros de auditoria';
+        const header = table.createTHead().insertRow();
+        for (const title of ['Data e hora', 'Ator', 'Ação', 'Alvo']) header.append(el('th', title));
+        const body = table.createTBody();
+        for (const {dataHora, ator, acao, alvo} of registros) {
+          const line = body.insertRow(), date = new Date(dataHora);
+          for (const value of [dataHora && !Number.isNaN(date.getTime()) ? date.toLocaleString('pt-BR') : null, ator, acao, alvo]) line.insertCell().textContent = value ?? '—';
+        }
+        panel.append(table);
+      }
+      const prev = button('Anterior', () => load(2, pagina - 1)), next = button('Próxima', () => load(2, pagina + 1));
+      prev.disabled = pagina === 1; next.disabled = temMais !== true;
+      panel.append(prev, el('span', ` Página ${pagina} `), next);
+    }
+    const titles = ['Hierarquia', 'Usuários'];
+    if (superAdmin) titles.push('Auditoria');
+    const tabs = titles.map((title, i) => {
       const tab = button(title, () => load(i));
       tab.id = `${prefix}-aba-${i}`;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', panel.id);
       tab.addEventListener('keydown', e => {
-        const next = {ArrowRight:1-i, ArrowLeft:1-i, Home:0, End:1}[e.key];
+        const next = {ArrowRight:(i+1)%titles.length, ArrowLeft:(i+titles.length-1)%titles.length, Home:0, End:titles.length-1}[e.key];
         if (next === undefined) return;
         e.preventDefault(); tabs[next].focus(); load(next);
       });
       bar.append(tab);
       return tab;
     });
-    async function load(i) {
+    async function load(i, pagina = 1) {
+      if (i === 2 && !superAdmin) return;
       const version = ++revision;
       active = i;
       tabs.forEach((tab, j) => {
@@ -150,13 +187,13 @@
       panel.setAttribute('aria-labelledby', tabs[i].id);
       panel.textContent = 'Carregando…';
       try {
-        const data = await Promise.all((i ? ['setores','usuarios'] : ['setores','grupos','subgrupos']).map(path => api(path)));
+        const data = i === 2 ? await api(`auditoria?pagina=${pagina}`) : await Promise.all((i ? ['setores','usuarios'] : ['setores','grupos','subgrupos']).map(path => api(path)));
         if (version !== revision || !container.contains(root)) return;
         panel.replaceChildren();
-        if (i) users(data); else hierarchy(data);
+        if (i === 2) audit(data, pagina); else if (i === 1) users(data); else hierarchy(data);
       } catch (err) {
         if (version !== revision || !container.contains(root)) return;
-        panel.replaceChildren(button('Tentar novamente', () => load(i)));
+        panel.replaceChildren(el('p', 'Não foi possível carregar os dados.'), button('Tentar novamente', () => load(i, pagina)));
         report(err);
       }
     }
