@@ -10,9 +10,9 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
  const basesDo=id=>vinculos.filter(v=>v.usuarioId===id).map(v=>v.baseId).sort((a,b)=>a-b);
  const userById=id=>[...rows.values()].find(u=>u.id===id);
  let estrutura={
-  Setores:[{id:7,baseId:1},{id:8,baseId:1},{id:99,baseId:1},{id:50,baseId:2}],
-  Grupos:[{id:1,setorId:8},{id:99,setorId:8},{id:60,setorId:50}],
-  Subgrupos:[{id:1,grupoId:1},{id:2,grupoId:1,paiId:1},{id:3,grupoId:1},{id:4,grupoId:1},{id:99,grupoId:1},{id:70,grupoId:60}],
+  Setores:[{id:7,baseId:1,nome:'Administrativo'},{id:8,baseId:1,nome:'T.I'},{id:99,baseId:1,nome:'Extra'},{id:50,baseId:2,nome:'T.I'}],
+  Grupos:[{id:1,setorId:8,nome:'Sistemas'},{id:99,setorId:8,nome:'Outro'},{id:60,setorId:50,nome:'Sistemas'}],
+  Subgrupos:[{id:1,grupoId:1,nome:'S1'},{id:2,grupoId:1,paiId:1,nome:'S1.1'},{id:3,grupoId:1,nome:'S3'},{id:4,grupoId:1,nome:'S4'},{id:99,grupoId:1,nome:'SX'},{id:70,grupoId:60,nome:'S3'}],
   Pastas:[{id:20,nome:'Geral',subgrupoId:3},{id:21,nome:'Geral',subgrupoId:4},{id:80,nome:'Geral',subgrupoId:70}],
   Documentos:[{id:5,subgrupoId:4,pastaId:21,arquivado:true},{id:6,subgrupoId:70,pastaId:80,arquivado:false}]
  };
@@ -63,7 +63,8 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
    if(q.startsWith('SELECT d.nomeArquivo')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);return {recordset:d?[{nomeArquivo:'teste.txt',arquivo:Buffer.from('teste')}]:[]};}
    if(q.startsWith('UPDATE d SET arquivado')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);if(!d)return {recordset:[]};d.arquivado=p.a;return {recordset:[{id:d.id}]};}
    if(q.startsWith('DELETE d OUTPUT')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);if(!d)return {recordset:[]};estrutura.Documentos=estrutura.Documentos.filter(v=>v.id!==d.id);return {recordset:[{id:d.id}]};}
-   if(q.startsWith('INSERT dbo.Documentos')){const sub=subDe(p.sub),pasta=estrutura.Pastas.find(v=>v.id===p.pastaId);if(!sub||baseDeSub(sub.id)!==p.base||!pasta||pasta.subgrupoId!==p.sub)return {recordset:[]};const id=next(estrutura.Documentos);estrutura.Documentos.push({id,subgrupoId:p.sub,pastaId:p.pastaId,titulo:p.t,arquivado:false});return {recordset:[{id}]};}
+   if(q.startsWith('SELECT TOP(1) s.id AS subgrupoId')){const t=estrutura.Setores.find(v=>v.baseId===p.base&&v.nome===p.setor);const g=t&&estrutura.Grupos.find(v=>v.setorId===t.id&&v.nome===p.grupo);const s=g&&estrutura.Subgrupos.find(v=>v.grupoId===g.id&&v.nome===p.subgrupo);const pasta=s&&estrutura.Pastas.find(v=>v.subgrupoId===s.id&&v.nome===p.pasta);return {recordset:pasta?[{subgrupoId:s.id,pastaId:pasta.id}]:[]};}
+   if(q.startsWith('INSERT dbo.Documentos')){const sub=subDe(p.sub),pasta=estrutura.Pastas.find(v=>v.id===p.pastaId);if(!sub||!pasta||pasta.subgrupoId!==p.sub)return {recordset:[]};const id=next(estrutura.Documentos);estrutura.Documentos.push({id,subgrupoId:p.sub,pastaId:p.pastaId,titulo:p.t,arquivado:false});return {recordset:[{id}]};}
    if(q.startsWith('UPDATE d SET titulo')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);return {recordset:d?[{id:d.id}]:[]};}
    const insLevel=/^INSERT dbo\.(Setores|Grupos|Subgrupos)\(/.exec(q);
    if(insLevel){const level=insLevel[1],key=JSON.stringify([level,p.base,p.parent??null,p.sub??null,p.n]);if(nomes.has(key))throw Object.assign(Error('unique'),{number:level==='Setores'?2627:2601});nomes.add(key);
@@ -174,10 +175,21 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
   const superBase2=cookie(await login(protegido,senha,2));
   assert.deepEqual((await (await api('hierarquia/setores',null,superBase2)).json()).map(x=>x.id),[50]);
   assert.deepEqual((await (await api('documentos',null,superBase2)).json()).map(d=>d.id),[6]);
-  const form=(sub,pasta)=>{const f=new FormData();f.append('titulo','Doc');f.append('subgrupoId',String(sub));f.append('pastaId',String(pasta));f.append('arquivo',new Blob(['x']),'a.txt');return f;};
-  const enviar=(cookie,target)=>{const {sub,pasta}=target;return fetch(`${origem}/api/documentos`,{method:'POST',headers:{'X-Requested-With':'XMLHttpRequest',cookie},body:form(sub,pasta)});};
-  assert.equal((await enviar(sBase1,{sub:70,pasta:80})).status,404);
-  assert.equal((await enviar(sBase1,{sub:3,pasta:20})).status,201);
+  const form=(bases,setor,grupo,subgrupo,pasta)=>{const f=new FormData();f.append('titulo','Doc');f.append('bases',bases);f.append('setor',setor);f.append('grupo',grupo);f.append('subgrupo',subgrupo);f.append('pasta',pasta);f.append('arquivo',new Blob(['x']),'a.txt');return f;};
+  const enviar=(key,body)=>fetch(`${origem}/api/documentos`,{method:'POST',headers:{'X-Requested-With':'XMLHttpRequest',cookie:key},body});
+  assert.equal((await enviar(sBase1,form('1','T.I','Sistemas','S3','Inexistente'))).status,404);
+  assert.equal((await enviar(sBase1,form('1,2','T.I','Sistemas','S3','Geral'))).status,403);
+  const inicial=estrutura.Documentos.length;
+  const parcial=await enviar(superSess,form('1,2','T.I','Sistemas','S4','Geral'));
+  assert.equal(parcial.status,201);
+  assert.deepEqual(await parcial.json(),{bases:['112'],ignoradas:['153']});
+  assert.equal(estrutura.Documentos.length,inicial+1);
+  const multi=await enviar(superSess,form('1,2','T.I','Sistemas','S3','Geral'));
+  assert.equal(multi.status,201);
+  assert.deepEqual(await multi.json(),{bases:['112','153'],ignoradas:[]});
+  assert.equal(estrutura.Documentos.length,inicial+3);
+  assert.ok(estrutura.Documentos.some(d=>d.subgrupoId===3&&d.pastaId===20));
+  assert.ok(estrutura.Documentos.some(d=>d.subgrupoId===70&&d.pastaId===80));
   assert.equal((await api('logout',{},sBase1)).status,204);
   assert.equal((await api('me',null,sBase1)).status,401);
  });

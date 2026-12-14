@@ -260,13 +260,41 @@ function application(secure){
 });
  api.use('/documentos',roles(admin,gestor));
  for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/documentos/:id/'+action,async(r,s)=>{if(!(await query('UPDATE d SET arquivado=@a OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id,a})).length)fail(404);s.status(204).end();});
+ const pathResolve='SELECT TOP(1) s.id AS subgrupoId,p.id AS pastaId FROM dbo.Setores t JOIN dbo.Grupos g ON g.setorId=t.id JOIN dbo.Subgrupos s ON s.grupoId=g.id JOIN dbo.Pastas p ON p.subgrupoId=s.id WHERE t.baseId=@base AND t.nome=@setor AND g.nome=@grupo AND s.nome=@subgrupo AND p.nome=@pasta ORDER BY s.id,p.id';
+ const baseName=(me,id)=>(me.bases??[]).find(b=>b.id===id)?.nome??String(id);
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:11*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
- const t=form.get('titulo'),value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id;
- if(!text(t,240)||typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId)||id===null&&!f)fail(400);
+ const t=form.get('titulo'),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id;
+ if(!text(t,240)||id===null&&!f)fail(400);
  let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>10485760)fail(400);n=path.win32.basename(f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
- const statement=id===null?'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id SELECT @t,@sub,@pastaId,@n,@file WHERE EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)':'UPDATE d SET titulo=@t,subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=COALESCE(@n,d.nomeArquivo),arquivo=COALESCE(@file,d.arquivo) OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)';
- const [row]=await query(statement,{t:t.trim(),sub,pastaId,n,file,id,base:r.base});if(!row)fail(404);s.status(id===null?201:200).json(row);}];
+ if(id!==null){
+  const value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue);
+  if(typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId))fail(400);
+  const [row]=await query('UPDATE d SET titulo=@t,subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=COALESCE(@n,d.nomeArquivo),arquivo=COALESCE(@file,d.arquivo) OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)',{t:t.trim(),sub,pastaId,n,file,id,base:r.base});
+  if(!row)fail(404);
+  return s.status(200).json(row);
+ }
+ const setor=form.get('setor'),grupo=form.get('grupo'),subgrupo=form.get('subgrupo'),pasta=form.get('pasta');
+ if(!text(setor,160)||!text(grupo,160)||!text(subgrupo,160)||!text(pasta,160))fail(400);
+ const bases=String(form.get('bases')??'').split(',').map(Number).filter(positive);
+ if(!bases.length||new Set(bases).size!==bases.length)fail(400);
+ const permitidas=new Set((r.me.bases??[]).map(b=>b.id));
+ if(bases.some(b=>!permitidas.has(b)))fail(403);
+ const tx=(await connection()).transaction();await tx.begin();
+ const gravadas=[],ignoradas=[];
+ try{
+  for(const base of bases){
+   const [destino]=await txQuery(tx,pathResolve,{base,setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pasta:pasta.trim()});
+   if(!destino){ignoradas.push(baseName(r.me,base));continue;}
+   await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:t.trim(),sub:destino.subgrupoId,pastaId:destino.pastaId,n,file});
+   gravadas.push(baseName(r.me,base));
+  }
+  if(!gravadas.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
+  await audit(r.actor,'POST /documentos',`documentos ${gravadas.join(', ')}`,tx);
+  await tx.commit();
+ }catch(err){await tx.rollback();throw err;}
+ s.status(201).json({bases:gravadas,ignoradas});
+}];
  api.post('/documentos',...save);api.put('/documentos/:id',...save);
  api.delete('/documentos/:id',async(r,s)=>{const [row]=await query('DELETE d OUTPUT deleted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});if(!row)fail(404);s.json(row);});
  app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547,50001].includes(err.number)?409:err.status||500;s.status(code).end();});return app;

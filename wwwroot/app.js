@@ -261,7 +261,7 @@ async function navigate(v,d=null,initialTab) {
   if (v==='enviar') {
     await hierarchy();
     editing=d; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
-    fillBases($('base-doc'));
+    fillBasesDestino($('bases-doc-opcoes'),!!d);
     options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
     if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
   }
@@ -282,6 +282,17 @@ function fillBases(sel) {
   if (me.baseId != null) sel.value=String(me.baseId);
   sel.disabled=lista.length<2;
 }
+function fillBasesDestino(container,travado) {
+  const lista=me.bases ?? [];
+  container.replaceChildren();
+  for (const b of lista) {
+    const label=document.createElement('label'), input=document.createElement('input');
+    input.type='checkbox'; input.value=b.id; input.checked=b.id===me.baseId; input.disabled=!!travado;
+    label.append(input,' '+b.nome); container.append(label);
+  }
+}
+const basesDestino=container=>Array.from(container.querySelectorAll('input:checked'),i=>Number(i.value));
+const nomeOpcao=(el,lista)=>lista.find(x=>String(x.id)===el.value)?.nome ?? '';
 async function switchBase(id) {
   const r=await api('sessao/base','POST',{baseId:id});
   me.baseId=r.baseId; me.baseNome=r.baseNome;
@@ -360,7 +371,7 @@ async function enterPortal() {
 }
 listen($('marca-inicio'),'click',()=>{ aberta=null; return navigate('biblioteca'); });
 for (const b of buttons) listen(b,'click',()=>navigate(b.dataset.view));
-for (const alvo of [$('base-topo'),$('base-doc')]) listen(alvo,'change',async e=>{
+listen($('base-topo'),'change',async e=>{
   const id=Number(e.currentTarget.value);
   if(!Number.isInteger(id) || id<=0 || id===me.baseId) return;
   const r=await switchBase(id);
@@ -433,8 +444,27 @@ listen(doc,'submit',async()=>{
   if (!writer() || view!=='enviar') return;
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
   if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
-  const data=new FormData(doc), f=file.files[0]; if (!f) data.delete('arquivo'); else if (!f.size || f.size>10485760) return notice('Selecione um arquivo não vazio de até 10 MB.');
-  await api(editing ? pathFor(editing) : 'documentos',editing?'PUT':'POST',data); await navigate('biblioteca'); notice('Documento salvo.');
+  const f=file.files[0];
+  if (f && (!f.size || f.size>10485760)) return notice('Selecione um arquivo não vazio de até 10 MB.');
+  if (editing) {
+    const data=new FormData(doc); if (!f) data.delete('arquivo');
+    await api(pathFor(editing),'PUT',data); await navigate('biblioteca'); return notice('Documento salvo.');
+  }
+  const bases=basesDestino($('bases-doc-opcoes'));
+  if (!bases.length) return notice('Selecione pelo menos uma base de destino.');
+  const data=new FormData(doc);
+  data.set('bases',bases.join(','));
+  data.set('setor',nomeOpcao($('es'),setores));
+  data.set('grupo',nomeOpcao($('eg'),grupos));
+  data.set('subgrupo',nomeOpcao(doc.elements.subgrupoId,subs));
+  data.set('pasta',nomeOpcao(doc.elements.pastaId,pastas));
+  if (!f) data.delete('arquivo');
+  const r=await api('documentos','POST',data);
+  await navigate('biblioteca');
+  const salvas=r?.bases ?? [];
+  let aviso=salvas.length ? `Documento salvo em ${salvas.join(', ')}.` : 'Documento salvo.';
+  if (r?.ignoradas?.length) aviso+=` Caminho não encontrado em: ${r.ignoradas.join(', ')}.`;
+  notice(aviso);
 });
 listen($('senha'),'submit',async()=>{ if (view!=='conta') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
 $('revalidar').addEventListener('click',()=>location.reload());
