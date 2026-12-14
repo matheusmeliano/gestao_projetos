@@ -23,20 +23,22 @@
     form.append(label);
     return input;
   }
-  window.renderAdmin = function (container, {api, notice, report, sessao}) {
+  window.renderAdmin = function (container, {api, notice, report, sessao, onTab, initialTab}) {
+    if (sessao?.perfil !== 'Administrador') {
+      container.replaceChildren(el('p', 'Acesso restrito a administradores.'));
+      return;
+    }
     const superAdmin = sessao?.superAdmin === true;
     const prefix = 'admin-' + ++sequence;
-    const root = el('section'), back = el('a', 'Voltar à biblioteca');
-    back.href = '#biblioteca';
-    back.addEventListener('click', event => { event.preventDefault(); document.querySelector('#menu [data-view="biblioteca"]').click(); });
+
     const bar = el('div'), panel = el('section');
     bar.setAttribute('role', 'tablist');
     bar.setAttribute('aria-label', 'Administração');
     panel.id = prefix + '-painel';
     panel.setAttribute('role', 'tabpanel');
     panel.tabIndex = 0;
-    root.append(el('h1', 'Administração'), back, bar, panel);
-    container.replaceChildren(root);
+    container.replaceChildren(el('h1', 'Administração'), bar, panel);
+    const mounted = () => panel.parentNode === container;
     let revision = 0, active = 0;
     const expanded = new Set();
     function save(form, path, method, payload) {
@@ -50,12 +52,26 @@
         const version = revision;
         try {
           await api(path, method, payload());
-          if (version === revision && container.contains(root)) {
+          if (version === revision && mounted()) {
             notice('Alterações salvas.');
             await load(active);
           }
-        } catch (err) { if (version === revision && container.contains(root)) report(err); }
-        finally { submit.disabled = false; }
+        } catch (err) {
+          if (version === revision && container.contains(form)) {
+            if (err.mensagemNome) {
+              const name = form.elements.nome;
+              let alert = form.querySelector('[role="alert"]');
+              if (!alert) {
+                alert = el('p');
+                alert.setAttribute('role', 'alert');
+                form.append(alert);
+                name.addEventListener('input', () => { alert.textContent = ''; });
+              }
+              alert.textContent = err.mensagemNome;
+              name.focus();
+            } else report(err);
+          }
+        } finally { submit.disabled = false; }
       });
     }
     function hierarchy([sectors, groups, subs]) {
@@ -69,9 +85,26 @@
         editor.replaceChildren(form);
         name.focus();
       }
-      panel.append(button('Novo setor', () => edit('Novo setor', 'setores', {})), editor, tree);
+      tree.className = 'hierarquia-lista';
+      panel.append(el('h2', 'Estrutura organizacional'), el('p', 'Expanda um item para ver seus vínculos e as ações disponíveis.'), button('Novo setor', () => edit('Novo setor', 'setores', {})), editor, tree);
       if (!sectors.length) panel.append(el('p', 'Nenhum setor cadastrado.'));
       const lists = new Map();
+      const rows = {setores:sectors, grupos:groups, subgrupos:subs};
+      const byKey = new Map(Object.entries(rows).flatMap(([type, items]) => items.map(item => [`${type}/${item.id}`, item])));
+      function ancestry(type, item) {
+        const chain = new Map();
+        while (item) {
+          const key = `${type}/${item.id}`;
+          if (chain.has(key)) return null;
+          chain.set(key, item.nome);
+          if (type === 'setores') return chain;
+          const id = type === 'grupos' ? item.setorId : item.paiId ?? item.grupoId;
+          type = type === 'grupos' ? 'setores' : item.paiId == null ? 'grupos' : 'subgrupos';
+          item = byKey.get(`${type}/${id}`);
+        }
+        return null;
+      }
+      const breadcrumb = chain => [...chain.values()].reverse().join(' › ');
       function add(row, path, parentKey, childPath, childLabel, body) {
         const li = el('li'), details = el('details'), key = `${path}/${row.id}`;
         const children = el('ul');
@@ -80,8 +113,76 @@
         details.addEventListener('toggle', () => {
           if (details.open) expanded.add(key); else expanded.delete(key);
         });
-        details.append(el('summary', row.nome), button('Renomear ' + row.nome, () => edit('Renomear ' + row.nome, path, {}, row)),
-          button(childLabel + ' em ' + row.nome, () => edit(childLabel + ' em ' + row.nome, childPath, body)), children);
+        const tipo = {setores:'Setor', grupos:'Grupo', subgrupos:'Subgrupo'}[path];
+        const alvo = `${tipo}: ${row.nome} (ID ${row.id})`;
+        const actions = el('div');
+        actions.className = 'hierarquia-acoes';
+        const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'filhos diretos', documentos:'documentos (incluindo arquivados)', pastas:'pastas'};
+        const keys = {setores:['grupos','usuarios'], grupos:['subgrupos'], subgrupos:['filhos','documentos','pastas']}[path];
+        const chain = ancestry(path, row);
+        const blocked = !chain || keys.some(k => !Number.isInteger(row[k]) || row[k] < 0);
+        const linked = keys.some(k => row[k] > 0);
+        const links = el('p', keys.map(k => `${labels[k]}: ${row[k] ?? 'indisponível'}`).join(' · '));
+        const origin = chain ? breadcrumb(chain) : row.nome;
+        const destination = el('select');
+        let consequence = 'Não há vínculos a transferir.';
+        actions.append(el('p', `Origem: ${origin}`));
+        if (blocked) actions.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
+        else if (linked) {
+          consequence = {setores:'Os usuários e grupos passarão para o setor de destino.', grupos:'Os subgrupos passarão para o grupo de destino.', subgrupos:'Os filhos diretos, as pastas (inclusive Geral) e os documentos (inclusive arquivados) passarão para o subgrupo de destino.'}[path];
+          destination.add(new Option('Selecione um destino', ''));
+          const filhos = path === 'subgrupos' ? rows.subgrupos.filter(s => s.paiId === row.id) : [];
+          for (const candidate of rows[path]) {
+            if (path === 'grupos' && candidate.setorId !== row.setorId) continue;
+            if (path === 'subgrupos' && (candidate.grupoId !== row.grupoId || filhos.length !== row.filhos || filhos.some(f => candidate.id >= f.id))) continue;
+            const target = ancestry(path, candidate);
+            if (target && !target.has(key)) destination.add(new Option(`${breadcrumb(target)} (ID ${candidate.id})`, candidate.id));
+          }
+          const label = el('label', `${tipo} de destino: `);
+          label.append(destination);
+          actions.append(el('p', consequence), label);
+          if (destination.options.length === 1) {
+            destination.disabled = true;
+            actions.append(el('p', 'Nenhum destino compatível disponível. A exclusão não pode prosseguir.'));
+          }
+        }
+        const remove = button('Excluir', async () => {
+          if (remove.disabled) return;
+          const target = linked ? `\nDestino: ${destination.selectedOptions[0].text}` : '';
+          if (!window.confirm(`Excluir ${tipo}: ${origin} (ID ${row.id})?${target}\n${consequence}\nEsta ação não pode ser desfeita.`)) return;
+          remove.disabled = true;
+          const version = revision;
+          try {
+            if (linked) destination.disabled = true;
+            await api(`${path}/${encodeURIComponent(row.id)}${linked ? '?destinoId='+encodeURIComponent(destination.value) : ''}`, 'DELETE');
+            expanded.delete(key);
+            if (version === revision && mounted()) { notice(`${alvo} excluído.`); await load(0); }
+          } catch (err) {
+            if (version !== revision || !mounted()) return;
+            if (err.status === 409) { notice(`Os vínculos de ${alvo} mudaram. Confira as contagens atualizadas.`); await load(0); }
+            else report(err);
+          } finally { remove.disabled = false; destination.disabled = false; }
+        });
+        remove.disabled = blocked || (linked && !destination.value);
+        destination.addEventListener('change', () => { remove.disabled = !destination.value; });
+        remove.className = 'hierarquia-excluir';
+        remove.setAttribute('aria-label', `Excluir ${alvo}`);
+        actions.prepend(links);
+        actions.append(remove, button('Cancelar', () => editor.replaceChildren()));
+        const summary = el('summary', `${tipo}: ${row.nome}`);
+        summary.addEventListener('click', () => {
+          const botoes = el('div');
+          botoes.className = 'hierarquia-botoes';
+          const excluir = button('Excluir', () => { destination.value = ''; remove.disabled = blocked || linked; editor.replaceChildren(actions); });
+          excluir.className = 'hierarquia-excluir';
+          excluir.setAttribute('aria-label', `Excluir ${alvo}`);
+          botoes.append(
+            button('Renomear ' + row.nome, () => edit('Renomear ' + row.nome, path, {}, row)),
+            button(childLabel + ' em ' + row.nome, () => edit(childLabel + ' em ' + row.nome, childPath, body)),
+            excluir);
+          editor.replaceChildren(el('h3', `${tipo}: ${row.nome}`), botoes);
+        });
+        details.append(summary, children);
         li.append(details);
         return {parentKey, li};
       }
@@ -95,8 +196,11 @@
     function users([sectors, rows]) {
       const editor = el('div'), list = el('ul');
       const names = new Map(sectors.map(s => [s.id, s.nome]));
+      const canAssignBases = superAdmin;
       function edit(row) {
+        if (!row && !canAssignBases) return;
         const form = el('form');
+        form.className = 'form-usuario';
         form.append(el('h3', row ? 'Editar usuário' : 'Cadastrar usuário'));
         const email = field(form, 'E-mail', 'email', 'email', row?.email);
         email.maxLength = 254;
@@ -109,20 +213,44 @@
         const role = field(form, 'Perfil', 'perfil', 'select');
         for (const p of ['Colaborador','Gestor','Administrador']) role.add(new Option(p, p));
         role.value = row?.perfil ?? 'Colaborador';
-        const sector = field(form, 'Setor', 'setorId', 'select');
+        const sector = field(form, 'Setor (opcional)', 'setorId', 'select');
+        sector.required = false;
         sector.add(new Option('Sem setor', ''));
         for (const s of sectors) sector.add(new Option(s.nome, s.id));
         sector.value = row?.setorId ?? '';
-        const sync = () => { sector.required = role.value !== 'Administrador'; };
-        sync(); role.addEventListener('change', sync);
-        save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
-          setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value} : {})}));
+        let selectedBases;
         editor.replaceChildren(form);
+        if (canAssignBases) {
+          const bases = row ? el('form') : form, group = el('fieldset'), opcoes = el('div');
+          if (row) bases.className = 'form-usuario';
+          group.className = 'campo-bases';
+          opcoes.className = 'bases-opcoes';
+          group.append(el('legend', row ? 'Bases de ' + row.email : 'Bases (selecione pelo menos uma)'), opcoes);
+          for (const base of sessao.bases ?? []) {
+            const label = el('label'), input = el('input');
+            input.type = 'checkbox'; input.value = base.id;
+            input.checked = row?.bases?.some(b => String(b.id) === String(base.id)) ?? false;
+            label.append(input, ' ' + base.nome); opcoes.append(label);
+          }
+          bases.append(group);
+          selectedBases = () => Array.from(group.querySelectorAll('input:checked'), input => Number(input.value));
+          if (row) {
+            save(bases, `usuarios/${encodeURIComponent(row.id)}/bases`, 'PUT', () => ({bases:selectedBases()}));
+            bases.querySelector('button').textContent = 'Salvar bases';
+            editor.append(bases);
+          } else {
+            const first = group.querySelector('input');
+            const sync = () => first.setCustomValidity(selectedBases().length ? '' : 'Selecione pelo menos uma base.');
+            sync(); group.addEventListener('change', sync);
+          }
+        }
+        save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
+          setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}));
         email.focus();
       }
-      panel.append(button('Cadastrar usuário', () => edit()), editor, el('h3', 'Usuários cadastrados'), list);
+      panel.append(canAssignBases ? button('Cadastrar usuário', () => edit()) : el('p', 'Somente o superadministrador pode cadastrar usuários e atribuir bases.'), editor, el('h3', 'Usuários cadastrados'), list);
       for (const row of rows) {
-        const li = el('li', [row.nomePreferido || 'Nome pendente',row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor'].join(' — ') + ' ');
+        const li = el('li', [row.nomePreferido || 'Nome pendente',row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor',row.bases?.length ? 'Bases: ' + row.bases.map(b => b.nome).join(', ') : 'Sem base'].join(' — ') + ' ');
         li.append(button('Editar ' + (row.nomePreferido || row.email), () => edit(row)));
         if (superAdmin && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
           const remove = button('Excluir', async () => {
@@ -132,8 +260,8 @@
             const version = revision;
             try {
               await api(`usuarios/${encodeURIComponent(row.id)}`, 'DELETE');
-              if (version === revision && root.isConnected) { notice('Usuário excluído.'); await load(1); }
-            } catch (err) { if (version === revision && root.isConnected) report(err); }
+              if (version === revision && mounted()) { notice('Usuário excluído.'); await load(1); }
+            } catch (err) { if (version === revision && mounted()) report(err); }
             finally { remove.disabled = false; }
           });
           remove.setAttribute('aria-label', 'Excluir ' + row.email);
@@ -180,6 +308,7 @@
       if (i === 2 && !superAdmin) return;
       const version = ++revision;
       active = i;
+      if (mounted()) onTab(titles[i]);
       tabs.forEach((tab, j) => {
         tab.tabIndex = i === j ? 0 : -1;
         tab.setAttribute('aria-selected', String(i === j));
@@ -187,16 +316,16 @@
       panel.setAttribute('aria-labelledby', tabs[i].id);
       panel.textContent = 'Carregando…';
       try {
-        const data = i === 2 ? await api(`auditoria?pagina=${pagina}`) : await Promise.all((i ? ['setores','usuarios'] : ['setores','grupos','subgrupos']).map(path => api(path)));
-        if (version !== revision || !container.contains(root)) return;
+        const data = i === 2 ? await api(`auditoria?pagina=${pagina}`) : await Promise.all((i ? ['setores','usuarios'] : ['hierarquia/setores','hierarquia/grupos','hierarquia/subgrupos']).map(path => api(path)));
+        if (version !== revision || !mounted()) return;
         panel.replaceChildren();
         if (i === 2) audit(data, pagina); else if (i === 1) users(data); else hierarchy(data);
       } catch (err) {
-        if (version !== revision || !container.contains(root)) return;
+        if (version !== revision || !mounted()) return;
         panel.replaceChildren(el('p', 'Não foi possível carregar os dados.'), button('Tentar novamente', () => load(i, pagina)));
         report(err);
       }
     }
-    return load(0);
+    return load(Math.max(0,titles.indexOf(initialTab)));
   };
 })();

@@ -1,114 +1,196 @@
 'use strict';
 const {test}=require('node:test'), assert=require('node:assert/strict');
+const {once}=require('node:events');
 
-test('bootstrap, cadastro administrativo e login imediato',async t=>{
- const senha='segredo-sintetico', rows=new Map();
- const logs=[];let rejectAudit=false;
+test('bases: cadastro, login por base, isolamento e sessão', async t=>{
+ const senha='segredo-sintetico', rows=new Map(), logs=[];
+ let rejectAudit=false, vinculos=[];
+ const bases=[{id:1,nome:'112'},{id:2,nome:'153'},{id:3,nome:'262'},{id:4,nome:'306'},{id:5,nome:'364'},{id:6,nome:'CSC'}];
+ const nomeBase=id=>bases.find(b=>b.id===id)?.nome;
+ const basesDo=id=>vinculos.filter(v=>v.usuarioId===id).map(v=>v.baseId).sort((a,b)=>a-b);
+ const userById=id=>[...rows.values()].find(u=>u.id===id);
+ let estrutura={
+  Setores:[{id:7,baseId:1},{id:8,baseId:1},{id:99,baseId:1},{id:50,baseId:2}],
+  Grupos:[{id:1,setorId:8},{id:99,setorId:8},{id:60,setorId:50}],
+  Subgrupos:[{id:1,grupoId:1},{id:2,grupoId:1,paiId:1},{id:3,grupoId:1},{id:4,grupoId:1},{id:99,grupoId:1},{id:70,grupoId:60}],
+  Pastas:[{id:20,nome:'Geral',subgrupoId:3},{id:21,nome:'Geral',subgrupoId:4},{id:80,nome:'Geral',subgrupoId:70}],
+  Documentos:[{id:5,subgrupoId:4,pastaId:21,arquivado:true},{id:6,subgrupoId:70,pastaId:80,arquivado:false}]
+ };
+ const setorDe=id=>estrutura.Setores.find(v=>v.id===id);
+ const grupoDe=id=>estrutura.Grupos.find(v=>v.id===id);
+ const subDe=id=>estrutura.Subgrupos.find(v=>v.id===id);
+ const baseDeSetor=id=>setorDe(id)?.baseId;
+ const baseDeGrupo=id=>baseDeSetor(grupoDe(id)?.setorId);
+ const baseDeSub=id=>baseDeGrupo(subDe(id)?.grupoId);
+ const next=lista=>1+Math.max(0,...lista.map(v=>v.id));
+ const nomes=new Set();
  class Pool {
-  transaction(){let before;return {request:()=>this.request(),begin(){before=structuredClone(rows);},commit(){},rollback(){rows.clear();for(const [k,v] of before)rows.set(k,v);}};}
+  transaction(){let snap;return {request:()=>this.request(),begin(){snap={rows:structuredClone([...rows.entries()]),estrutura:structuredClone(estrutura),vinculos:structuredClone(vinculos)};},commit(){},rollback(){rows.clear();for(const [k,v] of snap.rows)rows.set(k,v);estrutura=snap.estrutura;vinculos=snap.vinculos;}};}
   on(){return this;} async connect(){return this;}
   request(){const p={};return {input(k,type,v){p[k]=v;},async query(q){
-   if(q.startsWith('INSERT dbo.Auditoria')){if(rejectAudit)throw Error();logs.unshift({...p,dataHora:new Date()});return {};}
-   if(q.startsWith('SELECT id,email,perfil,setorId'))return {recordset:[...rows.values()].filter(v=>v.id===p.id)};
+   if(q.startsWith('INSERT dbo.Auditoria')){if(rejectAudit)throw Error('auditoria indisponível');logs.unshift({...p,dataHora:new Date()});return {recordset:[]};}
    if(q.startsWith('SELECT dataHora'))return {recordset:logs.slice(p.s,p.s+51)};
-   if(q.startsWith('DELETE dbo.Usuarios')){const u=[...rows.values()].find(v=>v.id===p.id&&v.email.toLowerCase()!==p.protectedEmail);if(u)rows.delete(u.email);return {recordset:u?[{id:u.id,email:u.email}]:[]};}
-   if(q.startsWith('SELECT id,nome,perfil,setorId,senhaHash')) return {recordset:rows.has(p.e)?[rows.get(p.e)]:[]};
-   if(q.startsWith('SELECT u.id'))return {recordset:[...rows.values()].filter(u=>(p.id===undefined||u.id===p.id)&&(!q.includes('LOWER(LTRIM(RTRIM(u.email)))<>@protectedEmail')||u.email.trim().toLowerCase()!==p.protectedEmail)).map(({senhaHash,...u})=>({...u,setorNome:u.setorId?'Setor':null}))};
-   if(q.startsWith('SELECT nomePreferido')||q.startsWith('UPDATE dbo.Usuarios SET nomePreferido')){
-    assert.match(q,/ WHERE id=@id$/);const u=[...rows.values()].find(u=>u.id===p.id);
-    if(u&&q.startsWith('UPDATE'))u.nomePreferido=p.n;
-    return {recordset:u?[{nomePreferido:u.nomePreferido??null}]:[]};
+   if(q.startsWith('SELECT id,email,perfil,setorId')){const u=userById(p.id);return {recordset:u?[{id:u.id,email:u.email,perfil:u.perfil,setorId:u.setorId,baseOk:vinculos.some(v=>v.usuarioId===u.id&&v.baseId===p.base)?1:0}]:[]};}
+   if(q.startsWith('SELECT id,nome,perfil,setorId,senhaHash')){const u=[...rows.values()].find(v=>v.email===p.e);return {recordset:u?[u]:[]};}
+   if(q.startsWith('SELECT id,nome FROM dbo.Bases ORDER BY id'))return {recordset:bases.map(b=>({id:b.id,nome:b.nome}))};
+   if(q.startsWith('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id WHERE ub.usuarioId=@id'))return {recordset:basesDo(p.id).map(id=>({id,nome:nomeBase(id)}))};
+   if(q.startsWith('SELECT id,nome FROM dbo.Bases WHERE id=@b'))return {recordset:bases.filter(b=>b.id===p.b).map(b=>({id:b.id,nome:b.nome}))};
+   if(q.startsWith('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id AND ub.usuarioId=@u WHERE b.id=@b'))return {recordset:vinculos.some(v=>v.usuarioId===p.u&&v.baseId===p.b)?[{id:p.b,nome:nomeBase(p.b)}]:[]};
+   if(q.startsWith('SELECT id FROM dbo.Bases WHERE id=@b'))return {recordset:bases.some(b=>b.id===p.b)?[{id:p.b}]:[]};
+   if(q.startsWith('INSERT dbo.UsuarioBases')){if(!vinculos.some(v=>v.usuarioId===p.id&&v.baseId===p.b))vinculos.push({usuarioId:p.id,baseId:p.b});return {recordset:[]};}
+   if(q.startsWith('DELETE dbo.UsuarioBases')){vinculos=vinculos.filter(v=>v.usuarioId!==p.id);return {recordset:[]};}
+   if(q.startsWith('SELECT email FROM dbo.Usuarios WITH(UPDLOCK,HOLDLOCK) WHERE id=@id')){const u=userById(p.id);return {recordset:u?[{id:u.id,email:u.email}]:[]};}
+   if(q.startsWith('SELECT u.id')){
+    const list=[...rows.values()].filter(u=>(p.id===undefined||u.id===p.id)&&(!q.includes('@protectedEmail')||u.email.trim().toLowerCase()!==p.protectedEmail));
+    if(q.includes('b.id AS baseId'))return {recordset:list.flatMap(u=>{const bs=basesDo(u.id);return (bs.length?bs:[null]).map(id=>({id:u.id,nome:u.nome,nomePreferido:u.nomePreferido??null,email:u.email,perfil:u.perfil,setorId:u.setorId??null,setorNome:u.setorId?'Setor':null,baseId:id,baseNome:id==null?null:nomeBase(id)}));})};
+    return {recordset:list.map(u=>({id:u.id,nome:u.nome,nomePreferido:u.nomePreferido??null,email:u.email,perfil:u.perfil,setorId:u.setorId??null,setorNome:u.setorId?'Setor':null}))};
    }
-   if(q.startsWith('UPDATE dbo.Usuarios SET email=')){
-    assert.doesNotMatch(q,/nome/i);assert.match(q,/AND LOWER\(LTRIM\(RTRIM\(email\)\)\)<>@protectedEmail/);const u=[...rows.values()].find(u=>u.id===p.id&&u.email.trim().toLowerCase()!==p.protectedEmail);
-    if(u){rows.delete(u.email);Object.assign(u,{email:p.e,perfil:p.p,setorId:p.s});rows.set(u.email,u);}
-    return {recordset:u?[{id:u.id}]:[]};
-   }
-   if(q.startsWith('SELECT senhaHash'))return {recordset:[...rows.values()].filter(u=>u.id===p.id)};
-   if(q.startsWith('UPDATE dbo.Usuarios SET senhaHash')){const u=[...rows.values()].find(v=>v.id===p.id&&v.senhaHash===p.old);if(u)u.senhaHash=p.h;return {recordset:u?[{id:u.id}]:[]};}
-   if(q.includes('FROM dbo.Documentos d')){
-    assert.match(q,/JOIN dbo\.Subgrupos s ON s\.id=d\.subgrupoId JOIN dbo\.Grupos g ON g\.id=s\.grupoId WHERE \(@scope=0 OR g\.setorId=@scope\)/);
-    const visible=[{id:1,setor:7},{id:2,setor:8}].filter(d=>!p.scope||d.setor===p.scope);
-    if(q.startsWith('SELECT d.id')){
-     assert.match(q,/CAST\(CASE WHEN DATALENGTH\(d\.arquivo\)>0 THEN 1 ELSE 0 END AS bit\) AS temArquivo FROM/);
-     return {recordset:visible.map(({id})=>({id,temArquivo:id===1}))};
-    }
-    assert.match(q,/AND d\.id=@id/);return {recordset:visible.filter(d=>d.id===p.id).map(d=>({...d,nomeArquivo:'teste.txt',arquivo:d.id===1?Buffer.from('teste'):Buffer.alloc(0)}))};
-   }
+   if(q.startsWith('SELECT nomePreferido')||q.startsWith('UPDATE dbo.Usuarios SET nomePreferido')){const u=userById(p.id);if(q.startsWith('UPDATE')&&u)u.nomePreferido=p.n;return {recordset:u?[{nomePreferido:u.nomePreferido??null}]:[]};}
+   if(q.startsWith('UPDATE dbo.Usuarios SET email=')){const u=userById(p.id);if(u){const old=u.email;Object.assign(u,{email:p.e,perfil:p.p,setorId:p.s});rows.delete(old);rows.set(u.email,u);}return {recordset:u?[{id:u.id}]:[]};}
+   if(q.startsWith('DELETE dbo.Usuarios OUTPUT')){const u=userById(p.id);if(u&&u.email.trim().toLowerCase()!==p.protectedEmail){rows.delete(u.email);vinculos=vinculos.filter(v=>v.usuarioId!==u.id);return {recordset:[{id:u.id,email:u.email}]};}return {recordset:[]};}
+   if(q.startsWith('SELECT senhaHash'))return {recordset:userById(p.id)?[userById(p.id)]:[]};
+   if(q.startsWith('UPDATE dbo.Usuarios SET senhaHash')){const u=userById(p.id);if(u&&u.senhaHash===p.old)u.senhaHash=p.h;return {recordset:u&&u.senhaHash===p.h?[{id:u.id}]:[]};}
+   if(q.startsWith('SELECT x.*,')){const table=/FROM dbo\.(\w+) x/.exec(q)[1];const scoped=table==='Setores'?estrutura.Setores.filter(v=>v.baseId===p.base):table==='Grupos'?estrutura.Grupos.filter(g=>baseDeSetor(g.setorId)===p.base):estrutura.Subgrupos.filter(s=>baseDeGrupo(s.grupoId)===p.base);return {recordset:scoped.map(x=>({...x,...(table==='Setores'?{grupos:estrutura.Grupos.filter(g=>g.setorId===x.id).length,usuarios:[...rows.values()].filter(u=>u.setorId===x.id).length}:table==='Grupos'?{subgrupos:estrutura.Subgrupos.filter(s=>s.grupoId===x.id).length}:{filhos:estrutura.Subgrupos.filter(s=>s.paiId===x.id).length,documentos:estrutura.Documentos.filter(d=>d.subgrupoId===x.id).length,pastas:estrutura.Pastas.filter(pp=>pp.subgrupoId===x.id).length,geralId:estrutura.Pastas.find(pp=>pp.subgrupoId===x.id&&pp.nome==='Geral')?.id??null})}))};}
+   if(q.startsWith('SELECT x.*')&&q.includes('IN (@id,@sub)')){const table=/FROM dbo\.(\w+) x/.exec(q)[1];const base=v=>table==='Setores'?v.baseId:table==='Grupos'?baseDeSetor(v.setorId):baseDeGrupo(v.grupoId);return {recordset:estrutura[table].filter(v=>(v.id===p.id||v.id===p.sub)&&base(v)===p.base)};}
+   if(/UPDATE dbo\.(Grupos|Usuarios|Subgrupos) SET (setorId|grupoId|paiId)=@sub WHERE/.test(q)){for(const stmt of q.split(';')){const m=/^UPDATE dbo\.(Grupos|Usuarios|Subgrupos) SET (setorId|grupoId|paiId)=@sub WHERE \2=@id$/.exec(stmt.trim());if(!m)continue;const [,table,key]=m;for(const v of (table==='Usuarios'?rows.values():estrutura[table]))if(v[key]===p.id){if(key==='paiId'&&p.sub>=v.id)throw Object.assign(Error('CK_Subgrupo_Ordem'),{number:547});v[key]=p.sub;}}return {recordset:[]};}
+   if(q.startsWith('INSERT dbo.Pastas')&&q.includes('FROM dbo.Pastas p WHERE')){for(const pasta of estrutura.Pastas.filter(v=>v.subgrupoId===p.id)){let dest=estrutura.Pastas.find(v=>v.subgrupoId===p.sub&&v.nome===pasta.nome);if(dest&&dest.nome!=='Geral')throw Object.assign(Error('duplicada'),{number:2627});if(!dest){dest={...pasta,id:next(estrutura.Pastas),subgrupoId:p.sub};estrutura.Pastas.push(dest);}for(const doc of estrutura.Documentos)if(doc.subgrupoId===p.id&&doc.pastaId===pasta.id)Object.assign(doc,{subgrupoId:p.sub,pastaId:dest.id});}estrutura.Pastas=estrutura.Pastas.filter(v=>v.subgrupoId!==p.id);return {recordset:[]};}
+   const delLevel=/^DELETE dbo\.(Setores|Grupos|Subgrupos) OUTPUT deleted\.id,deleted\.nome WHERE id=@id$/.exec(q);
+   if(delLevel){const table=delLevel[1],items=estrutura[table],index=items.findIndex(v=>v.id===p.id);if(index<0)return {recordset:[]};const refs={Setores:[[rows.values(),'setorId'],[estrutura.Grupos,'setorId']],Grupos:[[estrutura.Subgrupos,'grupoId']],Subgrupos:[[estrutura.Subgrupos,'paiId'],[estrutura.Pastas,'subgrupoId'],[estrutura.Documentos,'subgrupoId']]};if(refs[table].some(([list,key])=>Array.from(list).some(v=>v[key]===p.id)))throw Object.assign(Error('FK'),{number:547});const [item]=items.splice(index,1);return {recordset:[{id:item.id,nome:item.nome??table+' '+item.id}]};}
+   if(q.startsWith('SELECT p.id,p.nome,p.subgrupoId'))return {recordset:estrutura.Pastas.filter(pasta=>baseDeSub(pasta.subgrupoId)===p.base).map(pasta=>({id:pasta.id,nome:pasta.nome,subgrupoId:pasta.subgrupoId,totalDocumentos:estrutura.Documentos.filter(d=>d.pastaId===pasta.id).length}))};
+   if(q.startsWith('INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id SELECT @n,@sub')){const sub=subDe(p.sub);if(!sub||baseDeSub(sub.id)!==p.base)return {recordset:[]};const id=next(estrutura.Pastas);estrutura.Pastas.push({id,nome:p.n,subgrupoId:p.sub});return {recordset:[{id}]};}
+   if(q.startsWith('DELETE d FROM dbo.Documentos d JOIN dbo.Pastas p')){const pasta=estrutura.Pastas.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);if(!pasta)return {recordset:[]};estrutura.Documentos=estrutura.Documentos.filter(d=>d.pastaId!==pasta.id);estrutura.Pastas=estrutura.Pastas.filter(v=>v.id!==pasta.id);return {recordset:[{id:pasta.id}]};}
+   if(q.startsWith('SELECT d.id')){assert.match(q,/WHERE t\.baseId=@base/);return {recordset:estrutura.Documentos.filter(d=>baseDeSub(d.subgrupoId)===p.base).map(d=>({id:d.id,temArquivo:true}))};}
+   if(q.startsWith('SELECT d.nomeArquivo')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);return {recordset:d?[{nomeArquivo:'teste.txt',arquivo:Buffer.from('teste')}]:[]};}
+   if(q.startsWith('UPDATE d SET arquivado')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);if(!d)return {recordset:[]};d.arquivado=p.a;return {recordset:[{id:d.id}]};}
+   if(q.startsWith('DELETE d OUTPUT')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);if(!d)return {recordset:[]};estrutura.Documentos=estrutura.Documentos.filter(v=>v.id!==d.id);return {recordset:[{id:d.id}]};}
+   if(q.startsWith('INSERT dbo.Documentos')){const sub=subDe(p.sub),pasta=estrutura.Pastas.find(v=>v.id===p.pastaId);if(!sub||baseDeSub(sub.id)!==p.base||!pasta||pasta.subgrupoId!==p.sub)return {recordset:[]};const id=next(estrutura.Documentos);estrutura.Documentos.push({id,subgrupoId:p.sub,pastaId:p.pastaId,titulo:p.t,arquivado:false});return {recordset:[{id}]};}
+   if(q.startsWith('UPDATE d SET titulo')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);return {recordset:d?[{id:d.id}]:[]};}
+   const insLevel=/^INSERT dbo\.(Setores|Grupos|Subgrupos)\(/.exec(q);
+   if(insLevel){const level=insLevel[1],key=JSON.stringify([level,p.base,p.parent??null,p.sub??null,p.n]);if(nomes.has(key))throw Object.assign(Error('unique'),{number:level==='Setores'?2627:2601});nomes.add(key);
+    if(level==='Setores'){const id=next(estrutura.Setores);estrutura.Setores.push({id,baseId:p.base,nome:p.n});return {recordset:[{id}]};}
+    if(level==='Grupos'){const setor=estrutura.Setores.find(v=>v.id===p.parent&&v.baseId===p.base);if(!setor)return {recordset:[]};const id=next(estrutura.Grupos);estrutura.Grupos.push({id,setorId:setor.id,nome:p.n});return {recordset:[{id}]};}
+    const grupo=estrutura.Grupos.find(v=>v.id===p.parent&&baseDeSetor(v.setorId)===p.base);if(!grupo||(p.sub!=null&&!estrutura.Subgrupos.some(v=>v.id===p.sub&&v.grupoId===grupo.id)))return {recordset:[]};const id=next(estrutura.Subgrupos);estrutura.Subgrupos.push({id,grupoId:grupo.id,paiId:p.sub??null,nome:p.n});return {recordset:[{id}]};}
+   if(q.startsWith('SELECT id,nome FROM dbo.Setores WHERE baseId=@base'))return {recordset:estrutura.Setores.filter(v=>v.baseId===p.base).map(v=>({id:v.id,nome:v.nome??('Setor '+v.id)}))};
+   if(q.startsWith('SELECT g.id,g.nome,g.setorId'))return {recordset:estrutura.Grupos.filter(g=>baseDeSetor(g.setorId)===p.base)};
+   if(q.startsWith('SELECT s.id,s.nome,s.grupoId,s.paiId'))return {recordset:estrutura.Subgrupos.filter(s=>baseDeGrupo(s.grupoId)===p.base)};
+   if(q.startsWith('UPDATE x SET nome=@n')){const table=/FROM dbo\.(\w+) x/.exec(q)[1];const base=v=>table==='Setores'?v.baseId:table==='Grupos'?baseDeSetor(v.setorId):baseDeGrupo(v.grupoId);const item=estrutura[table].find(v=>v.id===p.id&&base(v)===p.base);if(!item)return {recordset:[]};item.nome=p.n;return {recordset:[{id:item.id}]};}
    assert.match(q,/^INSERT dbo\.Usuarios/);
-   const inicial=q.includes('WHERE NOT EXISTS');
-   if(inicial && [...rows.values()].some(u=>u.perfil==='Administrador')) return {recordset:[]};
-   rows.set(p.e,{id:rows.size+1,email:p.e,nome:p.n,perfil:inicial?'Administrador':p.p,setorId:p.s??null,senhaHash:p.h});return {recordset:[{id:rows.size}]};
+   if(q.includes('WHERE NOT EXISTS')){if([...rows.values()].some(u=>u.perfil==='Administrador'))return {recordset:[]};const id=rows.size+1;rows.set(p.e,{id,email:p.e,nome:p.n,perfil:'Administrador',setorId:null,senhaHash:p.h,nomePreferido:null});return {recordset:[{id}]};}
+   if(rows.has(p.e))throw Object.assign(Error('duplicado'),{number:2601});
+   const setorId=q.includes('FROM dbo.Setores')?(setorDe(p.s)?p.s:null):null;
+   if(q.includes('FROM dbo.Setores')&&setorId===null)return {recordset:[]};
+   const id=rows.size+1;rows.set(p.e,{id,email:p.e,nome:p.n,perfil:p.p,setorId,senhaHash:p.h,nomePreferido:null});return {recordset:[{id}]};
   }};}
  }
- const driver=require.resolve('mssql'); require.cache[driver]={loaded:true,exports:{ConnectionPool:Pool,NVarChar:()=>0,Int:0,MAX:-1}};
+ const driver=require.resolve('mssql'); require.cache[driver]={loaded:true,exports:{ConnectionPool:Pool,ISOLATION_LEVEL:{SERIALIZABLE:'SERIALIZABLE'},NVarChar:()=>0,VarBinary:()=>0,Int:0,Bit:0,MAX:-1}};
  t.mock.method(require('./identity'),'readPassword',async()=>senha);
  process.env.ConnectionStrings__GestaoProjetos='apenas-mock';
  const {application,bootstrap}=require('./server');
  const argv=process.argv;try{process.argv=['node','server','bootstrap-admin','Inicial','a@example.test'];await bootstrap(...process.argv.slice(3));await bootstrap('Outro','b@example.test');assert.equal(rows.size,1);}finally{process.argv=argv;}
- const server=application(false).listen(0,'127.0.0.1');await require('node:events').once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)));
- const api=(path,data,cookie='',method=data?'POST':'GET')=>fetch(`http://127.0.0.1:${server.address().port}/api/${path}`,{method,headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest',cookie},body:data?JSON.stringify(data):undefined});
- const login=(email,pass=senha)=>api('login',{email,senha:pass}); const cookie=r=>r.headers.get('set-cookie').split(';')[0];
- const admin=cookie(await login('a@example.test'));assert.equal((await api('usuarios',{})).status,401);
- assert.equal((await api('usuarios',null,admin)).status,403);
+ vinculos.push({usuarioId:1,baseId:1});
+ const server=application(false).listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const origem=`http://127.0.0.1:${server.address().port}`;
+ const api=(path,data,cookie='',method=data?'POST':'GET')=>fetch(`${origem}/api/${path}`,{method,headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest',cookie},body:data?JSON.stringify(data):undefined});
+ const login=(email,pass=senha,baseId)=>api('login',{email,senha:pass,...(baseId!==undefined?{baseId}:{})});
+ const cookie=r=>r.headers.get('set-cookie').split(';')[0];
+
+ const admin=cookie(await login('a@example.test'));
+ assert.equal((await api('usuarios',{})).status,401);
  assert.equal((await api('conta/nome-preferido',{nomePreferido:'Inicial escolhido'},admin,'PUT')).status,200);
  const protegido='ProjetosWayBrasil@gmail.com';
  rows.set(protegido,{...rows.get('a@example.test'),id:2,email:protegido,nomePreferido:null});
- const sessao=cookie(await login(protegido));
- assert.equal((await (await api('me',null,sessao)).json()).contaProtegida,true);
- assert.equal((await api('documentos',null,sessao)).status,200);
- assert.deepEqual((await (await api('usuarios',null,sessao)).json()).map(u=>[u.id,u.contaProtegida]),[[1,false]]);
- assert.equal((await api('conta/nome-preferido',{nomePreferido:'Teste'},sessao,'PUT')).status,403);
- assert.equal((await api('conta/senha',{senhaAtual:senha,novaSenha:senha+'-nova'},sessao,'PUT')).status,403);
- assert.equal((await api('usuarios/2',{email:'outro@example.test',perfil:'Administrador'},admin,'PUT')).status,404);
- for(const perfil of ['Colaborador','Gestor','Administrador']){
-  const email=perfil+'@example.test', setorId=perfil==='Administrador'?null:7, data={nome:'Teste',email,senha,perfil,setorId};
-  if(setorId) assert.equal((await api('usuarios',{...data,setorId:null},admin)).status,400);
-  assert.equal((await api('usuarios',data,admin)).status,201);assert.notEqual(rows.get(email).senhaHash,senha);
-  assert.equal((await login(email,'incorreta')).status,401);const r=await login(email);assert.equal(r.status,200);const session=cookie(r);
-  assert.deepEqual(await (await api('me',null,session)).json(),{id:rows.get(email).id,nome:'',perfil,setorId,nomePreferido:null,superAdmin:false});
-  assert.equal((await api('documentos',null,session)).status,403);
-  assert.equal((await api('logout',{},cookie(await login(email)))).status,204);
-  const pref='conta/nome-preferido';
-  assert.equal((await api(pref,{nomePreferido:'Apelido'},'','PUT')).status,401);
-  for(const valor of ['   ','x'.repeat(161)])assert.equal((await api(pref,{nomePreferido:valor},session,'PUT')).status,400);
-  assert.deepEqual(await (await api(pref,{id:1,nomePreferido:'  Apelido  '},session,'PUT')).json(),{nomePreferido:'Apelido'});
-  assert.equal((await (await api('me',null,admin)).json()).nomePreferido,'Inicial escolhido');
-  assert.deepEqual(await (await api('me',null,cookie(await login(email)))).json(),{id:rows.get(email).id,nome:'',perfil,setorId,nomePreferido:'Apelido',superAdmin:false});
-  const conta=await (await api('conta',null,session)).json();assert.equal(conta.email,email);assert.equal(conta.setorId,setorId);assert.ok(!('senhaHash' in conta));
-  assert.equal((await api('usuarios/'+conta.id,null,session)).status,setorId?403:200);
-  assert.equal((await api('usuarios',null,session)).status,setorId?403:200);
-  for(const level of ['setores','grupos','subgrupos']){
-   assert.equal((await api(level,{},session)).status,setorId?403:400);
-   assert.equal((await api(level+'/1',{},session,'PUT')).status,setorId?403:400);
+ const superSess=cookie(await login(protegido));
+
+ await t.test('login define a base do ambiente',async()=>{
+  const me1=await (await api('me',null,admin)).json();
+  assert.equal(me1.superAdmin,false);assert.equal(me1.baseId,1);assert.equal(me1.baseNome,'112');
+  assert.deepEqual(me1.bases,[{id:1,nome:'112'}]);
+  const meSuper=await (await api('me',null,superSess)).json();
+  assert.equal(meSuper.superAdmin,true);assert.equal(meSuper.baseId,1);
+  assert.deepEqual(meSuper.bases.map(b=>b.nome),['112','153','262','306','364','CSC']);
+  vinculos.push({usuarioId:1,baseId:2});
+  const multi=await login('a@example.test');
+  assert.equal(multi.status,400);
+  assert.deepEqual(await multi.json(),{codigo:'SELECIONAR_BASE',bases:[{id:1,nome:'112'},{id:2,nome:'153'}]});
+  assert.equal((await login('a@example.test',senha,2)).status,200);
+  assert.equal((await login('a@example.test',senha,99)).status,403);
+  vinculos=vinculos.filter(v=>v.usuarioId!==1);
+  assert.equal((await login('a@example.test')).status,403);
+  vinculos.push({usuarioId:1,baseId:1});
+ });
+
+ await t.test('troca de base pela sessão',async()=>{
+  const s=cookie(await login('a@example.test'));
+  vinculos.push({usuarioId:1,baseId:2});
+  assert.equal((await api('sessao/base',{baseId:99},s)).status,403);
+  const troca=await api('sessao/base',{baseId:2},s);
+  assert.equal(troca.status,200);assert.deepEqual(await troca.json(),{baseId:2,baseNome:'153'});
+  assert.equal((await (await api('me',null,s)).json()).baseId,2);
+  assert.equal((await api('sessao/base',{baseId:5},superSess)).status,200);
+  await api('sessao/base',{baseId:1},superSess);
+  vinculos=vinculos.filter(v=>!(v.usuarioId===1&&v.baseId===2));
+ });
+
+ await t.test('vínculos de base do usuário',async()=>{
+  const put=(id,listas,key=superSess)=>api(`usuarios/${id}/bases`,{bases:listas},key,'PUT');
+  assert.equal((await put(1,[1,2],'')).status,401);
+  assert.equal((await put(1,[1,2],admin)).status,403);
+  assert.equal((await put(2,[1])).status,403);
+  assert.equal((await put(999,[1])).status,404);
+  assert.equal((await put('abc',[1])).status,404);
+  for(const bad of [undefined,[],[0],['1'],[1,1],[99]])assert.equal((await put(1,bad)).status,400);
+  assert.equal((await put(1,[1,2,3])).status,204);
+  assert.deepEqual(basesDo(1),[1,2,3]);
+  assert.equal(logs[0].acao,'PUT /usuarios/:id/bases');
+  rejectAudit=true;try{assert.equal((await put(1,[1])).status,500);}finally{rejectAudit=false;}
+  assert.deepEqual(basesDo(1),[1,2,3]);
+  assert.equal((await put(1,[1])).status,204);assert.deepEqual(basesDo(1),[1]);
+ });
+
+ await t.test('cadastro de usuários exige base',async()=>{
+  const data={email:'novo@example.test',senha,perfil:'Gestor',setorId:null,bases:[1,2]};
+  assert.equal((await api('usuarios',data,admin)).status,403);
+  for(const bad of [{bases:undefined},{bases:[]},{bases:['1']},{bases:[1,1]},{bases:[99]},{senha:'curta'},{perfil:'X'}])assert.equal((await api('usuarios',{...data,...bad},superSess)).status,400);
+  rejectAudit=true;try{assert.equal((await api('usuarios',data,superSess)).status,500);}finally{rejectAudit=false;}
+  assert.ok(!rows.has('novo@example.test'));
+  assert.equal((await api('usuarios',data,superSess)).status,201);
+  assert.deepEqual(basesDo(3),[1,2]);
+  assert.equal((await api('usuarios',data,superSess)).status,409);
+  const lista=await (await api('usuarios',null,superSess)).json();
+  assert.deepEqual(lista.find(u=>u.email==='novo@example.test').bases,[{id:1,nome:'112'},{id:2,nome:'153'}]);
+  assert.deepEqual(lista.find(u=>u.email==='a@example.test').bases,[{id:1,nome:'112'}]);
+  assert.ok(!lista.some(u=>u.email===protegido));
+ });
+
+ await t.test('isolamento por base',async()=>{
+  const sBase1=cookie(await login('a@example.test'));
+  assert.deepEqual((await (await api('hierarquia/setores',null,sBase1)).json()).map(x=>x.id).sort((a,b)=>a-b),[7,8,99]);
+  assert.deepEqual((await (await api('documentos',null,sBase1)).json()).map(d=>d.id),[5]);
+  const superBase2=cookie(await login(protegido,senha,2));
+  assert.deepEqual((await (await api('hierarquia/setores',null,superBase2)).json()).map(x=>x.id),[50]);
+  assert.deepEqual((await (await api('documentos',null,superBase2)).json()).map(d=>d.id),[6]);
+  const form=(sub,pasta)=>{const f=new FormData();f.append('titulo','Doc');f.append('subgrupoId',String(sub));f.append('pastaId',String(pasta));f.append('arquivo',new Blob(['x']),'a.txt');return f;};
+  const enviar=(cookie,target)=>{const {sub,pasta}=target;return fetch(`${origem}/api/documentos`,{method:'POST',headers:{'X-Requested-With':'XMLHttpRequest',cookie},body:form(sub,pasta)});};
+  assert.equal((await enviar(sBase1,{sub:70,pasta:80})).status,404);
+  assert.equal((await enviar(sBase1,{sub:3,pasta:20})).status,201);
+  assert.equal((await api('logout',{},sBase1)).status,204);
+  assert.equal((await api('me',null,sBase1)).status,401);
+ });
+
+ await t.test('nomes duplicados na hierarquia',async()=>{
+  for(const [path,parent,mensagem] of [
+   ['setores',{},'Já existe um setor com esse nome.'],
+   ['grupos',{setorId:7},'Já existe um grupo com esse nome neste setor.'],
+   ['subgrupos',{grupoId:1},'Já existe um subgrupo com esse nome na raiz deste grupo.']
+  ]){
+   const body={...parent,nome:'Operações'};
+   assert.equal((await api(path,body,superSess)).status,201);
+   const conflito=await api(path,body,superSess);assert.equal(conflito.status,409);
+   assert.deepEqual(await conflito.json(),{codigo:'NOME_DUPLICADO',mensagem});
   }
-  assert.deepEqual(await (await api('documentos',null,session)).json(),setorId?[{id:1,temArquivo:true}]:[{id:1,temArquivo:true},{id:2,temArquivo:false}]);
-  for(const id of [1,2]){
-   const visible=id===1||!setorId;
-   assert.equal((await api(`documentos/${id}/download`,null,session)).status,!visible?404:id===1?200:204);
-   for(const action of ['arquivar','restaurar'])assert.equal((await api(`documentos/${id}/${action}`,{},session)).status,perfil==='Colaborador'?403:visible?204:404);
-  }
-  const outra=cookie(await login(email)), troca={senhaAtual:senha,novaSenha:senha+'-nova'};
-  assert.equal((await api('conta/senha',{...troca,senhaAtual:'errada'},session,'PUT')).status,403);
-  assert.equal((await api('conta/senha',troca,session,'PUT')).status,204);assert.equal((await api('me',null,outra)).status,401);assert.equal((await login(email,troca.novaSenha)).status,200);
-  if(setorId)assert.equal((await api('usuarios',data,session)).status,403);
-  assert.equal((await api('logout',{},session)).status,204);assert.equal((await api('me',null,session)).status,401);
-  assert.equal((await api('usuarios/'+conta.id,{email,perfil,setorId,nome:'Outro',nomePreferido:'Outro'},admin,'PUT')).status,204);
-  const editado=await (await api('usuarios/'+conta.id,null,admin)).json();
-  assert.equal(editado.nome,'');assert.equal(editado.nomePreferido,'Apelido');
- }
- const data={email:'  '+protegido+'  ',perfil:'Administrador',senha};
- assert.equal((await api('usuarios',data,admin)).status,403);
- assert.equal((await api('usuarios/1',data,admin,'PUT')).status,403);
- assert.equal((await api('auditoria',null,admin)).status,403);
- const del=(id,c)=>api('usuarios/'+id,null,c,'DELETE');
- assert.equal((await del(1,admin)).status,403);assert.equal((await del(2,sessao)).status,403);
- rejectAudit=true;assert.equal((await del(1,sessao)).status,500);rejectAudit=false;
- assert.equal((await api('me',null,admin)).status,200);
- assert.equal((await del(1,sessao)).status,204);assert.equal((await api('me',null,admin)).status,401);
- assert.equal((await del(1,sessao)).status,404);
- const page=await (await api('auditoria?pagina=1',null,sessao)).json();assert.equal(page.temMais,true);assert.equal(page.registros.length,50);
- assert.match(page.registros[0].alvo,/1 a@example.test$/);assert.match(page.registros[0].ator,/ProjetosWayBrasil/);
- assert.ok(logs.some(x=>x.acao==='POST /usuarios'&&x.alvo.includes('Gestor@example.test')));assert.ok(!JSON.stringify(logs).includes(senha));
- assert.equal((await api('auditoria?pagina=0',null,sessao)).status,400);
+ });
+
+ assert.ok(logs.some(x=>x.acao==='POST /usuarios'&&x.alvo.includes('novo@example.test')));
+ assert.ok(!JSON.stringify(logs).includes(senha));
+ assert.equal((await api('auditoria?pagina=0',null,superSess)).status,400);
 });

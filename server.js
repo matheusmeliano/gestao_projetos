@@ -19,7 +19,7 @@ async function connection(){
 }
 async function query(statement,params={},tx){
   const request=(tx||await connection()).request();
-  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['scope','sub','parent','id','s','pastaId'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
+  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['base','sub','parent','id','s','pastaId'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
   return (await request.query(statement)).recordset;
 }
 const context=new (require('node:async_hooks').AsyncLocalStorage)();
@@ -46,31 +46,44 @@ async function bootstrap(name,address){
   const rows=await query("INSERT dbo.Usuarios(nome,email,senhaHash,perfil) OUTPUT inserted.id SELECT @n,@e,@h,'Administrador' WHERE NOT EXISTS(SELECT 1 FROM dbo.Usuarios WITH(UPDLOCK,HOLDLOCK) WHERE (@reserved=0 AND perfil='Administrador') OR LOWER(LTRIM(RTRIM(email)))=LOWER(@e))",{n:name.trim(),e:address.trim(),reserved:reserved(address)?'1':'0',h:await hash(p)});
   console.log(rows.length?'Administrador criado.':'Administrador já existe; nenhuma alteração.');
 }
-const subs=' FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId';
-const docs=' FROM dbo.Documentos d JOIN dbo.Subgrupos s ON s.id=d.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId WHERE (@scope=0 OR g.setorId=@scope)';
-const dest='SELECT s.id'+subs+' WHERE s.id=@sub AND (@scope=0 OR g.setorId=@scope)';
+const subs=' FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId';
+const docs=' FROM dbo.Documentos d JOIN dbo.Subgrupos s ON s.id=d.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base';
+const dest='SELECT s.id'+subs+' WHERE s.id=@sub AND t.baseId=@base';
 const levels={
- setores:['SELECT id,nome FROM dbo.Setores WHERE @scope=0 OR id=@scope','INSERT dbo.Setores(nome) OUTPUT inserted.id SELECT @n WHERE @scope=0'],
- grupos:['SELECT id,nome,setorId FROM dbo.Grupos WHERE @scope=0 OR setorId=@scope','INSERT dbo.Grupos(nome,setorId) OUTPUT inserted.id SELECT @n,id FROM dbo.Setores WHERE id=@parent AND (@scope=0 OR id=@scope)'],
- subgrupos:['SELECT s.id,s.nome,s.grupoId,s.paiId'+subs+' WHERE @scope=0 OR g.setorId=@scope','INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id SELECT @n,g.id,@sub FROM dbo.Grupos g WHERE g.id=@parent AND (@scope=0 OR g.setorId=@scope) AND (@sub IS NULL OR EXISTS(SELECT 1 FROM dbo.Subgrupos p WHERE p.id=@sub AND p.grupoId=g.id))']
+ setores:['SELECT id,nome FROM dbo.Setores WHERE baseId=@base','INSERT dbo.Setores(nome,baseId) OUTPUT inserted.id SELECT @n,@base WHERE EXISTS(SELECT 1 FROM dbo.Bases WHERE id=@base)'],
+ grupos:['SELECT g.id,g.nome,g.setorId FROM dbo.Grupos g JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base','INSERT dbo.Grupos(nome,setorId) OUTPUT inserted.id SELECT @n,t.id FROM dbo.Setores t WHERE t.id=@parent AND t.baseId=@base'],
+ subgrupos:['SELECT s.id,s.nome,s.grupoId,s.paiId'+subs+' WHERE t.baseId=@base','INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id SELECT @n,g.id,@sub FROM dbo.Grupos g JOIN dbo.Setores t ON t.id=g.setorId WHERE g.id=@parent AND t.baseId=@base AND (@sub IS NULL OR EXISTS(SELECT 1 FROM dbo.Subgrupos p WHERE p.id=@sub AND p.grupoId=g.id))']
 };
+const rawQuery=query;
 function application(secure){
  const app=express(), api=express.Router(), sessions=new Map(), ttl=4*3600000;
  const cookie=secure?'__Host-gp':'gp-dev', options={httpOnly:true,sameSite:'strict',secure,path:'/'};
  setInterval(()=>{for(const [k,s] of sessions)if(s.until<=Date.now())sessions.delete(k);},60000).unref();
  app.disable('x-powered-by');
  if(!secure)app.use((r,s,next)=>/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(r.headers.host||'')?next():s.sendStatus(400));
+ const txQuery=(tx,statement,params)=>rawQuery(statement,params,tx);
  const query=portalQuery;
  app.use('/api',(r,s,next)=>context.run(r,next),api);
  api.use((r,s,next)=>{s.set('Cache-Control','no-store'); if(r.method!=='GET'&&r.get('X-Requested-With')!=='XMLHttpRequest')fail(403);next();});
  const json=[(r,s,next)=>r.is('application/json')?next():s.sendStatus(415),express.json({limit:11*1024*1024,inflate:false}),(r,s,next)=>{if(!r.body||Array.isArray(r.body))fail(400);next();}];
- api.post('/login',...json,async(r,s)=>{const {email:e,senha}=r.body;if(!email(e)||typeof senha!=='string'||!senha.length||senha.length>256)fail(401);
+ api.post('/login',...json,async(r,s)=>{const {email:e,senha,baseId}=r.body;if(!email(e)||typeof senha!=='string'||!senha.length||senha.length>256)fail(401);
  const [row]=await query('SELECT id,nome,perfil,setorId,senhaHash,nomePreferido,email FROM dbo.Usuarios WHERE email=@e',{e:e.trim()});if(!row||!await verify(senha,row.senhaHash)){await audit('não autenticado','login recusado',row?.email??'conta desconhecida');fail(401);}
- const {nome,perfil,setorId}=row, me={id:row.id,nome,perfil,setorId,nomePreferido:row.nomePreferido??null,superAdmin:perfil===admin&&row.email.toLowerCase()===protectedEmail}, token=randomBytes(32).toString('hex');if(reserved(row.email))me.contaProtegida=true;
- const actor=`${row.id} ${row.email}`;await audit(actor,'login',actor);sessions.set(token,{id:row.id,actor,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
+ const superAdmin=row.perfil===admin&&row.email.toLowerCase()===protectedEmail;
+ const bases=superAdmin?await query('SELECT id,nome FROM dbo.Bases ORDER BY id'):await query('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id WHERE ub.usuarioId=@id ORDER BY b.id',{id:row.id});
+ if(!superAdmin&&!bases.length)return s.status(403).json({erro:'Sua conta não possui base vinculada. Procure o administrador.'});
+ let chosen=null;
+ if(baseId!==undefined&&baseId!==null&&baseId!==''){
+  const alvo=Number(baseId);if(!positive(alvo)||!bases.some(b=>b.id===alvo))return s.status(403).json({erro:'Base não autorizada.'});
+  chosen=bases.find(b=>b.id===alvo);
+ }else if(bases.length===1)chosen=bases[0];
+ else if(superAdmin)chosen=bases[0]??null;
+ else if(bases.length>1)return s.status(400).json({codigo:'SELECIONAR_BASE',bases:bases.map(({id,nome})=>({id,nome}))});
+ const me={id:row.id,nome:row.nome,perfil:row.perfil,setorId:row.setorId,nomePreferido:row.nomePreferido??null,superAdmin,baseId:chosen?.id??null,baseNome:chosen?.nome??null,bases:bases.map(({id,nome})=>({id,nome}))};
+ if(reserved(row.email))me.contaProtegida=true;
+ const token=randomBytes(32).toString('hex'),actor=`${row.id} ${row.email}`;await audit(actor,'login',actor);sessions.set(token,{id:row.id,actor,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
  api.use(async(r,s,next)=>{const token=(r.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);const session=sessions.get(token);if(!session||session.until<=Date.now())fail(401);
- const [current]=await query('SELECT id,email,perfil,setorId FROM dbo.Usuarios WHERE id=@id',{id:session.id});
- if(!current||`${current.id} ${current.email}`!==session.actor||current.perfil!==session.me.perfil||current.setorId!==session.me.setorId||!sessions.has(token)){sessions.delete(token);fail(401);}r.token=token;r.actor=session.actor;r.me=session.me;r.scope=r.me.perfil===admin?0:r.me.setorId??-1;next();});
+ const [current]=await query('SELECT id,email,perfil,setorId,(SELECT COUNT(*) FROM dbo.UsuarioBases ub WHERE ub.usuarioId=@id AND ub.baseId=@base) AS baseOk FROM dbo.Usuarios WHERE id=@id',{id:session.id,base:session.me.baseId??0});
+ if(!current||`${current.id} ${current.email}`!==session.actor||current.perfil!==session.me.perfil||current.setorId!==session.me.setorId||(!session.me.superAdmin&&current.baseOk<1)||!sessions.has(token)){sessions.delete(token);fail(401);}r.token=token;r.actor=session.actor;r.me=session.me;r.base=r.me.baseId;next();});
  const roles=(...allowed)=>(r,s,next)=>allowed.includes(r.me.perfil)?next():s.sendStatus(403);
  api.get('/me',async(r,s)=>{
   const [row]=await query('SELECT nomePreferido FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});if(!row)fail(401);
@@ -91,9 +104,32 @@ function application(secure){
   }
   next();
  });
- api.post('/usuarios',roles(admin),...json,async(r,s)=>{const {email:e,senha,perfil,setorId=null}=r.body;if(!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
- if(reserved(e))fail(403);
- s.status(201).json((await query('INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id VALUES(@n,@e,@h,@p,@s)',{n:'',e:e.trim(),h:await hash(senha),p:perfil,s:setorId}))[0]);});
+ api.post('/sessao/base',...json,async(r,s)=>{
+  const id=Number(r.body.baseId);if(!positive(id))fail(400);
+  const [row]=await query(r.me.superAdmin?'SELECT id,nome FROM dbo.Bases WHERE id=@b':'SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id AND ub.usuarioId=@u WHERE b.id=@b',r.me.superAdmin?{b:id}:{b:id,u:r.me.id});
+  if(!row)fail(403);
+  r.me.baseId=row.id;r.me.baseNome=row.nome;r.base=row.id;
+  s.json({baseId:row.id,baseNome:row.nome});
+ });
+ api.post('/usuarios',(r,s,next)=>r.me.superAdmin?next():s.status(403).json({erro:'Somente o superadministrador pode criar usuários.'}),...json,async(r,s)=>{
+  const {email:e,senha,perfil,setorId=null,bases}=r.body;
+  if(!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil))return s.status(400).json({erro:'Verifique o e-mail, a senha e o perfil.'});
+  if(reserved(e))return s.status(403).json({erro:'Este e-mail é reservado.'});
+  if(setorId!==null&&!positive(setorId))return s.status(400).json({erro:'Setor inválido.'});
+  if(!Array.isArray(bases)||!bases.length||bases.some(b=>!positive(b))||new Set(bases).size!==bases.length)return s.status(400).json({erro:'Informe pelo menos uma base válida, sem repetição.'});
+  const h=await hash(senha),tx=(await connection()).transaction();await tx.begin();
+  try{
+   let row;
+   if(setorId===null) [row]=await txQuery(tx,"INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id VALUES(@n,@e,@h,@p,NULL)",{n:'',e:e.trim(),h,p:perfil});
+   else {
+    [row]=await txQuery(tx,'INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id SELECT @n,@e,@h,@p,id FROM dbo.Setores WITH(HOLDLOCK) WHERE id=@s',{n:'',e:e.trim(),h,p:perfil,s:setorId});
+    if(!row){await tx.rollback();return s.status(400).json({erro:'Setor não encontrado.'});}
+   }
+   for(const base of bases){if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@b',{b:base})).length){await tx.rollback();return s.status(400).json({erro:'Base não encontrada.'});}}
+   for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@b)',{id:row.id,b:base});
+   await audit(r.actor,'POST /usuarios',`usuarios ${row.id} ${e.trim()}`,tx);await tx.commit();s.status(201).json(row);
+  }catch(err){await tx.rollback();if([2601,2627].includes(err.number))return s.status(409).json({erro:'E-mail já cadastrado.'});return s.status(500).json({erro:'Não foi possível criar o usuário.'});}
+ });
  const users='SELECT u.id,u.nome,u.nomePreferido,u.email,u.perfil,u.setorId,t.nome AS setorNome FROM dbo.Usuarios u LEFT JOIN dbo.Setores t ON t.id=u.setorId';
  const showUser=async(id,s)=>{const [row]=await query(users+' WHERE u.id=@id',{id});if(!row)fail(404);s.json(row);};
  const revoke=(id,keep)=>{for(const [token,v] of sessions)if(v.id===id&&token!==keep)sessions.delete(token);};
@@ -116,28 +152,105 @@ function application(secure){
   const rows=await query('UPDATE dbo.Usuarios SET senhaHash=@h OUTPUT inserted.id WHERE id=@id AND senhaHash COLLATE Latin1_General_100_BIN2=@old',{id,h:await hash(novaSenha),old:u.senhaHash});if(!rows.length)fail(409);
   revoke(id,r.token);s.status(204).end();
  });
- api.get('/usuarios',roles(admin),async(r,s)=>s.json((await query(users+' WHERE LOWER(LTRIM(RTRIM(u.email)))<>@protectedEmail ORDER BY u.nome,u.id',{protectedEmail})).map(row=>({...row,contaProtegida:false}))));
+ api.put('/usuarios/:id/bases',superOnly,...json,async(r,s)=>{
+  const id=Number(r.params.id),{bases}=r.body;
+  if(!/^[1-9]\d*$/.test(r.params.id)||!positive(id)||!Array.isArray(bases)||!bases.length||bases.some(b=>!positive(b))||new Set(bases).size!==bases.length)fail(400);
+  const tx=(await connection()).transaction();await tx.begin();
+  try{
+   const [alvo]=await txQuery(tx,'SELECT email FROM dbo.Usuarios WITH(UPDLOCK,HOLDLOCK) WHERE id=@id',{id});
+   if(!alvo)fail(404);if(reserved(alvo.email))fail(403);
+   for(const base of bases)if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@b',{b:base})).length)fail(400);
+   await txQuery(tx,'DELETE dbo.UsuarioBases WHERE usuarioId=@id',{id});
+   for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@b)',{id,b:base});
+   await audit(r.actor,'PUT /usuarios/:id/bases',`usuarios ${id} ${alvo.email} [${bases.join(',')}]`,tx);
+   await tx.commit();
+  }catch(err){await tx.rollback();throw err;}
+  s.status(204).end();
+ });
+ api.get('/usuarios',roles(admin),async(r,s)=>{
+  const lista=await query('SELECT u.id,u.nome,u.nomePreferido,u.email,u.perfil,u.setorId,t.nome AS setorNome,b.id AS baseId,b.nome AS baseNome FROM dbo.Usuarios u LEFT JOIN dbo.Setores t ON t.id=u.setorId LEFT JOIN dbo.UsuarioBases ub ON ub.usuarioId=u.id LEFT JOIN dbo.Bases b ON b.id=ub.baseId WHERE LOWER(LTRIM(RTRIM(u.email)))<>@protectedEmail ORDER BY u.nome,u.id,b.nome',{protectedEmail});
+  const agrupados=new Map();
+  for(const {baseId,baseNome,...row} of lista){
+   if(!agrupados.has(row.id))agrupados.set(row.id,{...row,contaProtegida:false,bases:[]});
+   if(baseId!=null)agrupados.get(row.id).bases.push({id:baseId,nome:baseNome});
+  }
+  s.json([...agrupados.values()]);
+ });
  api.get('/usuarios/:id',roles(admin),(r,s)=>showUser(+r.params.id,s));
  api.put('/usuarios/:id',roles(admin),...json,async(r,s)=>{
   const {email:e,perfil,setorId=null}=r.body,id=+r.params.id;
-  if(!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!(perfil===admin&&setorId===null||positive(setorId)))fail(400);
+  if(!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!(setorId===null||positive(setorId)))fail(400);
   if(reserved(e))fail(403);
   if(id===sessions.get(r.token).id&&perfil!==admin)fail(409);
   const rows=await query('UPDATE dbo.Usuarios SET email=@e,perfil=@p,setorId=@s OUTPUT inserted.id WHERE id=@id AND LOWER(LTRIM(RTRIM(email)))<>@protectedEmail',{id,e:e.trim(),p:perfil,s:setorId,protectedEmail});if(!rows.length)fail(404);
   revoke(id);s.status(204).end();
  });
- const rename={setores:' FROM dbo.Setores x WHERE x.id=@id AND @scope=0',grupos:' FROM dbo.Grupos x WHERE x.id=@id AND (@scope=0 OR x.setorId=@scope)',subgrupos:' FROM dbo.Subgrupos x JOIN dbo.Grupos g ON g.id=x.grupoId WHERE x.id=@id AND (@scope=0 OR g.setorId=@scope)'};
+ const rename={setores:' FROM dbo.Setores x WHERE x.id=@id AND x.baseId=@base',grupos:' FROM dbo.Grupos x JOIN dbo.Setores t ON t.id=x.setorId WHERE x.id=@id AND t.baseId=@base',subgrupos:' FROM dbo.Subgrupos x JOIN dbo.Grupos g ON g.id=x.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE x.id=@id AND t.baseId=@base'};
+ const tables={setores:'Setores',grupos:'Grupos',subgrupos:'Subgrupos'};
+ const geral="nome COLLATE Latin1_General_100_BIN2=N'Geral' AND DATALENGTH(nome)=DATALENGTH(N'Geral')";
+ const counts={
+  setores:'(SELECT COUNT(*) FROM dbo.Grupos WHERE setorId=x.id) grupos,(SELECT COUNT(*) FROM dbo.Usuarios WHERE setorId=x.id) usuarios',
+  grupos:'(SELECT COUNT(*) FROM dbo.Subgrupos WHERE grupoId=x.id) subgrupos',
+  subgrupos:`(SELECT COUNT(*) FROM dbo.Subgrupos WHERE paiId=x.id) filhos,(SELECT COUNT(*) FROM dbo.Documentos WHERE subgrupoId=x.id) documentos,(SELECT COUNT(*) FROM dbo.Pastas WHERE subgrupoId=x.id) pastas,(SELECT id FROM dbo.Pastas WHERE subgrupoId=x.id AND ${geral}) geralId`
+ };
+ const hier={setores:' FROM dbo.Setores x WHERE x.baseId=@base',grupos:' FROM dbo.Grupos x JOIN dbo.Setores t ON t.id=x.setorId WHERE t.baseId=@base',subgrupos:' FROM dbo.Subgrupos x JOIN dbo.Grupos g ON g.id=x.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base'};
+ const scoped={setores:' FROM dbo.Setores x WITH(UPDLOCK,HOLDLOCK) WHERE x.id IN (@id,@sub) AND x.baseId=@base',grupos:' FROM dbo.Grupos x WITH(UPDLOCK,HOLDLOCK) JOIN dbo.Setores t ON t.id=x.setorId WHERE x.id IN (@id,@sub) AND t.baseId=@base',subgrupos:' FROM dbo.Subgrupos x WITH(UPDLOCK,HOLDLOCK) JOIN dbo.Grupos g ON g.id=x.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE x.id IN (@id,@sub) AND t.baseId=@base'};
  for(const [level,[select,insert]] of Object.entries(levels)){
- api.put('/'+level+'/:id',roles(admin),...json,async(r,s)=>{const {nome}=r.body;if(!text(nome,160))fail(400);const rows=await query('UPDATE x SET nome=@n OUTPUT inserted.id'+rename[level],{n:nome.trim(),scope:r.scope,id:+r.params.id});if(!rows.length)fail(404);s.status(204).end();});
- api.get('/'+level,async(r,s)=>s.json(await query(select+(level==='subgrupos'?' ORDER BY s.nome,s.id':' ORDER BY nome,id'),{scope:r.scope})));
- api.post('/'+level,roles(admin),...json,async(r,s)=>{const {nome,setorId,grupoId,paiId=null}=r.body,parent=level==='grupos'?setorId:grupoId;if(!text(nome,160)||level!=='setores'&&!positive(parent)||level==='subgrupos'&&paiId!==null&&!positive(paiId))fail(400);const [row]=await query(insert,{n:nome.trim(),parent:parent??null,sub:level==='subgrupos'?paiId:null,scope:r.scope});if(!row)fail(404);s.status(201).json(row);});}
+ api.get('/hierarquia/'+level,roles(admin),async(r,s)=>s.json(await query(`SELECT x.*,${counts[level]}${hier[level]} ORDER BY x.nome,x.id`,{base:r.base})));
+ api.delete('/'+level+'/:id',roles(admin),async(r,s)=>{
+  const id=+r.params.id,value=r.query.destinoId;
+  if(!positive(id)||r.query.geralId!==undefined||value!==undefined&&(typeof value!=='string'||!/^\d+$/.test(value)||!positive(+value)))fail(400);
+  const sub=value===undefined?null:+value;
+  if(sub===id)fail(409);
+  const tx=(await connection()).transaction(), run=statement=>txQuery(tx,statement,{id,sub,base:r.base});
+  await tx.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
+  let row;
+  try{
+   const table=`dbo.${tables[level]}`;
+   const items=await run(`SELECT x.*${scoped[level]}`);
+   const source=items.find(x=>x.id===id),target=items.find(x=>x.id===sub);
+   if(!source||sub!==null&&!target)fail(404);
+   if(target){
+    if(level==='grupos'&&source.setorId!==target.setorId||level==='subgrupos'&&source.grupoId!==target.grupoId)fail(409);
+    if(level==='setores')await run(`UPDATE dbo.Grupos SET setorId=@sub WHERE setorId=@id;
+     UPDATE dbo.Usuarios SET setorId=@sub WHERE setorId=@id`);
+    if(level==='grupos')await run('UPDATE dbo.Subgrupos SET grupoId=@sub WHERE grupoId=@id');
+    if(level==='subgrupos'){
+     // CK_Subgrupo_Ordem exige paiId < id: também impede mover um filho sob seu descendente.
+     await run('UPDATE dbo.Subgrupos SET paiId=@sub WHERE paiId=@id');
+     // A FK composta de documentos exige criar a pasta de destino antes de mover os documentos.
+     await run(`INSERT dbo.Pastas(nome,subgrupoId) SELECT p.nome,@sub FROM dbo.Pastas p WHERE p.subgrupoId=@id
+      AND NOT (p.${geral} AND EXISTS(SELECT 1 FROM dbo.Pastas WHERE subgrupoId=@sub AND ${geral}));
+      UPDATE d SET subgrupoId=@sub,pastaId=t.id FROM dbo.Documentos d JOIN dbo.Pastas p ON p.id=d.pastaId
+      JOIN dbo.Pastas t ON t.subgrupoId=@sub AND t.nome=p.nome WHERE d.subgrupoId=@id;
+      DELETE dbo.Pastas WHERE subgrupoId=@id`);
+    }
+   }
+   // Sem destino, as FKs recusam qualquer vínculo, inclusive uma pasta sem documentos.
+   [row]=await run(`DELETE ${table} OUTPUT deleted.id,deleted.nome WHERE id=@id`);
+   await audit(r.actor,`DELETE /${level}/:id`,`${level} ${id}${target?' -> '+sub:''}`,tx);
+   await tx.commit();
+  }catch(err){try{await tx.rollback();}catch(rollbackError){if(rollbackError.code!=='EABORT'&&rollbackError.code!=='ENOTBEGUN')throw rollbackError;}if(err.number===1205)fail(409);throw err;}
+  if(level==='setores')for(const [token,v] of sessions)if(v.me.setorId===id)sessions.delete(token);
+  s.json(row);
+ });
+ api.put('/'+level+'/:id',roles(admin),...json,async(r,s)=>{const {nome}=r.body;if(!text(nome,160))fail(400);const rows=await query('UPDATE x SET nome=@n OUTPUT inserted.id'+rename[level],{n:nome.trim(),base:r.base,id:+r.params.id});if(!rows.length)fail(404);s.status(204).end();});
+ api.get('/'+level,async(r,s)=>s.json(await query(select+(level==='subgrupos'?' ORDER BY s.nome,s.id':' ORDER BY nome,id'),{base:r.base})));
+ api.post('/'+level,roles(admin),...json,async(r,s)=>{const {nome,setorId,grupoId,paiId=null}=r.body,parent=level==='grupos'?setorId:grupoId;if(!text(nome,160)||level!=='setores'&&!positive(parent)||level==='subgrupos'&&paiId!==null&&!positive(paiId))fail(400);let rows;
+  try { rows=await query(insert,{n:nome.trim(),parent:parent??null,sub:level==='subgrupos'?paiId:null,base:r.base}); }
+  catch(err){
+   if(![2601,2627].includes(err.number))throw err;
+   const mensagem={setores:'Já existe um setor com esse nome.',grupos:'Já existe um grupo com esse nome neste setor.',subgrupos:paiId===null?'Já existe um subgrupo com esse nome na raiz deste grupo.':'Já existe um subgrupo com esse nome dentro deste subgrupo pai.'}[level];
+   return s.status(409).json({codigo:'NOME_DUPLICADO',mensagem});
+  }
+  if(!rows[0])fail(404);s.status(201).json(rows[0]);});}
  api.param('id',(r,s,next,id)=>/^-?\d+$/.test(id)&&Number(id)>=-2147483648&&Number(id)<=2147483647?next():s.sendStatus(404));
- api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId WHERE (@scope=0 OR g.setorId=@scope) ORDER BY p.nome,p.id',{scope:r.scope})));
- api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId}=r.body;if(!text(nome,160)||!positive(subgrupoId))fail(400);const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id SELECT @n,@sub WHERE EXISTS('+dest+')',{n:nome.trim(),sub:+subgrupoId,scope:r.scope});if(!row)fail(404);s.status(201).json(row);});
- api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id,scope=r.scope;await query('DELETE d FROM dbo.Documentos d JOIN dbo.Pastas p ON p.id=d.pastaId JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId WHERE p.id=@id AND (@scope=0 OR g.setorId=@scope)',{id,scope});const [row]=await query('DELETE p OUTPUT deleted.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId WHERE p.id=@id AND (@scope=0 OR g.setorId=@scope)',{id,scope});if(!row)fail(404);s.json(row);});
- api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+" AND d.arquivado=@a AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{scope:r.scope,q,a:arquivados.toLowerCase()==='true'}));});
+ api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.nome,p.id',{base:r.base})));
+ api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId}=r.body;if(!text(nome,160)||!positive(subgrupoId))fail(400);const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id SELECT @n,@sub WHERE EXISTS('+dest+')',{n:nome.trim(),sub:+subgrupoId,base:r.base});if(!row)fail(404);s.status(201).json(row);});
+ api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id,base=r.base;const [row]=await query('DELETE d FROM dbo.Documentos d JOIN dbo.Pastas p WITH (XLOCK,HOLDLOCK) ON p.id=d.pastaId JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base; DELETE p OUTPUT deleted.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base',{id,base});if(!row)fail(404);s.json(row);});
+ api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+" AND d.arquivado=@a AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:arquivados.toLowerCase()==='true'}));});
  for(const inline of [false,true]) api.get('/documentos/:id/'+(inline?'pdf':'download'),async(r,s)=>{
- const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+' AND d.id=@id',{scope:r.scope,id:+r.params.id});
+ const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});
  if(!row)fail(404);
  if(!row.arquivo?.length)return s.status(204).end();
  const ext=path.extname(row.nomeArquivo??'').toLowerCase();
@@ -147,17 +260,17 @@ function application(secure){
  s.set({'X-Preview-Type':pdf?'application/pdf':({'.txt':'text/plain','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'})[ext]??'none','X-Content-Type-Options':'nosniff','Content-Disposition':disposition(row.nomeArquivo||'arquivo',{type:inline?'inline':'attachment'}),'Content-Type':inline?'application/pdf':'application/octet-stream'}).send(row.arquivo);
 });
  api.use('/documentos',roles(admin,gestor));
- for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/documentos/:id/'+action,async(r,s)=>{if(!(await query('UPDATE d SET arquivado=@a OUTPUT inserted.id'+docs+' AND d.id=@id',{scope:r.scope,id:+r.params.id,a})).length)fail(404);s.status(204).end();});
+ for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/documentos/:id/'+action,async(r,s)=>{if(!(await query('UPDATE d SET arquivado=@a OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id,a})).length)fail(404);s.status(204).end();});
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:11*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
  const t=form.get('titulo'),value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id;
  if(!text(t,240)||typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId)||id===null&&!f)fail(400);
  let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>10485760)fail(400);n=path.win32.basename(f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
  const statement=id===null?'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id SELECT @t,@sub,@pastaId,@n,@file WHERE EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)':'UPDATE d SET titulo=@t,subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=COALESCE(@n,d.nomeArquivo),arquivo=COALESCE(@file,d.arquivo) OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)';
- const [row]=await query(statement,{t:t.trim(),sub,pastaId,n,file,id,scope:r.scope});if(!row)fail(404);s.status(id===null?201:200).json(row);}];
+ const [row]=await query(statement,{t:t.trim(),sub,pastaId,n,file,id,base:r.base});if(!row)fail(404);s.status(id===null?201:200).json(row);}];
  api.post('/documentos',...save);api.put('/documentos/:id',...save);
- api.delete('/documentos/:id',async(r,s)=>{const [row]=await query('DELETE d OUTPUT deleted.id'+docs+' AND d.id=@id',{scope:r.scope,id:+r.params.id});if(!row)fail(404);s.json(row);});
- app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547].includes(err.number)?409:err.status||500;s.status(code).end();});return app;
+ api.delete('/documentos/:id',async(r,s)=>{const [row]=await query('DELETE d OUTPUT deleted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});if(!row)fail(404);s.json(row);});
+ app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547,50001].includes(err.number)?409:err.status||500;s.status(code).end();});return app;
 }
 async function main(){if(process.argv[2]==='bootstrap-admin'){try{await bootstrap(...process.argv.slice(3));}finally{if(pool)await (await pool).close();}return;}
  const host=env.GP_HOST||'127.0.0.1',port=Number(env.GP_PORT||3000),secure=Boolean(env.GP_TLS_CERT&&env.GP_TLS_KEY);

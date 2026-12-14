@@ -47,9 +47,15 @@ async function api(path,method='GET',body) {
   try { r = await fetch('/api/'+path,{method,headers,body,credentials:'same-origin'}); }
   catch { throw uiError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'); }
   if (!r.ok) {
+    const corpo = r.headers.get('content-type')?.includes('json') ? await r.json().catch(() => null) : null;
+    if (r.status === 409 && method === 'POST' && ['setores','grupos','subgrupos'].includes(path) && corpo?.codigo === 'NOME_DUPLICADO' && typeof corpo.mensagem === 'string') {
+      throw Object.assign(uiError(corpo.mensagem, 409), {mensagemNome:corpo.mensagem});
+    }
     if (r.status === 401 && me) location.reload();
     if (r.status === 403 && path === 'conta/senha') throw uiError('Senha atual incorreta.', r.status);
-    throw uiError(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? 'Seu perfil não tem permissão para esta ação.' : `Não foi possível concluir a solicitação (HTTP ${r.status}).`, r.status);
+    const err = uiError(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? 'Seu perfil não tem permissão para esta ação.' : `Não foi possível concluir a solicitação (HTTP ${r.status}).`, r.status);
+    err.body = corpo;
+    throw err;
   }
   if (r.status !== 204 && r.headers.get('content-type')?.includes('json')) {
     try { return await r.json(); }
@@ -103,16 +109,29 @@ const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
 function downloadLink(d) {
   const link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download=''; return link;
 }
-let previewRequest, previewUrl, opener;
+let previewRequest, previewUrl, opener, previewId, adminTab;
+const stateKey='gp:navegacao';
+window.addEventListener('pagehide',()=>{
+  if (me?.id == null || !view) return;
+  try { sessionStorage.setItem(stateKey,JSON.stringify({user:me.id,view,adminTab,aberta,
+    documento:view==='detalhe'?previewId:editing?.id,q:$('q').value,applied})); } catch {}
+});
+function takeState() {
+  try {
+    const raw=sessionStorage.getItem(stateKey); sessionStorage.removeItem(stateKey);
+    const s=JSON.parse(raw);
+    if (me.id!=null && s?.user===me.id && (allowed(s.view)||s.view==='detalhe')) return s;
+  } catch {}
+}
 function closePreview() {
   previewRequest?.abort(); previewRequest=null;
   $('detalhe').hidden=true; $('previa').replaceChildren();
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
-listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; (opener?.isConnected?opener:$('q')).focus(); });
+listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; breadcrumb(); (opener?.isConnected?opener:$('q')).focus(); });
 async function openPreview(d,button) {
-  closePreview(); opener=button; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
-  $('titulo-detalhe').textContent=d.titulo; $('voltar').focus();
+  closePreview(); previewId=d.id; opener=button; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
+  $('titulo-detalhe').textContent=d.titulo; breadcrumb(); $('voltar').focus();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
   box.textContent='Carregando prévia…';
   try {
@@ -150,6 +169,7 @@ async function openPreview(d,button) {
 }
 function openFolder(id) { aberta=id; render(); }
 function render() {
+  if (view==='biblioteca') breadcrumb();
   const list=$('lista'); list.replaceChildren();
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=$('q').value.trim();
@@ -194,37 +214,86 @@ async function search() {
 }
 function fillDeleteTargets() {
   const sel=$('alvo'); sel.replaceChildren(new Option('Selecione um item para excluir',''));
-  for (const p of pastas) { const s=find(subs,p.subgrupoId); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${p.totalDocumentos?` (${p.totalDocumentos} documento(s) — serão excluídos junto)`:''}`,'pasta:'+p.id)); }
+  for (const p of pastas) {
+    if (p.nome.trim().toLowerCase()==='geral') continue;
+    const s=find(subs,p.subgrupoId); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${p.totalDocumentos?` (${p.totalDocumentos} documento(s) — serão excluídos junto)`:''}`,'pasta:'+p.id)); }
   for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId); sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${p?' — Pasta: '+p.nome:''}`,'documento:'+d.id)); }
+}
+function breadcrumb(tab) {
+  const path=[['Biblioteca',()=>{ aberta=null; return navigate('biblioteca'); }]];
+  const page=id=>path.push([$(id).querySelector('h2').textContent,()=>navigate(id)]);
+  if (view==='biblioteca' || view==='detalhe') {
+    const folder=find(pastas,aberta);
+    if (folder) path.push([folder.nome,()=>$('voltar').click()]);
+    if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
+  } else if (paginasEnvio.includes(view)) {
+    page('envio');
+    if (view!=='envio') page(view);
+  } else {
+    page('conta');
+    if (view==='admin') {
+      path.push([$('admin').getAttribute('aria-label'),()=>navigate('admin')]);
+      if (tab) path.push([tab]);
+    }
+  }
+  $('trilha').parentElement.hidden=view==='biblioteca' && path.length===1;
+  $('trilha').replaceChildren(...path.map(([label,go],i)=>{
+    const li=node('li','');
+    if (i===path.length-1) { li.textContent=label; li.setAttribute('aria-current','page'); }
+    else li.append(action(label,go));
+    return li;
+  }));
 }
 function showOnly(v) {
   for (const id of ['biblioteca','envio','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
   for (const b of buttons) { const active=b.dataset.view===v || (paginasEnvio.includes(v) && b.dataset.view==='envio'); b.setAttribute('aria-current',active?'page':'false'); }
 }
-async function navigate(v,d=null) {
+async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
+  if (view==='admin') $('admin').replaceChildren();
   closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null;
-  showOnly(v);
+  if (v==='enviar') $('editor').textContent=d?'Editar documento':'Enviar documento';
+  showOnly(v); breadcrumb();
   if (v==='biblioteca') { await hierarchy(); await search(); }
   if (v==='envio') { await hierarchy(); document.querySelector('[data-page="excluir"]').hidden=!writer(); }
   if (v==='criar') { await hierarchy(); options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
   if (v==='excluir') { await hierarchy(); await search(); if (view===v) fillDeleteTargets(); }
   if (v==='enviar') {
     await hierarchy();
-    editing=d; $('editor').textContent=d?'Editar documento':'Enviar documento'; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
+    editing=d; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
+    fillBases($('base-doc'));
     options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
     if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
   }
   if (v==='conta') {
     $('dados').replaceChildren(); const a=await api('conta'); if (view!==v) return;
-    for (const [label,value] of [['Nome',a.nome],['E-mail',a.email],['Perfil',a.perfil],['Setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) if (value) $('dados').append(node('dt',label),node('dd',value));
+    for (const [label,value] of [['Nome',a.nome],['E-mail',a.email],['Perfil',a.perfil],['Base atual',me.baseNome ?? 'Sem base'],['Bases',basesProprias() || 'Sem atribuição'],['Setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) if (value) $('dados').append(node('dt',label),node('dd',value));
   }
   if (v==='admin') {
-    const container=node('div',''); $('admin').replaceChildren(container);
-    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me}); else notice('Módulo administrativo indisponível.');
+    const container=$('admin');
+    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me,initialTab,onTab:tab=>{adminTab=tab; breadcrumb(tab);}}); else notice('Módulo administrativo indisponível.');
   }
 }
+function basesProprias() { return (me.bases ?? []).map(b => b.nome).join(', '); }
+function fillBases(sel) {
+  const lista=me.bases ?? [];
+  sel.replaceChildren();
+  for (const b of lista) sel.add(new Option(b.nome, b.id));
+  if (me.baseId != null) sel.value=String(me.baseId);
+  sel.disabled=lista.length<2;
+}
+async function switchBase(id) {
+  const r=await api('sessao/base','POST',{baseId:id});
+  me.baseId=r.baseId; me.baseNome=r.baseNome;
+  aberta=null; closePreview();
+  fillBases($('base-topo'));
+  const destino=(view && view!=='detalhe') ? view : 'biblioteca';
+  await navigate(destino);
+  return r;
+}
 function renderIdentity() {
+  fillBases($('base-topo'));
+  $('base-seletor').hidden=!(me.bases ?? []).length;
   const [primeiroNome]=(me.nomePreferido?.trim() || me.nome?.trim() || '').split(/\s+/, 1);
   $('saudacao').textContent=primeiroNome ? `Olá! Seja bem-vindo(a), ${primeiroNome}.` : 'Olá! Seja bem-vindo(a).';
   const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
@@ -249,8 +318,15 @@ listen($('preferencia'),'submit',async()=>{
   } finally { campoNome.readOnly=false; }
   modal.close(); await enterPortal();
 });
+$('visualizacao').addEventListener('change',()=>{
+  if (!me) return;
+  try { localStorage.setItem(`gp.visualizacao.${me.id}`, $('modo-blocos').checked ? 'blocos' : 'lista'); } catch {}
+});
 async function openPortal() {
   me=await api('me');
+  let blocos=false;
+  try { blocos=localStorage.getItem(`gp.visualizacao.${me.id}`)==='blocos'; } catch {}
+  (blocos ? $('modo-blocos') : $('visualizacao').querySelector('input:not(#modo-blocos)')).checked=true;
   $('validacao').hidden=true;
   document.querySelector('main').hidden=document.querySelector('header').hidden=false;
   $('senha').hidden=!!me.contaProtegida;
@@ -262,11 +338,52 @@ async function openPortal() {
 async function enterPortal() {
   renderIdentity();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
-  $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false; $('q').focus(); await navigate('biblioteca');
+  $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false; $('q').focus();
+  const s=takeState();
+  if (!s) return navigate('biblioteca');
+  $('q').value=$('termo-topo').value=typeof s.q==='string'?s.q:'';
+  applied.situacao=s.applied?.situacao==='true'?'true':'false';
+  await hierarchy();
+  for (const key of ['fs','fg','fu']) {
+    $(key).value=s.applied?.[key]??''; applied[key]=$(key).value; filters();
+  }
+  aberta=find(pastas,s.aberta)?.id??null;
+  if (s.view==='detalhe' || (s.view==='enviar' && s.documento!=null)) {
+    await navigate('biblioteca');
+    if (view!=='biblioteca') return;
+    const d=find(docs,s.documento);
+    if (d && s.view==='detalhe') return openPreview(d);
+    if (d && !d.arquivado) return navigate('enviar',d);
+    return;
+  }
+  await navigate(s.view,null,s.adminTab);
 }
+listen($('marca-inicio'),'click',()=>{ aberta=null; return navigate('biblioteca'); });
 for (const b of buttons) listen(b,'click',()=>navigate(b.dataset.view));
-listen($('login'),'submit',async()=>{ await api('login','POST',Object.fromEntries(new FormData($('login')))); $('login').reset(); await openPortal(); });
-listen($('sair'),'click',async()=>{ await api('logout','POST'); location.reload(); });
+for (const alvo of [$('base-topo'),$('base-doc')]) listen(alvo,'change',async e=>{
+  const id=Number(e.currentTarget.value);
+  if(!Number.isInteger(id) || id<=0 || id===me.baseId) return;
+  const r=await switchBase(id);
+  notice(`Base ${r.baseNome} selecionada.`);
+});
+listen($('login'),'submit',async()=>{
+  const dados=Object.fromEntries(new FormData($('login')));
+  if(!dados.baseId) delete dados.baseId;
+  try { await api('login','POST',dados); }
+  catch (err) {
+    if (err.body?.codigo==='SELECIONAR_BASE' && Array.isArray(err.body.bases) && err.body.bases.length) {
+      const campo=$('campo-base-login'), sel=$('base-login');
+      sel.replaceChildren(new Option('Selecione a base',''));
+      for (const b of err.body.bases) sel.add(new Option(b.nome, b.id));
+      campo.hidden=false; sel.required=true; sel.focus();
+      return notice('Selecione a base que deseja acessar.');
+    }
+    throw err;
+  }
+  $('login').reset(); $('campo-base-login').hidden=true;
+  await openPortal();
+});
+listen($('sair'),'click',async()=>{ await api('logout','POST'); me=null; location.reload(); });
 listen($('busca-topo'),'submit',async()=>{
   $('q').value=$('termo-topo').value.trim();
   if (view==='biblioteca') await search(); else await navigate('biblioteca');
