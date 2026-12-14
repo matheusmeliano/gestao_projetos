@@ -76,7 +76,6 @@ function application(secure){
   const alvo=Number(baseId);if(!positive(alvo)||!bases.some(b=>b.id===alvo))return s.status(403).json({erro:'Base não autorizada.'});
   chosen=bases.find(b=>b.id===alvo);
  }else if(bases.length===1)chosen=bases[0];
- else if(superAdmin)chosen=bases[0]??null;
  else if(bases.length>1)return s.status(400).json({codigo:'SELECIONAR_BASE',bases:bases.map(({id,nome})=>({id,nome}))});
  const me={id:row.id,nome:row.nome,perfil:row.perfil,setorId:row.setorId,nomePreferido:row.nomePreferido??null,superAdmin,baseId:chosen?.id??null,baseNome:chosen?.nome??null,bases:bases.map(({id,nome})=>({id,nome}))};
  if(reserved(row.email))me.contaProtegida=true;
@@ -106,7 +105,7 @@ function application(secure){
  });
  api.post('/sessao/base',...json,async(r,s)=>{
   const id=Number(r.body.baseId);if(!positive(id))fail(400);
-  const [row]=await query(r.me.superAdmin?'SELECT id,nome FROM dbo.Bases WHERE id=@b':'SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id AND ub.usuarioId=@u WHERE b.id=@b',r.me.superAdmin?{b:id}:{b:id,u:r.me.id});
+  const [row]=await query(r.me.superAdmin?'SELECT id,nome FROM dbo.Bases WHERE id=@base':'SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id AND ub.usuarioId=@id WHERE b.id=@base',r.me.superAdmin?{base:id}:{base:id,id:r.me.id});
   if(!row)fail(403);
   r.me.baseId=row.id;r.me.baseNome=row.nome;r.base=row.id;
   s.json({baseId:row.id,baseNome:row.nome});
@@ -125,8 +124,8 @@ function application(secure){
     [row]=await txQuery(tx,'INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id SELECT @n,@e,@h,@p,id FROM dbo.Setores WITH(HOLDLOCK) WHERE id=@s',{n:'',e:e.trim(),h,p:perfil,s:setorId});
     if(!row){await tx.rollback();return s.status(400).json({erro:'Setor não encontrado.'});}
    }
-   for(const base of bases){if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@b',{b:base})).length){await tx.rollback();return s.status(400).json({erro:'Base não encontrada.'});}}
-   for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@b)',{id:row.id,b:base});
+   for(const base of bases){if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@base',{base})).length){await tx.rollback();return s.status(400).json({erro:'Base não encontrada.'});}}
+   for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@base)',{id:row.id,base});
    await audit(r.actor,'POST /usuarios',`usuarios ${row.id} ${e.trim()}`,tx);await tx.commit();s.status(201).json(row);
   }catch(err){await tx.rollback();if([2601,2627].includes(err.number))return s.status(409).json({erro:'E-mail já cadastrado.'});return s.status(500).json({erro:'Não foi possível criar o usuário.'});}
  });
@@ -159,9 +158,9 @@ function application(secure){
   try{
    const [alvo]=await txQuery(tx,'SELECT email FROM dbo.Usuarios WITH(UPDLOCK,HOLDLOCK) WHERE id=@id',{id});
    if(!alvo)fail(404);if(reserved(alvo.email))fail(403);
-   for(const base of bases)if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@b',{b:base})).length)fail(400);
+   for(const base of bases)if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@base',{base})).length)fail(400);
    await txQuery(tx,'DELETE dbo.UsuarioBases WHERE usuarioId=@id',{id});
-   for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@b)',{id,b:base});
+   for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@base)',{id,base});
    await audit(r.actor,'PUT /usuarios/:id/bases',`usuarios ${id} ${alvo.email} [${bases.join(',')}]`,tx);
    await tx.commit();
   }catch(err){await tx.rollback();throw err;}

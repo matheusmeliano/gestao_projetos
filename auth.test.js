@@ -34,10 +34,10 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
    if(q.startsWith('SELECT id,nome,perfil,setorId,senhaHash')){const u=[...rows.values()].find(v=>v.email===p.e);return {recordset:u?[u]:[]};}
    if(q.startsWith('SELECT id,nome FROM dbo.Bases ORDER BY id'))return {recordset:bases.map(b=>({id:b.id,nome:b.nome}))};
    if(q.startsWith('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id WHERE ub.usuarioId=@id'))return {recordset:basesDo(p.id).map(id=>({id,nome:nomeBase(id)}))};
-   if(q.startsWith('SELECT id,nome FROM dbo.Bases WHERE id=@b'))return {recordset:bases.filter(b=>b.id===p.b).map(b=>({id:b.id,nome:b.nome}))};
-   if(q.startsWith('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id AND ub.usuarioId=@u WHERE b.id=@b'))return {recordset:vinculos.some(v=>v.usuarioId===p.u&&v.baseId===p.b)?[{id:p.b,nome:nomeBase(p.b)}]:[]};
-   if(q.startsWith('SELECT id FROM dbo.Bases WHERE id=@b'))return {recordset:bases.some(b=>b.id===p.b)?[{id:p.b}]:[]};
-   if(q.startsWith('INSERT dbo.UsuarioBases')){if(!vinculos.some(v=>v.usuarioId===p.id&&v.baseId===p.b))vinculos.push({usuarioId:p.id,baseId:p.b});return {recordset:[]};}
+   if(q.startsWith('SELECT id,nome FROM dbo.Bases WHERE id=@base'))return {recordset:bases.filter(b=>b.id===p.base).map(b=>({id:b.id,nome:b.nome}))};
+   if(q.startsWith('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id AND ub.usuarioId=@id WHERE b.id=@base'))return {recordset:vinculos.some(v=>v.usuarioId===p.id&&v.baseId===p.base)?[{id:p.base,nome:nomeBase(p.base)}]:[]};
+   if(q.startsWith('SELECT id FROM dbo.Bases WHERE id=@base'))return {recordset:bases.some(b=>b.id===p.base)?[{id:p.base}]:[]};
+   if(q.startsWith('INSERT dbo.UsuarioBases')){if(!vinculos.some(v=>v.usuarioId===p.id&&v.baseId===p.base))vinculos.push({usuarioId:p.id,baseId:p.base});return {recordset:[]};}
    if(q.startsWith('DELETE dbo.UsuarioBases')){vinculos=vinculos.filter(v=>v.usuarioId!==p.id);return {recordset:[]};}
    if(q.startsWith('SELECT email FROM dbo.Usuarios WITH(UPDLOCK,HOLDLOCK) WHERE id=@id')){const u=userById(p.id);return {recordset:u?[{id:u.id,email:u.email}]:[]};}
    if(q.startsWith('SELECT u.id')){
@@ -99,7 +99,7 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
  assert.equal((await api('conta/nome-preferido',{nomePreferido:'Inicial escolhido'},admin,'PUT')).status,200);
  const protegido='ProjetosWayBrasil@gmail.com';
  rows.set(protegido,{...rows.get('a@example.test'),id:2,email:protegido,nomePreferido:null});
- const superSess=cookie(await login(protegido));
+ const superSess=cookie(await login(protegido,senha,1));
 
  await t.test('login define a base do ambiente',async()=>{
   const me1=await (await api('me',null,admin)).json();
@@ -108,6 +108,11 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
   const meSuper=await (await api('me',null,superSess)).json();
   assert.equal(meSuper.superAdmin,true);assert.equal(meSuper.baseId,1);
   assert.deepEqual(meSuper.bases.map(b=>b.nome),['112','153','262','306','364','CSC']);
+  const semBase=await login(protegido);
+  assert.equal(semBase.status,400);
+  const corpoSuper=await semBase.json();
+  assert.equal(corpoSuper.codigo,'SELECIONAR_BASE');
+  assert.deepEqual(corpoSuper.bases.map(b=>b.nome),['112','153','262','306','364','CSC']);
   vinculos.push({usuarioId:1,baseId:2});
   const multi=await login('a@example.test');
   assert.equal(multi.status,400);
