@@ -75,7 +75,7 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
 #senha-login[type=text]+#ver-senha::after{width:1.6rem;border-top:2px solid currentColor;transform:translate(-50%,-50%) rotate(-45deg)}
 #acesso{color:#123e69}
 #acesso .marca img{width:min(70%,18rem)}
-#acesso .marca p{font-size:clamp(1.125rem,1.6vw,1.5rem);font-weight:600;margin:.9rem 0 0}
+#acesso .marca p{font-size:clamp(1.125rem,1.6vw,1.5rem);font-weight:600;margin:.9rem 0 0;width:min(70%,18rem);text-align:left}
 #titulo-login{font-size:clamp(1.45rem,2vw,1.875rem);letter-spacing:-.025em}
 #acesso .entrada p{font-size:.875rem;color:#4b5968;text-align:center}
 #login{gap:1rem}#login input,#login button{min-height:2.8rem}#login input{border-color:#b8c4cf}
