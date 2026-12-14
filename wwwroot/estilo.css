@@ -1,6 +1,6 @@
 .linha-trilha{display:flex;flex-wrap:wrap;align-items:center;gap:.85rem 1rem}
 .linha-trilha nav{margin-left:0;min-width:0;max-width:100%}
-#base-seletor{display:flex;align-items:center;gap:.5rem;margin-left:auto;font-weight:600;color:#29465e;white-space:nowrap}
+#base-seletor{display:flex;flex:0 0 auto;align-items:center;gap:.5rem;margin-left:auto;font-weight:600;color:#29465e;white-space:nowrap}
 #base-seletor select{min-height:2.2rem;padding:.2rem .55rem}
 @media(max-width:650px){
   .linha-trilha{flex-direction:column;align-items:stretch;gap:.85rem}
@@ -103,8 +103,8 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
   .barra-acoes #menu button{min-width:44px}
   body:has(#menu:not([hidden])) main{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
 }
-#saudacao{margin:0;color:#075599;font-size:clamp(1.35rem,3vw,1.75rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-#portal:has(> #biblioteca[hidden]) > #saudacao{display:none}
+#saudacao{flex:1 1 auto;min-width:0;margin:0;color:#075599;font-size:clamp(1.35rem,3vw,1.75rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+#portal:has(> #biblioteca[hidden]) #saudacao{display:none}
 #biblioteca{padding:clamp(1.25rem,3vw,2.5rem)}
 #biblioteca .intro-biblioteca{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
 #biblioteca .intro-biblioteca p{margin:0}
