@@ -459,7 +459,13 @@ listen(doc,'submit',async()=>{
   data.set('subgrupo',nomeOpcao(doc.elements.subgrupoId,subs));
   data.set('pasta',nomeOpcao(doc.elements.pastaId,pastas));
   if (!f) data.delete('arquivo');
-  const r=await api('documentos','POST',data);
+  let r=await api('documentos','POST',data);
+  if (r?.confirmar?.length) {
+    const faltantes=r.confirmar.map(b=>b.nome), plural=faltantes.length>1;
+    const onde=`${plural?'nas bases':'na base'} ${faltantes.join(', ')}`;
+    data.set('criar',confirm(`O caminho da base atual não existe ${onde}. Deseja criar a mesma estrutura de setor, grupo, subgrupo e pasta ${plural?'nessas bases':'nessa base'} para cadastrar o documento?`)?'1':'0');
+    r=await api('documentos','POST',data);
+  }
   await navigate('biblioteca');
   const salvas=r?.bases ?? [];
   let aviso=salvas.length ? `Documento salvo em ${salvas.join(', ')}.` : 'Documento salvo.';

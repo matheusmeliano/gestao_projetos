@@ -65,6 +65,14 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
    if(q.startsWith('DELETE d OUTPUT')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);if(!d)return {recordset:[]};estrutura.Documentos=estrutura.Documentos.filter(v=>v.id!==d.id);return {recordset:[{id:d.id}]};}
    if(q.startsWith('SELECT TOP(1) s.id AS subgrupoId')){const t=estrutura.Setores.find(v=>v.baseId===p.base&&v.nome===p.setor);const g=t&&estrutura.Grupos.find(v=>v.setorId===t.id&&v.nome===p.grupo);const s=g&&estrutura.Subgrupos.find(v=>v.grupoId===g.id&&v.nome===p.subgrupo);const pasta=s&&estrutura.Pastas.find(v=>v.subgrupoId===s.id&&v.nome===p.pasta);return {recordset:pasta?[{subgrupoId:s.id,pastaId:pasta.id}]:[]};}
    if(q.startsWith('INSERT dbo.Documentos')){const sub=subDe(p.sub),pasta=estrutura.Pastas.find(v=>v.id===p.pastaId);if(!sub||!pasta||pasta.subgrupoId!==p.sub)return {recordset:[]};const id=next(estrutura.Documentos);estrutura.Documentos.push({id,subgrupoId:p.sub,pastaId:p.pastaId,titulo:p.t,arquivado:false});return {recordset:[{id}]};}
+   if(q.startsWith('SELECT TOP(1) id FROM dbo.Setores WHERE baseId=@base AND nome=@setor'))return {recordset:estrutura.Setores.filter(v=>v.baseId===p.base&&v.nome===p.setor).slice(0,1).map(v=>({id:v.id}))};
+   if(q.startsWith('SELECT TOP(1) id FROM dbo.Grupos WHERE setorId=@parent AND nome=@grupo'))return {recordset:estrutura.Grupos.filter(v=>v.setorId===p.parent&&v.nome===p.grupo).slice(0,1).map(v=>({id:v.id}))};
+   if(q.startsWith('SELECT TOP(1) id FROM dbo.Subgrupos WHERE grupoId=@parent AND nome=@subgrupo'))return {recordset:estrutura.Subgrupos.filter(v=>v.grupoId===p.parent&&v.nome===p.subgrupo&&(v.paiId??null)===null).slice(0,1).map(v=>({id:v.id}))};
+   if(q.startsWith('SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@parent AND nome=@pasta'))return {recordset:estrutura.Pastas.filter(v=>v.subgrupoId===p.parent&&v.nome===p.pasta).slice(0,1).map(v=>({id:v.id}))};
+   if(q.startsWith('INSERT dbo.Setores(nome,baseId) OUTPUT inserted.id VALUES')){const id=next(estrutura.Setores);estrutura.Setores.push({id,baseId:p.base,nome:p.setor});return {recordset:[{id}]};}
+   if(q.startsWith('INSERT dbo.Grupos(nome,setorId) OUTPUT inserted.id VALUES')){const id=next(estrutura.Grupos);estrutura.Grupos.push({id,setorId:p.parent,nome:p.grupo});return {recordset:[{id}]};}
+   if(q.startsWith('INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id VALUES')){const id=next(estrutura.Subgrupos);estrutura.Subgrupos.push({id,grupoId:p.parent,paiId:null,nome:p.subgrupo});return {recordset:[{id}]};}
+   if(q.startsWith('INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES')){const id=next(estrutura.Pastas);estrutura.Pastas.push({id,subgrupoId:p.parent,nome:p.pasta});return {recordset:[{id}]};}
    if(q.startsWith('UPDATE d SET titulo')){const d=estrutura.Documentos.find(v=>v.id===p.id&&baseDeSub(v.subgrupoId)===p.base);return {recordset:d?[{id:d.id}]:[]};}
    const insLevel=/^INSERT dbo\.(Setores|Grupos|Subgrupos)\(/.exec(q);
    if(insLevel){const level=insLevel[1],key=JSON.stringify([level,p.base,p.parent??null,p.sub??null,p.n]);if(nomes.has(key))throw Object.assign(Error('unique'),{number:level==='Setores'?2627:2601});nomes.add(key);
@@ -175,21 +183,42 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
   const superBase2=cookie(await login(protegido,senha,2));
   assert.deepEqual((await (await api('hierarquia/setores',null,superBase2)).json()).map(x=>x.id),[50]);
   assert.deepEqual((await (await api('documentos',null,superBase2)).json()).map(d=>d.id),[6]);
-  const form=(bases,setor,grupo,subgrupo,pasta)=>{const f=new FormData();f.append('titulo','Doc');f.append('bases',bases);f.append('setor',setor);f.append('grupo',grupo);f.append('subgrupo',subgrupo);f.append('pasta',pasta);f.append('arquivo',new Blob(['x']),'a.txt');return f;};
+  const form=(bases,setor,grupo,subgrupo,pasta,criar)=>{const f=new FormData();f.append('titulo','Doc');f.append('bases',bases);f.append('setor',setor);f.append('grupo',grupo);f.append('subgrupo',subgrupo);f.append('pasta',pasta);if(criar!==undefined)f.append('criar',criar);f.append('arquivo',new Blob(['x']),'a.txt');return f;};
   const enviar=(key,body)=>fetch(`${origem}/api/documentos`,{method:'POST',headers:{'X-Requested-With':'XMLHttpRequest',cookie:key},body});
-  assert.equal((await enviar(sBase1,form('1','T.I','Sistemas','S3','Inexistente'))).status,404);
   assert.equal((await enviar(sBase1,form('1,2','T.I','Sistemas','S3','Geral'))).status,403);
   const inicial=estrutura.Documentos.length;
-  const parcial=await enviar(superSess,form('1,2','T.I','Sistemas','S4','Geral'));
-  assert.equal(parcial.status,201);
-  assert.deepEqual(await parcial.json(),{bases:['112'],ignoradas:['153']});
+  // caminho ausente em uma base: pede confirmação sem gravar nada
+  const confirma=await enviar(superSess,form('1,2','T.I','Sistemas','S4','Geral'));
+  assert.equal(confirma.status,200);
+  assert.deepEqual(await confirma.json(),{confirmar:[{id:2,nome:'153'}]});
+  assert.equal(estrutura.Documentos.length,inicial);
+  // "Não": grava apenas nas bases onde o caminho já existe
+  const recusa=await enviar(superSess,form('1,2','T.I','Sistemas','S4','Geral','0'));
+  assert.equal(recusa.status,201);
+  assert.deepEqual(await recusa.json(),{bases:['112'],ignoradas:['153']});
   assert.equal(estrutura.Documentos.length,inicial+1);
+  // "Sim": cria a estrutura faltante (subgrupo e pasta) reaproveitando setor e grupo existentes
+  const setores2=estrutura.Setores.filter(v=>v.baseId===2).length;
+  const cria=await enviar(superSess,form('1,2','T.I','Sistemas','S4','Geral','1'));
+  assert.equal(cria.status,201);
+  assert.deepEqual(await cria.json(),{bases:['112','153'],ignoradas:[]});
+  assert.equal(estrutura.Documentos.length,inicial+3);
+  assert.equal(estrutura.Setores.filter(v=>v.baseId===2).length,setores2);
+  const sub2=estrutura.Subgrupos.find(v=>v.nome==='S4'&&baseDeSub(v.id)===2), pasta2=estrutura.Pastas.find(v=>v.subgrupoId===sub2?.id&&v.nome==='Geral');
+  assert.ok(sub2&&pasta2);
+  assert.ok(estrutura.Documentos.some(d=>d.subgrupoId===sub2.id&&d.pastaId===pasta2.id));
+  // caminho já existente nas duas bases: grava direto, sem confirmação
   const multi=await enviar(superSess,form('1,2','T.I','Sistemas','S3','Geral'));
   assert.equal(multi.status,201);
   assert.deepEqual(await multi.json(),{bases:['112','153'],ignoradas:[]});
-  assert.equal(estrutura.Documentos.length,inicial+3);
+  assert.equal(estrutura.Documentos.length,inicial+5);
   assert.ok(estrutura.Documentos.some(d=>d.subgrupoId===3&&d.pastaId===20));
   assert.ok(estrutura.Documentos.some(d=>d.subgrupoId===70&&d.pastaId===80));
+  // base atual sem a pasta escolhida também pede confirmação
+  const soBase1=await enviar(sBase1,form('1','T.I','Sistemas','S3','Inexistente'));
+  assert.equal(soBase1.status,200);
+  assert.deepEqual(await soBase1.json(),{confirmar:[{id:1,nome:'112'}]});
+  assert.equal(estrutura.Documentos.length,inicial+5);
   assert.equal((await api('logout',{},sBase1)).status,204);
   assert.equal((await api('me',null,sBase1)).status,401);
  });

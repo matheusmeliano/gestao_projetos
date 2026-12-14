@@ -262,6 +262,19 @@ function application(secure){
  for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/documentos/:id/'+action,async(r,s)=>{if(!(await query('UPDATE d SET arquivado=@a OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id,a})).length)fail(404);s.status(204).end();});
  const pathResolve='SELECT TOP(1) s.id AS subgrupoId,p.id AS pastaId FROM dbo.Setores t JOIN dbo.Grupos g ON g.setorId=t.id JOIN dbo.Subgrupos s ON s.grupoId=g.id JOIN dbo.Pastas p ON p.subgrupoId=s.id WHERE t.baseId=@base AND t.nome=@setor AND g.nome=@grupo AND s.nome=@subgrupo AND p.nome=@pasta ORDER BY s.id,p.id';
  const baseName=(me,id)=>(me.bases??[]).find(b=>b.id===id)?.nome??String(id);
+ const first=async(tx,statement,params)=>(await txQuery(tx,statement,params))[0];
+ // Cria apenas o que falta (aproveita setores, grupos, subgrupos e pastas existentes) na base de destino.
+ async function ensurePath(tx,base,{setor,grupo,subgrupo,pasta}){
+  let [s]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Setores WHERE baseId=@base AND nome=@setor ORDER BY id',{base,setor});
+  if(!s)s=await first(tx,'INSERT dbo.Setores(nome,baseId) OUTPUT inserted.id VALUES(@setor,@base)',{base,setor});
+  let [g]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Grupos WHERE setorId=@parent AND nome=@grupo ORDER BY id',{parent:s.id,grupo});
+  if(!g)g=await first(tx,'INSERT dbo.Grupos(nome,setorId) OUTPUT inserted.id VALUES(@grupo,@parent)',{parent:s.id,grupo});
+  let [u]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Subgrupos WHERE grupoId=@parent AND nome=@subgrupo AND paiId IS NULL ORDER BY id',{parent:g.id,subgrupo});
+  if(!u)u=await first(tx,'INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id VALUES(@subgrupo,@parent,NULL)',{parent:g.id,subgrupo});
+  let [p]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@parent AND nome=@pasta ORDER BY id',{parent:u.id,pasta});
+  if(!p)p=await first(tx,'INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(@pasta,@parent)',{parent:u.id,pasta});
+  return {subgrupoId:u.id,pastaId:p.id};
+ }
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:11*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
  const t=form.get('titulo'),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id;
@@ -280,20 +293,32 @@ function application(secure){
  if(!bases.length||new Set(bases).size!==bases.length)fail(400);
  const permitidas=new Set((r.me.bases??[]).map(b=>b.id));
  if(bases.some(b=>!permitidas.has(b)))fail(403);
+ const criar=form.get('criar'),nomes={setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pasta:pasta.trim()};
  const tx=(await connection()).transaction();await tx.begin();
- const gravadas=[],ignoradas=[];
  try{
+  const presentes=[],faltantes=[];
   for(const base of bases){
-   const [destino]=await txQuery(tx,pathResolve,{base,setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pasta:pasta.trim()});
-   if(!destino){ignoradas.push(baseName(r.me,base));continue;}
-   await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:t.trim(),sub:destino.subgrupoId,pastaId:destino.pastaId,n,file});
-   gravadas.push(baseName(r.me,base));
+   const [destino]=await txQuery(tx,pathResolve,{base,...nomes});
+   if(destino)presentes.push({base,...destino});else faltantes.push(base);
   }
-  if(!gravadas.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
+  // Sem resposta do usuário: informa as bases faltantes e não grava nada (aguarda confirmação).
+  if(faltantes.length&&criar!=='1'&&criar!=='0'){
+   await tx.rollback();
+   return s.status(200).json({confirmar:faltantes.map(b=>({id:b,nome:baseName(r.me,b)}))});
+  }
+  const alvos=presentes.slice();
+  if(criar==='1')for(const base of faltantes)alvos.push({base,...await ensurePath(tx,base,nomes)});
+  if(!alvos.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
+  const gravadas=[];
+  for(const alvo of alvos){
+   await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:t.trim(),sub:alvo.subgrupoId,pastaId:alvo.pastaId,n,file});
+   gravadas.push(baseName(r.me,alvo.base));
+  }
+  const ignoradas=criar==='0'?faltantes.map(b=>baseName(r.me,b)):[];
   await audit(r.actor,'POST /documentos',`documentos ${gravadas.join(', ')}`,tx);
   await tx.commit();
+  s.status(201).json({bases:gravadas,ignoradas});
  }catch(err){await tx.rollback();throw err;}
- s.status(201).json({bases:gravadas,ignoradas});
 }];
  api.post('/documentos',...save);api.put('/documentos/:id',...save);
  api.delete('/documentos/:id',async(r,s)=>{const [row]=await query('DELETE d OUTPUT deleted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});if(!row)fail(404);s.json(row);});
