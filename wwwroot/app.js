@@ -53,7 +53,7 @@ async function api(path,method='GET',body) {
     }
     if (r.status === 401 && me) location.reload();
     if (r.status === 403 && path === 'conta/senha') throw uiError('Senha atual incorreta.', r.status);
-    const err = uiError(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? 'Seu perfil não tem permissão para esta ação.' : `Não foi possível concluir a solicitação (HTTP ${r.status}).`, r.status);
+    const err = uiError(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? (path === 'login' && corpo?.erro ? corpo.erro : 'Seu perfil não tem permissão para esta ação.') : `Não foi possível concluir a solicitação (HTTP ${r.status}).`, r.status);
     err.body = corpo;
     throw err;
   }
@@ -333,6 +333,13 @@ $('visualizacao').addEventListener('change',()=>{
   if (!me) return;
   try { localStorage.setItem(`gp.visualizacao.${me.id}`, $('modo-blocos').checked ? 'blocos' : 'lista'); } catch {}
 });
+async function carregarBasesLogin() {
+  const sel=$('base-login');
+  if (sel.options.length>1) return;
+  const bases=await api('bases');
+  sel.replaceChildren(new Option('Selecione a base',''));
+  for (const b of bases) sel.add(new Option(b.nome, b.id));
+}
 async function openPortal() {
   me=await api('me');
   let blocos=false;
@@ -378,20 +385,8 @@ listen($('base-topo'),'change',async e=>{
   notice(`Base ${r.baseNome} selecionada.`);
 });
 listen($('login'),'submit',async()=>{
-  const dados=Object.fromEntries(new FormData($('login')));
-  if(!dados.baseId) delete dados.baseId;
-  try { await api('login','POST',dados); }
-  catch (err) {
-    if (err.body?.codigo==='SELECIONAR_BASE' && Array.isArray(err.body.bases) && err.body.bases.length) {
-      const campo=$('campo-base-login'), sel=$('base-login');
-      sel.replaceChildren(new Option('Selecione a base',''));
-      for (const b of err.body.bases) sel.add(new Option(b.nome, b.id));
-      campo.hidden=false; sel.required=true; sel.focus();
-      return notice('Selecione a base que deseja acessar.');
-    }
-    throw err;
-  }
-  $('login').reset(); $('campo-base-login').hidden=true;
+  await api('login','POST',Object.fromEntries(new FormData($('login'))));
+  $('login').reset();
   await openPortal();
 });
 listen($('sair'),'click',async()=>{ await api('logout','POST'); me=null; location.reload(); });
@@ -479,6 +474,7 @@ openPortal().catch(err=>{
   if (err?.status===401) {
     $('validacao').hidden=true;
     $('acesso').hidden=document.querySelector('main').hidden=false;
+    carregarBasesLogin().catch(()=>{});
     return;
   }
   $('validacao').querySelector('[role=status]').textContent='Não foi possível verificar sua sessão.';

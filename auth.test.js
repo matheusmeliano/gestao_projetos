@@ -110,6 +110,12 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
  rows.set(protegido,{...rows.get('a@example.test'),id:2,email:protegido,nomePreferido:null});
  const superSess=cookie(await login(protegido,senha,1));
 
+ await t.test('lista de bases pública',async()=>{
+  const r=await api('bases');
+  assert.equal(r.status,200);
+  assert.deepEqual(await r.json(),bases.map(b=>({id:b.id,nome:b.nome})));
+ });
+
  await t.test('login define a base do ambiente',async()=>{
   const me1=await (await api('me',null,admin)).json();
   assert.equal(me1.superAdmin,false);assert.equal(me1.baseId,1);assert.equal(me1.baseNome,'112');

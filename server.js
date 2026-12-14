@@ -80,6 +80,7 @@ function application(secure){
  const me={id:row.id,nome:row.nome,perfil:row.perfil,setorId:row.setorId,nomePreferido:row.nomePreferido??null,superAdmin,baseId:chosen?.id??null,baseNome:chosen?.nome??null,bases:bases.map(({id,nome})=>({id,nome}))};
  if(reserved(row.email))me.contaProtegida=true;
  const token=randomBytes(32).toString('hex'),actor=`${row.id} ${row.email}`;await audit(actor,'login',actor);sessions.set(token,{id:row.id,actor,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
+ api.get('/bases',async(r,s)=>s.json(await query('SELECT id,nome FROM dbo.Bases ORDER BY id')));
  api.use(async(r,s,next)=>{const token=(r.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);const session=sessions.get(token);if(!session||session.until<=Date.now())fail(401);
  const [current]=await query('SELECT id,email,perfil,setorId,(SELECT COUNT(*) FROM dbo.UsuarioBases ub WHERE ub.usuarioId=@id AND ub.baseId=@base) AS baseOk FROM dbo.Usuarios WHERE id=@id',{id:session.id,base:session.me.baseId??0});
  if(!current||`${current.id} ${current.email}`!==session.actor||current.perfil!==session.me.perfil||current.setorId!==session.me.setorId||(!session.me.superAdmin&&current.baseOk<1)||!sessions.has(token)){sessions.delete(token);fail(401);}r.token=token;r.actor=session.actor;r.me=session.me;r.base=r.me.baseId;next();});
