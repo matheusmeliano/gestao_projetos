@@ -1,4 +1,4 @@
-.linha-trilha{display:flex;flex-wrap:wrap;align-items:center;gap:.85rem 1rem}
+.linha-trilha{display:flex;flex-wrap:wrap;align-items:center;gap:.85rem 1rem;min-height:2.6rem}
 .linha-trilha nav{margin-left:0;min-width:0;max-width:100%}
 #base-seletor{display:flex;flex:0 0 auto;align-items:center;gap:.5rem;margin-left:auto;font-weight:600;color:#29465e;white-space:nowrap}
 #base-seletor select{min-height:2.2rem;padding:.2rem .55rem}
