@@ -236,7 +236,7 @@ function breadcrumb(tab) {
       if (tab) path.push([tab]);
     }
   }
-  $('trilha').parentElement.hidden=view==='biblioteca' && path.length===1;
+  $('trilha').parentElement.hidden=view==='biblioteca';
   $('trilha').replaceChildren(...path.map(([label,go],i)=>{
     const li=node('li','');
     if (i===path.length-1) { li.textContent=label; li.setAttribute('aria-current','page'); }
