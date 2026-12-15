@@ -268,8 +268,12 @@ async function navigate(v,d=null,initialTab) {
     if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
   }
   if (v==='perfil') {
-    $('dados').replaceChildren(); const a=await api('conta'); if (view!==v) return;
-    for (const [label,value] of [['Nome',a.nome],['E-mail',a.email],['Perfil',a.perfil],['Base atual',me.baseNome ?? 'Sem base'],['Bases',basesProprias() || 'Sem atribuição'],['Setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) if (value) $('dados').append(node('dt',label),node('dd',value));
+    const a=await api('conta'); if (view!==v) return;
+    $('perfil-nome').textContent=me.nomePreferido?.trim() || a.nome || '';
+    $('perfil-papel-texto').textContent=a.perfil || ''; $('perfil-papel').hidden=!a.perfil;
+    for (const [id,valor] of [['dado-email',a.email],['dado-perfil',a.perfil],['dado-base',me.baseNome ?? 'Sem base'],['dado-bases',basesProprias() || 'Sem atribuição'],['dado-setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) {
+      const dd=$(id); dd.textContent=valor || ''; dd.closest('.linha-dados').hidden=!valor;
+    }
   }
   if (v==='admin') {
     const container=$('admin');
