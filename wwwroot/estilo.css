@@ -65,7 +65,7 @@ body:has(#acesso:not([hidden])){background:white}
 body:has(#acesso:not([hidden]))>header,main:has(#acesso:not([hidden]))>h1{display:none}
 main:has(#acesso:not([hidden])){min-height:100vh;min-height:100svh;width:100%;max-width:none;display:flex;flex-direction:column;justify-content:center;padding:clamp(1.25rem,4vh,3rem) clamp(1rem,5vw,7rem) 0}
 main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
-#acesso{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'marca entrada' 'rodape rodape';grid-template-rows:1fr auto;flex:1;align-items:stretch;border:0;padding:0;margin:0;gap:1.5rem clamp(2rem,5vw,5rem)}
+#acesso{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'. .' 'marca entrada' '. .' 'rodape rodape';grid-template-rows:1fr auto 1fr auto;flex:1;align-items:stretch;border:0;padding:0;margin:0;gap:1.5rem clamp(2rem,5vw,5rem)}
 #acesso .marca{grid-area:marca;display:grid;align-content:center;justify-items:center;border-right:1px solid #ccc;text-align:center;padding-right:clamp(2rem,5vw,5rem)}
 #acesso .marca img{display:block;width:min(80%,25rem);height:auto}#acesso .marca p{margin:.4rem 0}
 #acesso .entrada{grid-area:entrada;min-width:0}#titulo-login{margin:0 0 1.5rem;text-align:center}#acesso .entrada p{margin:1.25rem 0 0}#acesso .entrada strong{display:block}
