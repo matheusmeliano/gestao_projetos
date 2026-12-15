@@ -4,7 +4,7 @@
 .icone-trilha svg{fill:none;stroke:currentColor}
 #base-seletor{display:flex;flex:0 0 auto;align-items:center;gap:.6rem;margin-left:auto;white-space:nowrap}
 #base-seletor .rotulo-base{font-size:.9rem;font-weight:500;color:#425d75;line-height:1}
-#base-seletor select{min-height:2.3rem;padding:.3rem 2.2rem .3rem 1rem;background:white;color:#123e69;font-weight:600;border:1px solid #c6d7e6;border-radius:999px}
+#base-seletor select{min-height:2.3rem;padding:.3rem 2.2rem .3rem 1rem;background:white;color:#123e69;font-weight:600;border:1px solid #c6d7e6;border-radius:.75rem}
 @media(max-width:650px){
   .linha-trilha{flex-direction:column;align-items:center;text-align:center;gap:.85rem}
   .linha-trilha nav,#trilha{justify-content:center}
@@ -39,7 +39,7 @@ body:has(#acesso:not([hidden])){background:white}
 #conta .cabecalho-conta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 #conta .cabecalho-conta h2{margin:0;flex:1;min-width:0}
 #conta .acoes-conta{display:flex;align-items:center;gap:.5rem;margin-left:auto}
-#conta #sair{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:999px}
+#conta #sair{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:.75rem}
 #conta #sair svg{fill:none;stroke:currentColor;flex:none}
 #conta #sair:hover{background:#edf4fa}
 #cartoes-conta{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.25rem;margin:1.75rem 0 0}
