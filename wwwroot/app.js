@@ -33,7 +33,7 @@ doc.addEventListener('reset', () => queueMicrotask(fileStatus));
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 let pastas=[], aberta=null;
 const paginasEnvio=['enviar','criar','excluir'];
-const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : paginasEnvio.includes(v) ? writer() : ['conta','biblioteca'].includes(v));
+const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil'].includes(v));
 function listen(el,event,fn) {
   el.addEventListener(event,async e => {
     e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
@@ -226,8 +226,10 @@ function breadcrumb(tab) {
     const folder=find(pastas,aberta);
     if (folder) path.push([folder.nome,()=>$('voltar').click()]);
     if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
-  } else if (view==='criar' || view==='excluir') {
+  } else if (view==='perfil' || view==='arquivos') {
     page('conta'); page(view);
+  } else if (view==='criar' || view==='excluir') {
+    page('conta'); page('arquivos'); page(view);
   } else if (paginasEnvio.includes(view)) {
     page(view);
   } else {
@@ -246,8 +248,8 @@ function breadcrumb(tab) {
   }));
 }
 function showOnly(v) {
-  for (const id of ['biblioteca','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
-  for (const b of buttons) { const active=b.dataset.view===v || ((v==='criar'||v==='excluir') && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
+  for (const id of ['biblioteca','perfil','arquivos','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
+  for (const b of buttons) { const active=b.dataset.view===v || (['perfil','arquivos','criar','excluir','admin'].includes(v) && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
 }
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
@@ -256,7 +258,6 @@ async function navigate(v,d=null,initialTab) {
   if (v==='enviar') $('editor').textContent=d?'Editar documento':'Enviar documento';
   showOnly(v); breadcrumb();
   if (v==='biblioteca') { await hierarchy(); await search(); }
-  if (v==='conta') $('pastas-documentos').hidden=!writer();
   if (v==='criar') { await hierarchy(); options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
   if (v==='excluir') { await hierarchy(); await search(); if (view===v) fillDeleteTargets(); }
   if (v==='enviar') {
@@ -266,7 +267,7 @@ async function navigate(v,d=null,initialTab) {
     options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
     if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
   }
-  if (v==='conta') {
+  if (v==='perfil') {
     $('dados').replaceChildren(); const a=await api('conta'); if (view!==v) return;
     for (const [label,value] of [['Nome',a.nome],['E-mail',a.email],['Perfil',a.perfil],['Base atual',me.baseNome ?? 'Sem base'],['Bases',basesProprias() || 'Sem atribuição'],['Setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) if (value) $('dados').append(node('dt',label),node('dd',value));
   }
@@ -391,6 +392,10 @@ listen($('login'),'submit',async()=>{
   await openPortal();
 });
 listen($('sair'),'click',async()=>{ await api('logout','POST'); me=null; location.reload(); });
+listen($('recolher-cartoes'),'click',()=>{
+  const recolhida=$('conta').classList.toggle('recolhida');
+  $('recolher-cartoes').setAttribute('aria-expanded',String(!recolhida));
+});
 listen($('busca-topo'),'submit',async()=>{
   $('q').value=$('termo-topo').value.trim();
   if (view==='biblioteca') await search(); else await navigate('biblioteca');
@@ -420,7 +425,7 @@ listen($('nova-pasta'),'submit',async()=>{
   if (!nome) return notice('Informe o nome da pasta.');
   await api('pastas','POST',{nome,subgrupoId:+subgrupoId});
   $('nova-pasta').reset();
-  await navigate('conta'); notice('Pasta criada.');
+  await navigate('arquivos'); notice('Pasta criada.');
 });
 listen($('remocao'),'submit',async()=>{
   if (!writer() || view!=='excluir') return;
@@ -431,7 +436,7 @@ listen($('remocao'),'submit',async()=>{
   if (!confirm(`Excluir ${rotulo}? Esta ação não pode ser desfeita.`)) return;
   await api((tipo==='pasta'?'pastas':'documentos')+'/'+id,'DELETE');
   if (String(aberta)===String(id)) aberta=null;
-  await navigate('conta'); notice('Item excluído.');
+  await navigate('arquivos'); notice('Item excluído.');
 });
 listen($('cancelar'),'click',()=>navigate('biblioteca'));
 const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
@@ -468,7 +473,7 @@ listen(doc,'submit',async()=>{
   if (r?.ignoradas?.length) aviso+=` Caminho não encontrado em: ${r.ignoradas.join(', ')}.`;
   notice(aviso);
 });
-listen($('senha'),'submit',async()=>{ if (view!=='conta') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
+listen($('senha'),'submit',async()=>{ if (view!=='perfil') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
 $('revalidar').addEventListener('click',()=>location.reload());
 openPortal().catch(err=>{
   if (me) return report(err);
