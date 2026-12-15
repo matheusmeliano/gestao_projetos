@@ -44,7 +44,7 @@ body:has(#acesso:not([hidden])){background:white}
 #conta #sair:hover{background:#edf4fa}
 #cartoes-conta{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.25rem;margin:1.75rem 0 0}
 #cartoes-conta button{display:grid;justify-items:center;gap:.3rem;text-align:center;min-height:0;padding:1.75rem 1.25rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.75rem}
-#cartoes-conta button:hover:not(:disabled){background:#f7fbff;border-color:#075599;color:#123e69}
+#cartoes-conta button:hover:not(:disabled){background:#f7fbff;color:#123e69}
 #cartoes-conta .icone-cartao{display:grid;place-items:center;width:3.25rem;height:3.25rem;margin-bottom:.35rem;border-radius:.85rem;background:#075599;color:white}
 #cartoes-conta .icone-cartao svg{fill:none;stroke:currentColor}
 #cartoes-conta strong{font-size:1.05rem}
