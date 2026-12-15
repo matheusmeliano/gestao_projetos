@@ -120,6 +120,7 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
   .barra-acoes #menu button,.barra-acoes #termo-topo{min-height:44px}
   .barra-acoes #menu button{min-width:44px}
   body:has(#menu:not([hidden])) main{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
+  header{justify-content:center;text-align:center}
 }
 #saudacao{flex:1 1 auto;min-width:0;margin:0;color:#075599;font-size:clamp(1.35rem,3vw,1.75rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 #portal:has(> #biblioteca[hidden]) #saudacao{display:none}
