@@ -19,7 +19,7 @@ main:has(#portal:not([hidden])){flex:1;display:flex;flex-direction:column;width:
 body:has(#acesso:not([hidden])){background:white}
 #modal-nome{box-sizing:border-box;width:min(26rem,92vw);border:0;border-radius:.75rem;padding:1.5rem}
 #modal-nome::backdrop{background:#fff}
-#admin > h1, #envio > h2{font-size:1.5rem}
+#admin > h1{font-size:1.5rem}
 #criar > h2{margin-bottom:.35rem}
 #criar > p{margin:0;color:#495f75}
 #nova-pasta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;max-width:48rem;margin:1.5rem 0 0}
@@ -95,8 +95,6 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
 #validacao{min-height:100svh;display:grid;place-content:center;text-align:center;color:#495f75}
 .barra-acoes{display:contents}
 @media(max-width:720px){
-  #envio:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:.75rem}
-  #envio > h2{margin:0}
   .barra-acoes:has(#menu:not([hidden])){position:fixed;inset:auto 0 0;z-index:10;display:flex;align-items:center;gap:.5rem;background:#123e69;padding:.5rem .75rem calc(.5rem + env(safe-area-inset-bottom))}
   .barra-acoes #menu{flex-wrap:nowrap;gap:.25rem;margin:0}
   .barra-acoes #menu button,.barra-acoes #termo-topo{min-height:44px}

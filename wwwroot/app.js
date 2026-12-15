@@ -32,7 +32,7 @@ file.addEventListener('change', fileStatus);
 doc.addEventListener('reset', () => queueMicrotask(fileStatus));
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 let pastas=[], aberta=null;
-const paginasEnvio=['envio','enviar','criar','excluir'];
+const paginasEnvio=['enviar','criar','excluir'];
 const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : paginasEnvio.includes(v) ? writer() : ['conta','biblioteca'].includes(v));
 function listen(el,event,fn) {
   el.addEventListener(event,async e => {
@@ -229,8 +229,7 @@ function breadcrumb(tab) {
   } else if (view==='criar' || view==='excluir') {
     page('conta'); page(view);
   } else if (paginasEnvio.includes(view)) {
-    page('envio');
-    if (view!=='envio') page(view);
+    page(view);
   } else {
     page('conta');
     if (view==='admin') {
@@ -247,8 +246,8 @@ function breadcrumb(tab) {
   }));
 }
 function showOnly(v) {
-  for (const id of ['biblioteca','envio','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
-  for (const b of buttons) { const active=b.dataset.view===v || ((v==='criar'||v==='excluir') ? b.dataset.view==='conta' : paginasEnvio.includes(v) && b.dataset.view==='envio'); b.setAttribute('aria-current',active?'page':'false'); }
+  for (const id of ['biblioteca','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
+  for (const b of buttons) { const active=b.dataset.view===v || ((v==='criar'||v==='excluir') && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
 }
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
@@ -257,8 +256,7 @@ async function navigate(v,d=null,initialTab) {
   if (v==='enviar') $('editor').textContent=d?'Editar documento':'Enviar documento';
   showOnly(v); breadcrumb();
   if (v==='biblioteca') { await hierarchy(); await search(); }
-  if (v==='envio' || v==='conta') $('pastas-documentos').hidden=!writer();
-  if (v==='envio') await hierarchy();
+  if (v==='conta') $('pastas-documentos').hidden=!writer();
   if (v==='criar') { await hierarchy(); options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
   if (v==='excluir') { await hierarchy(); await search(); if (view===v) fillDeleteTargets(); }
   if (v==='enviar') {
@@ -435,7 +433,7 @@ listen($('remocao'),'submit',async()=>{
   if (String(aberta)===String(id)) aberta=null;
   await navigate('conta'); notice('Item excluído.');
 });
-listen($('cancelar'),'click',()=>navigate('envio'));
+listen($('cancelar'),'click',()=>navigate('biblioteca'));
 const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
 listen(drop,'drop',e=>{ drop.classList.remove('over'); if (e.dataTransfer.files.length!==1) return notice('Selecione apenas um arquivo.'); file.files=e.dataTransfer.files; file.dispatchEvent(new Event('change', {bubbles:true})); notice(''); });
 listen(doc,'submit',async()=>{
