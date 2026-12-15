@@ -226,6 +226,8 @@ function breadcrumb(tab) {
     const folder=find(pastas,aberta);
     if (folder) path.push([folder.nome,()=>$('voltar').click()]);
     if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
+  } else if (view==='criar' || view==='excluir') {
+    page('conta'); page(view);
   } else if (paginasEnvio.includes(view)) {
     page('envio');
     if (view!=='envio') page(view);
@@ -246,7 +248,7 @@ function breadcrumb(tab) {
 }
 function showOnly(v) {
   for (const id of ['biblioteca','envio','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
-  for (const b of buttons) { const active=b.dataset.view===v || (paginasEnvio.includes(v) && b.dataset.view==='envio'); b.setAttribute('aria-current',active?'page':'false'); }
+  for (const b of buttons) { const active=b.dataset.view===v || ((v==='criar'||v==='excluir') ? b.dataset.view==='conta' : paginasEnvio.includes(v) && b.dataset.view==='envio'); b.setAttribute('aria-current',active?'page':'false'); }
 }
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
@@ -255,7 +257,8 @@ async function navigate(v,d=null,initialTab) {
   if (v==='enviar') $('editor').textContent=d?'Editar documento':'Enviar documento';
   showOnly(v); breadcrumb();
   if (v==='biblioteca') { await hierarchy(); await search(); }
-  if (v==='envio') { await hierarchy(); document.querySelector('[data-page="excluir"]').hidden=!writer(); }
+  if (v==='envio' || v==='conta') $('pastas-documentos').hidden=!writer();
+  if (v==='envio') await hierarchy();
   if (v==='criar') { await hierarchy(); options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
   if (v==='excluir') { await hierarchy(); await search(); if (view===v) fillDeleteTargets(); }
   if (v==='enviar') {
@@ -419,7 +422,7 @@ listen($('nova-pasta'),'submit',async()=>{
   if (!nome) return notice('Informe o nome da pasta.');
   await api('pastas','POST',{nome,subgrupoId:+subgrupoId});
   $('nova-pasta').reset();
-  await navigate('envio'); notice('Pasta criada.');
+  await navigate('conta'); notice('Pasta criada.');
 });
 listen($('remocao'),'submit',async()=>{
   if (!writer() || view!=='excluir') return;
@@ -430,7 +433,7 @@ listen($('remocao'),'submit',async()=>{
   if (!confirm(`Excluir ${rotulo}? Esta ação não pode ser desfeita.`)) return;
   await api((tipo==='pasta'?'pastas':'documentos')+'/'+id,'DELETE');
   if (String(aberta)===String(id)) aberta=null;
-  await navigate('envio'); notice('Item excluído.');
+  await navigate('conta'); notice('Item excluído.');
 });
 listen($('cancelar'),'click',()=>navigate('envio'));
 const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
