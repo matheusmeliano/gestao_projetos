@@ -2,11 +2,8 @@
 .linha-trilha nav{margin-left:0;gap:.7rem;min-width:0;max-width:100%}
 .icone-trilha{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;border-radius:.6rem;background:#e7f1fb;color:#075599}
 .icone-trilha svg{fill:none;stroke:currentColor}
-#base-seletor{display:flex;flex:0 0 auto;align-items:center;gap:.6rem;margin-left:auto;color:#2f4a63;white-space:nowrap}
-#base-seletor .icone-base{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;border-radius:.6rem;background:#e7f1fb;color:#075599}
-#base-seletor .icone-base svg{fill:none;stroke:currentColor}
-#base-seletor .campo-base{display:grid;gap:.2rem}
-#base-seletor .rotulo-base{font-size:.8rem;font-weight:500;color:#5a6b7d;line-height:1}
+#base-seletor{display:flex;flex:0 0 auto;align-items:center;gap:.6rem;margin-left:auto;white-space:nowrap}
+#base-seletor .rotulo-base{font-size:.9rem;font-weight:500;color:#425d75;line-height:1}
 #base-seletor select{min-height:2.3rem;padding:.3rem 2.2rem .3rem 1rem;background:white;color:#123e69;font-weight:600;border:1px solid #c6d7e6;border-radius:999px}
 @media(max-width:650px){
   .linha-trilha{flex-direction:column;align-items:stretch;gap:.85rem}
