@@ -392,10 +392,6 @@ listen($('login'),'submit',async()=>{
   await openPortal();
 });
 listen($('sair'),'click',async()=>{ await api('logout','POST'); me=null; location.reload(); });
-listen($('recolher-cartoes'),'click',()=>{
-  const recolhida=$('conta').classList.toggle('recolhida');
-  $('recolher-cartoes').setAttribute('aria-expanded',String(!recolhida));
-});
 listen($('busca-topo'),'submit',async()=>{
   $('q').value=$('termo-topo').value.trim();
   if (view==='biblioteca') await search(); else await navigate('biblioteca');
