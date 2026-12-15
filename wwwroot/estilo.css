@@ -48,7 +48,6 @@ body:has(#acesso:not([hidden])){background:white}
 #cartoes-conta .icone-cartao svg{fill:none;stroke:currentColor}
 #cartoes-conta strong{font-size:1.05rem}
 #cartoes-conta small{color:#5a6b7d}
-#cartoes-conta .seta-cartao{margin-top:.55rem;color:#075599;font-size:1.25rem;line-height:1}
 #excluir:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:1rem}
 #excluir > h2{grid-column:1/-1;margin:0}
 #remocao{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;gap:1rem}
