@@ -221,7 +221,7 @@ function fillDeleteTargets() {
 }
 function breadcrumb(tab) {
   const path=[['Biblioteca',()=>{ aberta=null; return navigate('biblioteca'); }]];
-  const page=id=>path.push([$(id).querySelector('h2').textContent,()=>navigate(id)]);
+  const page=id=>{const s=$(id); path.push([s.querySelector('h2')?.textContent ?? s.getAttribute('aria-label') ?? id,()=>navigate(id)]);};
   if (view==='biblioteca' || view==='detalhe') {
     const folder=find(pastas,aberta);
     if (folder) path.push([folder.nome,()=>$('voltar').click()]);
