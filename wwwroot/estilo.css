@@ -61,6 +61,8 @@ body:has(#acesso:not([hidden])){background:white}
 #enviar #doc{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
 #enviar #doc .acoes-envio{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1rem;margin-top:.25rem}
 #enviar #doc .acoes-envio button{min-width:11rem}
+#enviar #doc .acoes-envio button:not(#cancelar){background:#e7f1fb;color:#075599;border-color:#a3b9cd}
+#enviar #doc .acoes-envio button:not(#cancelar):hover:not(:disabled){background:#d7e8f7;color:#075599}
 #enviar #cancelar{background:white;color:#075599;border-color:#a3b9cd}
 #enviar #cancelar:hover{background:#edf4fa}
 #enviar #rotuloArquivo{border-radius:.5rem}
@@ -186,8 +188,7 @@ main:has(#acesso:not([hidden]))>#aviso:empty{margin:0}
 .bases-opcoes{display:flex;flex-wrap:wrap;gap:.5rem}
 .campo-bases label{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .85rem;border:1px solid #c6d7e6;border-radius:.5rem;background:white;font-weight:500;cursor:pointer}
 .campo-bases label:hover{background:#edf4fa}
-.campo-bases label:has(input:checked){background:#075599;border-color:#075599;color:white;font-weight:650}
-.campo-bases label:has(input:checked) input[type=checkbox]{accent-color:#fff}
+.campo-bases label:has(input:checked){background:#e7f1fb;border-color:#075599;color:#075599;font-weight:650}
 .campo-bases input[type=checkbox]{flex:none;width:1.1rem;height:1.1rem;min-height:0;margin:0;padding:0;accent-color:#075599}#admin ul{padding-inline-start:1.25rem}#admin summary{cursor:pointer}#admin :is(.tabs,.admin-tabs,[role=tablist]){display:flex;flex-wrap:wrap;gap:.4rem}#admin form>*{max-width:100%}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--cor-foco);outline-offset:2px}@media(max-width:650px){main{padding:1.5rem 1rem}nav{margin-left:0}form,#doc{display:grid;grid-template-columns:minmax(0,1fr)}#lista li div{flex-basis:100%}#admin ul{padding-inline-start:.8rem}#admin :is(.tree,.admin-tree,[role=tree]){overflow-x:auto}#admin form input,#admin form select{width:100%}}
 #acesso>#rodape-acesso{grid-area:rodape;padding:1.25rem 0 1.5rem;text-align:center;font-size:.875rem;color:#4b5968}
 select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319344e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .7rem center;background-size:1.05rem 1.05rem;padding-right:2.3rem}
