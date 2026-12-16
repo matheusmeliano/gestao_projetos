@@ -33,10 +33,14 @@ body:has(#acesso:not([hidden])){background:white}
 .perfil-grid{display:grid;grid-template-columns:minmax(13rem,18rem) minmax(0,1fr);gap:1.25rem;margin:1.25rem 0 0;align-items:start}
 .cartao-identidade{display:grid;justify-items:center;background:white;border:1px solid #d4dfeb;border-radius:.7rem;overflow:hidden;text-align:center;padding-bottom:1.5rem}
 .faixa-identidade{width:100%;height:6rem;background:linear-gradient(100deg,#1c5490,#123e69 55%,#0d3560)}
-.avatar-perfil{display:grid;place-items:center;width:5.5rem;height:5.5rem;margin-top:-2.75rem;border-radius:50%;background:white;border:4px solid white;color:#075599;box-shadow:0 1px 4px rgba(16,62,105,.2)}
+.avatar-perfil{display:grid;place-items:center;position:relative;overflow:hidden;width:5.5rem;height:5.5rem;margin-top:-2.75rem;padding:0;border:4px solid white;border-radius:50%;background:white;color:#075599;cursor:pointer;box-shadow:0 1px 4px rgba(16,62,105,.2)}
+.avatar-perfil:hover:not(:disabled){background:white;color:#075599}
 .avatar-perfil svg{fill:none;stroke:currentColor}
 #perfil .avatar-perfil img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.avatar-perfil .avatar-sobreposicao{position:absolute;inset:0;display:grid;place-items:center;padding:.35rem;border-radius:50%;background:rgba(13,53,96,.62);color:white;font-size:.72rem;font-weight:600;line-height:1.15;text-align:center;opacity:0;transition:opacity .15s ease}
+.avatar-perfil:hover .avatar-sobreposicao,.avatar-perfil:focus-visible .avatar-sobreposicao{opacity:1}
 .acoes-foto{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:.9rem;padding:0 .75rem}
+.acoes-foto[hidden]{display:none}
 .acoes-foto button{border-radius:.75rem}
 #foto-remover{background:white;color:#075599;border-color:#a3b9cd}
 #foto-remover:hover:not(:disabled){background:#edf4fa}

@@ -321,8 +321,11 @@ function renderAvatar() {
   const tem=!!me?.temFoto, v=Date.now();
   for (const id of ['perfil-foto','identidade-foto']) { const img=$(id); img.hidden=!tem; if (tem) img.src=`/api/conta/foto?v=${v}`; }
   $('perfil-foto-vazio').hidden=$('identidade-icone').hidden=tem;
-  $('foto-acao').textContent=tem?'Trocar foto':'Adicionar foto';
-  $('foto-remover').hidden=!tem;
+  const rotulo=tem?'Alterar foto':'Adicionar foto';
+  $('foto-rotulo').textContent=rotulo;
+  $('foto-acao').setAttribute('aria-label',`${rotulo} de perfil`);
+  $('foto-acao').setAttribute('title',`${rotulo} de perfil`);
+  $('foto-acoes').hidden=!tem;
 }
 const modal=$('modal-nome'), campoNome=$('preferencia').elements.nomePreferido, erroNome=$('erro-nome');
 modal.addEventListener('cancel',e=>e.preventDefault());
