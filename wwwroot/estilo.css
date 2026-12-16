@@ -241,8 +241,6 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 .auditoria-bloco.excluir button{background:#a52327;border-color:#a52327}
 .auditoria-bloco.excluir button:hover:not(:disabled){background:#83191d}
 .auditoria-registro{margin:0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:hidden}
-.auditoria-registro h3{display:flex;align-items:center;gap:.55rem;margin:0;padding:1rem 1.25rem;border-bottom:1px solid #d4dfeb;color:#123e69;font-size:1.05rem}
-.auditoria-registro h3 svg{flex:none}
 .auditoria-registro table{width:100%;border-collapse:collapse;font-size:.95rem}
 .auditoria-registro thead th{padding:.7rem 1.25rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:left;white-space:nowrap;border-bottom:1px solid #c6d7e6}
 .auditoria-registro tbody td{padding:.65rem 1.25rem;border-top:1px solid #e6edf4;color:#1e3a56;overflow-wrap:anywhere}

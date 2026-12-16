@@ -350,10 +350,8 @@
       paineis.className = 'auditoria-paineis';
       paineis.append(busca, limpeza);
       panel.append(paineis);
-      const registro = el('div'), legenda = el('h3');
+      const registro = el('div');
       registro.className = 'auditoria-registro';
-      legenda.append(svg('M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'), 'Registro de atividades');
-      registro.append(legenda);
       if (!registros.length) {
         const vazio = el('p', filtroAuditoria.de || filtroAuditoria.ate ? 'Nenhum registro de auditoria no período selecionado.' : 'Nenhum registro de auditoria nesta página.');
         vazio.className = 'auditoria-vazio';
