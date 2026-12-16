@@ -12,6 +12,28 @@
     b.addEventListener('click', action);
     return b;
   }
+  const acoesAuditoria = {
+    'PUT /usuarios/:id/bases': 'Alterou as bases do usuário',
+    'PUT /conta/nome-preferido': 'Alterou o nome de exibição',
+    'PUT /conta/senha': 'Alterou a senha',
+    'POST /conta/foto': 'Alterou a foto',
+    'DELETE /conta/foto': 'Removeu a foto',
+    'POST /documentos': 'Enviou documento',
+    'POST /documentos/:id/arquivar': 'Arquivou documento',
+    'POST /documentos/:id/restaurar': 'Restaurou documento',
+    login: 'Entrou',
+    logout: 'Saiu'
+  };
+  const verbosAuditoria = {GET: 'Leu', POST: 'Criou', PUT: 'Editou', PATCH: 'Editou', DELETE: 'Excluiu'};
+  const alvosAuditoria = {usuarios: 'usuário', setores: 'setor', grupos: 'grupo', subgrupos: 'subgrupo', pastas: 'pasta', documentos: 'documento', conta: 'conta'};
+  function acaoAuditoria(texto) {
+    if (acoesAuditoria[texto]) return acoesAuditoria[texto];
+    const [metodo, rota = ''] = String(texto).split(' ');
+    const verbo = verbosAuditoria[metodo];
+    if (!verbo) return texto;
+    const alvo = alvosAuditoria[rota.split('/')[1]];
+    return alvo ? `${verbo} ${alvo}` : verbo;
+  }
   function field(form, title, name, type, value = '') {
     const label = el('label', title + ' ');
     const input = el(type === 'select' ? 'select' : 'input');
@@ -363,7 +385,7 @@
         const body = table.createTBody();
         for (const {dataHora, ator, acao, alvo} of registros) {
           const line = body.insertRow(), date = new Date(dataHora);
-          for (const value of [dataHora && !Number.isNaN(date.getTime()) ? date.toLocaleString('pt-BR') : null, ator, acao, alvo]) line.insertCell().textContent = value ?? '—';
+          for (const value of [dataHora && !Number.isNaN(date.getTime()) ? date.toLocaleString('pt-BR') : null, ator, acaoAuditoria(acao), alvo]) line.insertCell().textContent = value ?? '—';
         }
         registro.append(table);
       }
