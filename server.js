@@ -174,11 +174,11 @@ function application(secure){
   if(!Number.isInteger(tz)||tz<-840||tz>840)fail(400);
   if(typeof de!=='string'||typeof ate!=='string'||(de&&!isoData.test(de))||(ate&&!isoData.test(ate))||(de&&ate&&de>=ate))fail(400);
   const termos=[],periodo={};
-  if(de){termos.push('dataHora>=CONVERT(datetime2,@de,126)');periodo.de=de;}
-  if(ate){termos.push('dataHora<CONVERT(datetime2,@ate,126)');periodo.ate=ate;}
-  const filtro=termos.length?' WHERE '+termos.join(' AND '):'';
-  const rows=await query(`SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria${filtro} ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
-  const [{total}]=await query(`SELECT COUNT(*) AS total FROM dbo.Auditoria${filtro}`,periodo);
+  if(de){termos.push('a.dataHora>=CONVERT(datetime2,@de,126)');periodo.de=de;}
+  if(ate){termos.push('a.dataHora<CONVERT(datetime2,@ate,126)');periodo.ate=ate;}
+  const origem=`FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(a.ator,CHARINDEX(' ',a.ator+' ')-1))${termos.length?' WHERE '+termos.join(' AND '):''}`;
+  const rows=await query(`SELECT a.dataHora,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),a.ator) AS ator,a.acao,a.alvo ${origem} ORDER BY a.id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
+  const [{total}]=await query(`SELECT COUNT(*) AS total ${origem}`,periodo);
   const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria ORDER BY dia DESC',{tz});
   s.json({registros:rows.slice(0,20),temMais:rows.length>20,total,dias:dias.map(d=>d.dia)});
  });
