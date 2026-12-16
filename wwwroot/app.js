@@ -98,7 +98,7 @@ function anexoSumir(ms) {
 }
 function anexosRender() {
   anexoLimpar();
-  if (selecionados.length) { for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 100 MB)`); return; }
+  if (selecionados.length) { for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 100 MB)`,null,()=>limparSelecionado(f)); return; }
   if (view==='enviar' && editing?.temArquivo && !semAnexo) { anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',1); return; }
   const salvo=anexoSalvo();
   if (salvo) for (const s of salvo) anexoNovo(s.nome,s.situacao,typeof s.pct==='number'?s.pct:null,()=>anexoRemover(s.nome));
@@ -143,11 +143,12 @@ function adicionarArquivos(lista,substituir) {
   clearTimeout(anexoTimer); sincronizarInput(); anexoGuardar(null);
   anexosRender(); anexoRotuloRender();
 }
-function removerSelecionado(f) {
+function limparSelecionado(f) {
   selecionados=selecionados.filter(x=>!mesmoArquivo(x,f));
   sincronizarInput(); anexoGuardar(null);
-  anexosRender(); anexoRotuloRender();
+  anexoRotuloRender();
 }
+function removerSelecionado(f) { limparSelecionado(f); anexosRender(); }
 file.addEventListener('change',()=>adicionarArquivos([...file.files],!!editing));
 doc.addEventListener('reset',()=>queueMicrotask(()=>{ selecionados=[]; anexosRender(); anexoRotuloRender(); }));
 function enviarArquivo(path,method,body,arquivo,item) {
