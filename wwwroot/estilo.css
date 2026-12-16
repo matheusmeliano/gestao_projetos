@@ -230,14 +230,14 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #admin form.form-usuario > h3{grid-column:1/-1;margin:0}
 #admin form.form-usuario > .campo-bases,#admin form.form-usuario > button{grid-column:1/-1}
 #admin form.form-usuario > button{justify-self:start;min-width:11rem}
-.auditoria-paineis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin:0 0 1.5rem;align-items:start}
+.auditoria-paineis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin:1.5rem 0;align-items:start}
 .auditoria-bloco{margin:0;padding:1rem 1.25rem 1.25rem;border:1px solid #d4dfeb;border-radius:.75rem;background:white;box-shadow:0 1px 2px rgba(16,62,105,.05)}
 .auditoria-bloco > strong{flex:0 0 100%;display:flex;align-items:center;gap:.55rem;margin:0 0 .35rem;color:#123e69;font-size:1.05rem}
 .auditoria-bloco > strong svg{flex:none}
 .auditoria-bloco.excluir > strong{color:#a52327}
-.auditoria-bloco select{min-width:9rem}
-.auditoria-bloco label{font-weight:500;color:#425d75}
-.auditoria-bloco button{margin-inline-start:auto}
+.auditoria-bloco label{flex:1 1 7rem;font-weight:500;color:#425d75}
+.auditoria-bloco select{min-width:0}
+.auditoria-bloco button{flex:none}
 .auditoria-bloco.excluir button{background:#a52327;border-color:#a52327}
 .auditoria-bloco.excluir button:hover:not(:disabled){background:#83191d}
 .auditoria-registro{margin:0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:hidden}
