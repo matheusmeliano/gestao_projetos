@@ -246,7 +246,19 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 .auditoria-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem 1.25rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
 .auditoria-registro tbody td{padding:.65rem 1.25rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;overflow-wrap:anywhere}
 .auditoria-registro tbody tr:nth-child(even){background:#f7fbff}
-@media(max-width:650px){.auditoria-registro thead th{top:-1.5rem}}
+@media(max-width:720px){
+  .auditoria-registro{border:0;border-radius:0;background:none;overflow:visible}
+  .auditoria-registro table,.auditoria-registro tbody,.auditoria-registro tbody tr{display:block}
+  .auditoria-registro thead{display:none}
+  .auditoria-registro tbody tr{margin:0 0 .85rem;padding:.85rem 1rem;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
+  .auditoria-registro tbody tr:nth-child(even){background:white}
+  .auditoria-registro tbody td{display:grid;grid-template-columns:7rem minmax(0,1fr);align-items:baseline;gap:.6rem;padding:.3rem 0;border:0;text-align:left}
+  .auditoria-registro tbody td::before{color:#425d75;font-size:.9rem;font-weight:600}
+  .auditoria-registro tbody td:nth-child(1)::before{content:'Data e hora'}
+  .auditoria-registro tbody td:nth-child(2)::before{content:'Ator'}
+  .auditoria-registro tbody td:nth-child(3)::before{content:'Ação'}
+  .auditoria-registro tbody td:nth-child(4)::before{content:'Alvo'}
+}
 .auditoria-vazio{margin:0;padding:1.25rem;color:#495f75}
 .auditoria-paginacao{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;margin:1.25rem 0 0}
 .auditoria-paginacao button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:2.5rem;padding:.45rem .7rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.6rem;font-weight:600}
