@@ -323,6 +323,7 @@
       });
       const limpeza = el('form');
       limpeza.className = 'auditoria-limpeza';
+      limpeza.append(el('strong', 'Excluir registros'));
       const {de, ate} = periodo(limpeza, true, {de:'', ate:''});
       const limpar = el('button', 'Limpar histórico');
       limpar.type = 'submit';
