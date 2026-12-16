@@ -167,7 +167,7 @@ function application(secure){
   const rows=await query('DELETE dbo.Usuarios OUTPUT deleted.id,deleted.email WHERE id=@id AND LOWER(LTRIM(RTRIM(email)))<>@protectedEmail',{id,protectedEmail});
   if(!rows.length)fail(404);revoke(id);s.status(204).end();
  });
- const isoData=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+ const isoData=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, emailNoAlvo=/[^\s@]+@[^\s@]+\.[^\s@]+/;
  api.get('/auditoria',superOnly,async(r,s)=>{
   const p=r.query.pagina??'1',tz=Number(r.query.tz??0),de=r.query.de??'',ate=r.query.ate??'';
   if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
@@ -179,6 +179,11 @@ function application(secure){
   const origem=`FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(a.ator,CHARINDEX(' ',a.ator+' ')-1))${termos.length?' WHERE '+termos.join(' AND '):''}`;
   const rows=await query(`SELECT a.dataHora,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),a.ator) AS ator,a.acao,a.alvo ${origem} ORDER BY a.id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
   const [{total}]=await query(`SELECT COUNT(*) AS total ${origem}`,periodo);
+  const emails=[...new Set(rows.map(l=>(String(l.alvo).match(emailNoAlvo)||[])[0]?.toLowerCase()).filter(Boolean))];
+  if(emails.length){
+   const nomes=new Map((await query(`SELECT LOWER(email) AS conta,nome,nomePreferido FROM dbo.Usuarios WHERE LOWER(email) IN (${emails.map((_,i)=>'@e'+i).join(',')})`,Object.fromEntries(emails.map((e,i)=>['e'+i,e])))).map(n=>[n.conta,n.nomePreferido?.trim()||n.nome?.trim()||n.conta]));
+   for(const linha of rows){const email=(String(linha.alvo).match(emailNoAlvo)||[])[0],nome=email&&nomes.get(email.toLowerCase());if(nome)linha.alvo=String(linha.alvo).replace(email,nome);}
+  }
   const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria ORDER BY dia DESC',{tz});
   s.json({registros:rows.slice(0,20),temMais:rows.length>20,total,dias:dias.map(d=>d.dia)});
  });
