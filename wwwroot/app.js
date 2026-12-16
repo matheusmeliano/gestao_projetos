@@ -8,7 +8,7 @@ $('ver-senha').addEventListener('click', e => {
   e.currentTarget.setAttribute('aria-label', e.currentTarget.textContent + ' senha');
 });
 const buttons = [...document.querySelectorAll('#menu [data-view], #conta [data-view]')];
-let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view;
+let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view, nomeEdicao = false;
 let avisoTimer;
 const notice = text => {
   const el = $('aviso');
@@ -336,11 +336,19 @@ function renderAvatar() {
   $('foto-acao').setAttribute('title',`${rotulo} de perfil`);
   $('foto-acoes').hidden=!tem;
 }
-const modal=$('modal-nome'), campoNome=$('preferencia').elements.nomePreferido, erroNome=$('erro-nome');
-modal.addEventListener('cancel',e=>e.preventDefault());
+const modal=$('modal-nome'), campoNome=$('preferencia').elements.nomePreferido, erroNome=$('erro-nome'), cancelarNome=$('cancelar-nome');
+modal.addEventListener('cancel',e=>{ if (!nomeEdicao) e.preventDefault(); });
+modal.addEventListener('close',()=>{ erroNome.textContent=''; campoNome.removeAttribute('aria-invalid'); campoNome.readOnly=false; nomeEdicao=false; cancelarNome.hidden=true; });
 campoNome.addEventListener('input',()=>{ campoNome.removeAttribute('aria-invalid'); erroNome.textContent=''; });
+$('editar-nome').addEventListener('click',()=>{
+  nomeEdicao=true; cancelarNome.hidden=false;
+  campoNome.value=me?.nomePreferido?.trim() || ''; erroNome.textContent=''; campoNome.removeAttribute('aria-invalid');
+  if (!modal.open) modal.showModal();
+  campoNome.focus(); campoNome.select();
+});
+cancelarNome.addEventListener('click',()=>{ nomeEdicao=false; modal.close(); });
 listen($('preferencia'),'submit',async()=>{
-  if (!modal.open || campoNome.readOnly || me.nomePreferido?.trim()) return;
+  if (!modal.open || campoNome.readOnly) return;
   const nomePreferido=campoNome.value.trim();
   if (!nomePreferido) {
     campoNome.setAttribute('aria-invalid','true'); erroNome.textContent='Informe um nome para exibição.'; campoNome.focus(); return;
@@ -353,7 +361,10 @@ listen($('preferencia'),'submit',async()=>{
   } catch (err) {
     erroNome.textContent=messages.get(err) ?? 'Não foi possível salvar o nome. Tente novamente.'; campoNome.focus(); return;
   } finally { campoNome.readOnly=false; }
-  modal.close(); await enterPortal();
+  const edicao=nomeEdicao;
+  modal.close();
+  if (edicao) { renderIdentity(); $('perfil-nome').textContent=me.nomePreferido?.trim() || ''; }
+  else await enterPortal();
 });
 $('visualizacao').addEventListener('change',()=>{
   if (!me) return;

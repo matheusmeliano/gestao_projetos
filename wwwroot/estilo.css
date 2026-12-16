@@ -47,6 +47,11 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #identidade{overflow:hidden;padding:0}
 #identidade img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
 .cartao-identidade strong{margin-top:.6rem;padding:0 1rem;color:#123e69;font-size:1.15rem;overflow-wrap:anywhere}
+.nome-perfil{display:flex;align-items:center;justify-content:center;gap:.4rem;margin-top:.6rem;padding:0 1rem;min-width:0;max-width:100%}
+.nome-perfil strong{margin-top:0;padding:0;min-width:0}
+#editar-nome{display:grid;place-items:center;flex:none;width:1.9rem;height:1.9rem;min-height:0;padding:0;background:transparent;border:0;border-radius:.5rem;color:#5b7189;transition:background .15s ease,color .15s ease}
+#editar-nome:hover:not(:disabled){background:#e8f0f8;color:#075599}
+#editar-nome svg{fill:none;stroke:currentColor}
 .chip-papel{display:inline-flex;align-items:center;gap:.4rem;margin-top:.7rem;padding:.35rem .95rem;border-radius:999px;background:#075599;color:white;font-weight:600;font-size:.9rem}
 .chip-papel svg{fill:none;stroke:currentColor}
 .cartao-dados{background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:1.25rem 1.5rem}
@@ -111,6 +116,8 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #preferencia{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:none;margin:0;padding:0;gap:1rem;box-sizing:border-box}
 #preferencia label{display:grid;gap:.4rem;min-width:0}
 #preferencia input,#preferencia button{box-sizing:border-box;width:100%;max-width:none;min-height:2.75rem}
+#cancelar-nome{background:white;color:#075599;border-color:#a3b9cd}
+#cancelar-nome:hover:not(:disabled){background:#edf4fa}
 #erro-nome{color:#942121;margin:0;line-height:1.4}
 #erro-nome:empty{display:none}
 body:has(#acesso:not([hidden]))>header,main:has(#acesso:not([hidden]))>h1{display:none}
