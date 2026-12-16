@@ -19,7 +19,7 @@ async function connection(){
 }
 async function query(statement,params={},tx){
   const request=(tx||await connection()).request();
-  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['base','sub','parent','id','s','pastaId'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
+  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['base','sub','parent','id','s','pastaId','tz'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
   return (await request.query(statement)).recordset;
 }
 const context=new (require('node:async_hooks').AsyncLocalStorage)();
@@ -169,9 +169,12 @@ function application(secure){
   if(!rows.length)fail(404);revoke(id);s.status(204).end();
  });
  api.get('/auditoria',superOnly,async(r,s)=>{
-  const p=r.query.pagina??'1';if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
+  const p=r.query.pagina??'1',tz=Number(r.query.tz??0);
+  if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
+  if(!Number.isInteger(tz)||tz<-840||tz>840)fail(400);
   const rows=await query('SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY',{s:(Number(p)-1)*20});
-  s.json({registros:rows.slice(0,20),temMais:rows.length>20});
+  const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria ORDER BY dia DESC',{tz});
+  s.json({registros:rows.slice(0,20),temMais:rows.length>20,dias:dias.map(d=>d.dia)});
  });
  api.delete('/auditoria',superOnly,...json,async(r,s)=>{
   const {de,ate}=r.body,iso=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;

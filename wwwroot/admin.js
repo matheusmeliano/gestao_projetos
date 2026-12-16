@@ -279,7 +279,7 @@
       }
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
     }
-    function audit({registros, temMais}, pagina) {
+    function audit({registros, temMais, dias}, pagina) {
       const limite = (data, dia = 0) => {
         const d = new Date(data + 'T00:00:00');
         d.setDate(d.getDate() + dia);
@@ -287,16 +287,20 @@
       };
       const limpeza = el('form');
       limpeza.className = 'auditoria-limpeza';
-      const de = el('input'), ate = el('input');
-      for (const [rotulo, campo] of [['De', de], ['Até', ate]]) {
-        campo.type = 'date';
+      const seletor = rotulo => {
+        const campo = el('select');
         campo.required = true;
+        campo.add(new Option('Selecione', ''));
+        for (const dia of dias ?? []) campo.add(new Option(dia.split('-').reverse().join('/'), dia));
         const label = el('label', rotulo + ' ');
         label.append(campo);
         limpeza.append(label);
-      }
+        return campo;
+      };
+      const de = seletor('De'), ate = seletor('Até');
       const limpar = el('button', 'Limpar histórico');
       limpar.type = 'submit';
+      limpar.disabled = !(dias ?? []).length;
       limpeza.append(limpar);
       limpeza.addEventListener('submit', async event => {
         event.preventDefault();
@@ -371,7 +375,7 @@
       panel.setAttribute('aria-label', titles[i]);
       panel.textContent = 'Carregando…';
       try {
-        const data = i === 2 ? await api(`auditoria?pagina=${pagina}`) : await Promise.all((i ? ['setores','usuarios'] : ['hierarquia/setores','hierarquia/grupos','hierarquia/subgrupos']).map(path => api(path)));
+        const data = i === 2 ? await api(`auditoria?pagina=${pagina}&tz=${-new Date().getTimezoneOffset()}`) : await Promise.all((i ? ['setores','usuarios'] : ['hierarquia/setores','hierarquia/grupos','hierarquia/subgrupos']).map(path => api(path)));
         if (version !== revision || !mounted()) return;
         panel.replaceChildren();
         if (i === 2) audit(data, pagina); else if (i === 1) users(data); else hierarchy(data);
