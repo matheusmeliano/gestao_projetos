@@ -68,7 +68,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #perfil #senha{background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:1.25rem 1.5rem;margin:1.25rem 0 0}
 @media(max-width:720px){.perfil-grid{grid-template-columns:minmax(0,1fr)}.linha-dados{grid-template-columns:auto minmax(0,1fr);row-gap:.2rem}.linha-dados .icone-linha{grid-row:span 2}.linha-dados dt,.linha-dados dd{grid-column:2}}
 @media(min-width:721px){.linha-dados dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.cabecalho-conta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.cabecalho-conta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;min-height:2.6rem}
 .cabecalho-conta h2{margin:0;flex:1;min-width:0}
 .acoes-conta{display:flex;align-items:center;gap:.5rem;margin-left:auto}
 #conta #sair{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:.75rem}
