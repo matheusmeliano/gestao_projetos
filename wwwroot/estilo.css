@@ -60,14 +60,13 @@ body:has(#acesso:not([hidden])){background:white}
 .linha-dados dt{color:#3f4a59;font-weight:600}
 .linha-dados dd{margin:0;color:#1e3a56;overflow-wrap:anywhere}
 .pilula-base{color:#1e3a56}
-.acoes-perfil{display:flex;justify-content:flex-end;padding-top:.85rem;border-top:1px solid #e3eaf1}
 #perfil #senha{background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:1.25rem 1.5rem;margin:1.25rem 0 0}
 @media(max-width:720px){.perfil-grid{grid-template-columns:minmax(0,1fr)}.linha-dados{grid-template-columns:auto minmax(0,1fr);row-gap:.2rem}.linha-dados .icone-linha{grid-row:span 2}.linha-dados dt,.linha-dados dd{grid-column:2}}
 @media(min-width:721px){.linha-dados dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #arquivos #pastas-documentos{margin:0;padding:.85rem 1.25rem 1.25rem;border:1px solid #c6d7e6;border-radius:.5rem}
 #arquivos #pastas-documentos legend{padding:0 .45rem;font-size:.9rem;font-weight:650;color:#123e69}
-#perfil .acoes-perfil [data-page="conta"],#arquivos > [data-page="conta"]{background:white;color:#075599;border-color:#a3b9cd}
-#perfil .acoes-perfil [data-page="conta"]:hover,#arquivos > [data-page="conta"]:hover{background:#edf4fa}
+#arquivos > [data-page="conta"]{background:white;color:#075599;border-color:#a3b9cd}
+#arquivos > [data-page="conta"]:hover{background:#edf4fa}
 #arquivos > [data-page="conta"]{margin-top:1.25rem}
 #conta .cabecalho-conta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 #conta .cabecalho-conta h2{margin:0;flex:1;min-width:0}
@@ -94,8 +93,6 @@ body:has(#acesso:not([hidden])){background:white}
 #enviar #doc{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
 #enviar #doc .acoes-envio{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1rem;margin-top:.25rem}
 #enviar #doc .acoes-envio button{min-width:11rem;border-radius:.75rem}
-#enviar #cancelar{background:white;color:#075599;border-color:#a3b9cd}
-#enviar #cancelar:hover{background:#edf4fa}
 #enviar #rotuloArquivo{border-radius:.75rem}
 #enviar #doc input,#enviar #doc select{border-radius:.75rem}
 #enviar #doc .campo-bases{grid-column:1/-1;border-radius:.75rem}

@@ -458,7 +458,6 @@ listen($('remocao'),'submit',async()=>{
   if (String(aberta)===String(id)) aberta=null;
   await navigate('arquivos'); notice('Item excluído.');
 });
-listen($('cancelar'),'click',()=>navigate('biblioteca'));
 const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
 listen(drop,'drop',e=>{ drop.classList.remove('over'); if (e.dataTransfer.files.length!==1) return notice('Selecione apenas um arquivo.'); file.files=e.dataTransfer.files; file.dispatchEvent(new Event('change', {bubbles:true})); notice(''); });
 listen(doc,'submit',async()=>{
