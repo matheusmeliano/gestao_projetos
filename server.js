@@ -27,7 +27,7 @@ const audit=(ator,acao,alvo,tx)=>query('INSERT dbo.Auditoria(ator,acao,alvo) VAL
 async function portalQuery(statement,params={}){
  const r=context.getStore(), route=r.route?.path;
  // Authentication, session checks and password verification are not resource reads.
- if(!r.actor||route==='/me'||statement.startsWith('SELECT nomePreferido')||statement.startsWith('SELECT senhaHash')||route==='/auditoria')return query(statement,params);
+ if(!r.actor||route==='/me'||statement.startsWith('SELECT nomePreferido')||statement.startsWith('SELECT senhaHash')||statement.startsWith('SELECT foto')||route==='/auditoria')return query(statement,params);
  const mutation=!statement.startsWith('SELECT'), tx=mutation?(await connection()).transaction():null;
  if(tx)await tx.begin();
  try{
@@ -67,7 +67,7 @@ function application(secure){
  api.use((r,s,next)=>{s.set('Cache-Control','no-store'); if(r.method!=='GET'&&r.get('X-Requested-With')!=='XMLHttpRequest')fail(403);next();});
  const json=[(r,s,next)=>r.is('application/json')?next():s.sendStatus(415),express.json({limit:11*1024*1024,inflate:false}),(r,s,next)=>{if(!r.body||Array.isArray(r.body))fail(400);next();}];
  api.post('/login',...json,async(r,s)=>{const {email:e,senha,baseId}=r.body;if(!email(e)||typeof senha!=='string'||!senha.length||senha.length>256)fail(401);
- const [row]=await query('SELECT id,nome,perfil,setorId,senhaHash,nomePreferido,email FROM dbo.Usuarios WHERE email=@e',{e:e.trim()});if(!row||!await verify(senha,row.senhaHash)){await audit('não autenticado','login recusado',row?.email??'conta desconhecida');fail(401);}
+ const [row]=await query('SELECT id,nome,perfil,setorId,senhaHash,nomePreferido,email,CAST(CASE WHEN DATALENGTH(foto)>0 THEN 1 ELSE 0 END AS bit) AS temFoto FROM dbo.Usuarios WHERE email=@e',{e:e.trim()});if(!row||!await verify(senha,row.senhaHash)){await audit('não autenticado','login recusado',row?.email??'conta desconhecida');fail(401);}
  const superAdmin=row.perfil===admin&&row.email.toLowerCase()===protectedEmail;
  const bases=superAdmin?await query('SELECT id,nome FROM dbo.Bases ORDER BY id'):await query('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id WHERE ub.usuarioId=@id ORDER BY b.id',{id:row.id});
  if(!superAdmin&&!bases.length)return s.status(403).json({erro:'Sua conta não possui base vinculada. Procure o administrador.'});
@@ -77,7 +77,7 @@ function application(secure){
   chosen=bases.find(b=>b.id===alvo);
  }else if(bases.length===1)chosen=bases[0];
  else if(bases.length>1)return s.status(400).json({codigo:'SELECIONAR_BASE',bases:bases.map(({id,nome})=>({id,nome}))});
- const me={id:row.id,nome:row.nome,perfil:row.perfil,setorId:row.setorId,nomePreferido:row.nomePreferido??null,superAdmin,baseId:chosen?.id??null,baseNome:chosen?.nome??null,bases:bases.map(({id,nome})=>({id,nome}))};
+ const me={id:row.id,nome:row.nome,perfil:row.perfil,setorId:row.setorId,nomePreferido:row.nomePreferido??null,temFoto:!!row.temFoto,superAdmin,baseId:chosen?.id??null,baseNome:chosen?.nome??null,bases:bases.map(({id,nome})=>({id,nome}))};
  if(reserved(row.email))me.contaProtegida=true;
  const token=randomBytes(32).toString('hex'),actor=`${row.id} ${row.email}`;await audit(actor,'login',actor);sessions.set(token,{id:row.id,actor,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
  api.get('/bases',async(r,s)=>s.json(await query('SELECT id,nome FROM dbo.Bases ORDER BY id')));
@@ -88,6 +88,35 @@ function application(secure){
  api.get('/me',async(r,s)=>{
   const [row]=await query('SELECT nomePreferido FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});if(!row)fail(401);
   s.json({...r.me,nomePreferido:row.nomePreferido});
+ });
+ // Foto de perfil: lida por qualquer sessão autenticada e alterável até pela conta protegida.
+ const fotoMax=2*1024*1024;
+ const fotoTipo=bytes=>{
+  const c=bytes.subarray(0,12);
+  if(c.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])))return 'image/png';
+  if(c[0]===0xff&&c[1]===0xd8&&c[2]===0xff)return 'image/jpeg';
+  if(['GIF87a','GIF89a'].includes(c.subarray(0,6).toString('latin1')))return 'image/gif';
+  if(c.subarray(0,4).toString('latin1')==='RIFF'&&c.subarray(8,12).toString('latin1')==='WEBP')return 'image/webp';
+  return null;
+ };
+ api.get('/conta/foto',async(r,s)=>{
+  const [row]=await query('SELECT foto,fotoTipo FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});
+  if(!row?.foto?.length)return s.status(204).end();
+  s.set({'Content-Type':row.fotoTipo??'application/octet-stream','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'private, no-cache'}).send(row.foto);
+ });
+ api.post('/conta/foto',(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:3*1024*1024}),async(r,s)=>{
+  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
+  const f=form.get('foto');
+  if(typeof f==='string'||!f?.size||f.size>fotoMax)fail(400);
+  const bytes=Buffer.from(await f.arrayBuffer()),tipo=fotoTipo(bytes);
+  if(!tipo)fail(415);
+  await query('UPDATE dbo.Usuarios SET foto=@file,fotoTipo=@tipo OUTPUT inserted.id WHERE id=@id',{id:sessions.get(r.token).id,file:bytes,tipo});
+  r.me.temFoto=true;s.json({temFoto:true});
+ });
+ api.delete('/conta/foto',async(r,s)=>{
+  const [row]=await query('UPDATE dbo.Usuarios SET foto=NULL,fotoTipo=NULL OUTPUT inserted.id WHERE id=@id',{id:sessions.get(r.token).id});
+  if(!row)fail(404);
+  r.me.temFoto=false;s.status(204).end();
  });
  api.use('/conta',(r,s,next)=>r.me.contaProtegida&&!['GET','HEAD'].includes(r.method)?s.sendStatus(403):next());
  api.put('/conta/nome-preferido',...json,async(r,s)=>{

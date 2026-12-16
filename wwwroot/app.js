@@ -315,6 +315,14 @@ function renderIdentity() {
   $('saudacao').textContent=primeiroNome ? `Olá! Seja bem-vindo(a), ${primeiroNome}.` : 'Olá! Seja bem-vindo(a).';
   const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
   $('identidade').title=rotulo; $('identidade').setAttribute('aria-label',rotulo);
+  renderAvatar();
+}
+function renderAvatar() {
+  const tem=!!me?.temFoto, v=Date.now();
+  for (const id of ['perfil-foto','identidade-foto']) { const img=$(id); img.hidden=!tem; if (tem) img.src=`/api/conta/foto?v=${v}`; }
+  $('perfil-foto-vazio').hidden=$('identidade-icone').hidden=tem;
+  $('foto-acao').textContent=tem?'Trocar foto':'Adicionar foto';
+  $('foto-remover').hidden=!tem;
 }
 const modal=$('modal-nome'), campoNome=$('preferencia').elements.nomePreferido, erroNome=$('erro-nome');
 modal.addEventListener('cancel',e=>e.preventDefault());
@@ -472,6 +480,21 @@ listen(doc,'submit',async()=>{
   let aviso=salvas.length ? `Documento salvo em ${salvas.join(', ')}.` : 'Documento salvo.';
   if (r?.ignoradas?.length) aviso+=` Caminho não encontrado em: ${r.ignoradas.join(', ')}.`;
   notice(aviso);
+});
+const fotoMax=2*1024*1024;
+listen($('foto-acao'),'click',()=>$('foto-arquivo').click());
+listen($('foto-arquivo'),'change',async e=>{
+  const f=e.currentTarget.files[0]; e.currentTarget.value='';
+  if (!f) return;
+  if (!f.size || f.size>fotoMax) return notice('Selecione uma imagem de até 2 MB.');
+  const data=new FormData(); data.append('foto',f);
+  await api('conta/foto','POST',data);
+  me.temFoto=true; renderAvatar(); notice('Foto de perfil atualizada.');
+});
+listen($('foto-remover'),'click',async()=>{
+  if (!confirm('Remover a foto de perfil?')) return;
+  await api('conta/foto','DELETE');
+  me.temFoto=false; renderAvatar(); notice('Foto de perfil removida.');
 });
 listen($('senha'),'submit',async()=>{ if (view!=='perfil') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
 $('revalidar').addEventListener('click',()=>location.reload());
