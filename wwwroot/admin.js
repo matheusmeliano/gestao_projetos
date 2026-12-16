@@ -377,7 +377,7 @@
       const version = ++revision;
       active = i;
       menu.hidden = true;
-      voltar.hidden = false;
+      voltar.hidden = titles[i] === 'Auditoria';
       panel.hidden = false;
       onTab(titles[i]);
       panel.setAttribute('aria-label', titles[i]);
