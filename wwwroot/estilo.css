@@ -128,14 +128,15 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #login{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:1.1rem;margin:0}
 #login label{gap:.4rem}
 #login input,#login select,#login button{width:100%;min-height:2.9rem;border-radius:.75rem;border-color:#c6d7e6}
-#login .campo-senha{display:flex;gap:.5rem;margin-top:.4rem}
+#login .campo-senha{position:relative;display:block;margin-top:.4rem}
+#login .campo-senha input{padding-right:3.4rem}
 #login button[type=submit]{min-width:11rem;background:#075599;font-weight:600;margin-top:.35rem}
 #login button[type=submit]:hover:not(:disabled){background:#06467d}
-#login #ver-senha{width:3.2rem;flex:none;position:relative;background:white;color:#104b7c;border-color:#c6d7e6;white-space:nowrap;overflow:hidden;-webkit-text-fill-color:transparent}
-#login #ver-senha:hover:not(:disabled){background:#edf4fa}
+#login #ver-senha{position:absolute;top:50%;right:.55rem;transform:translateY(-50%);width:2.35rem;height:2.35rem;min-height:0;flex:none;padding:0;background:transparent;border:0;border-radius:.6rem;color:#5b7189;white-space:nowrap;overflow:hidden;-webkit-text-fill-color:transparent;transition:background .15s ease,color .15s ease}
+#login #ver-senha:hover:not(:disabled){background:#e8f0f8;color:#075599}
 #ver-senha::before,#ver-senha::after{content:'';position:absolute;top:50%;left:50%;pointer-events:none}
-#ver-senha::before{width:1.05rem;height:1.05rem;border:2px solid currentColor;border-radius:75% 12%;transform:translate(-50%,-50%) rotate(45deg);background:radial-gradient(circle,currentColor 0 23%,transparent 26%)}
-#senha-login[type=text]+#ver-senha::after{width:1.6rem;border-top:2px solid currentColor;transform:translate(-50%,-50%) rotate(-45deg)}
+#ver-senha::before{width:1.15rem;height:1.15rem;border:2px solid currentColor;border-radius:75% 12%;transform:translate(-50%,-50%) rotate(45deg);background:radial-gradient(circle,currentColor 0 22%,transparent 25%)}
+#senha-login[type=text]+#ver-senha::after{width:1.7rem;border-top:2px solid currentColor;transform:translate(-50%,-50%) rotate(-45deg)}
 @media(max-width:900px){
   .cartao-login{grid-template-columns:minmax(0,1fr);width:100%;min-height:100%}
   #acesso .marca{order:2;gap:.6rem;padding:1.75rem 1.5rem}
