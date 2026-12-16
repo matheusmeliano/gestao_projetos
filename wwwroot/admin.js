@@ -280,6 +280,39 @@
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
     }
     function audit({registros, temMais}, pagina) {
+      const limite = (data, dia = 0) => {
+        const d = new Date(data + 'T00:00:00');
+        d.setDate(d.getDate() + dia);
+        return d.toISOString().slice(0, 19);
+      };
+      const limpeza = el('form');
+      limpeza.className = 'auditoria-limpeza';
+      const de = el('input'), ate = el('input');
+      for (const [rotulo, campo] of [['De', de], ['Até', ate]]) {
+        campo.type = 'date';
+        campo.required = true;
+        const label = el('label', rotulo + ' ');
+        label.append(campo);
+        limpeza.append(label);
+      }
+      const limpar = el('button', 'Limpar histórico');
+      limpar.type = 'submit';
+      limpeza.append(limpar);
+      limpeza.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (limpar.disabled || !de.value || !ate.value) return;
+        if (de.value > ate.value) { notice('A data inicial não pode ser posterior à data final.'); return; }
+        const formato = valor => valor.split('-').reverse().join('/');
+        if (!window.confirm(`Limpar os registros de auditoria de ${formato(de.value)} até ${formato(ate.value)}?\nEsta ação não pode ser desfeita.`)) return;
+        limpar.disabled = true;
+        const version = revision;
+        try {
+          const {excluidos = 0} = await api('auditoria', 'DELETE', {de:limite(de.value), ate:limite(ate.value, 1)}) ?? {};
+          if (version === revision && mounted()) { notice(`${excluidos} registro(s) de auditoria removido(s).`); await load(2, 1); }
+        } catch (err) { if (version === revision && mounted()) report(err); }
+        finally { limpar.disabled = false; }
+      });
+      panel.append(limpeza);
       if (!registros.length) panel.append(el('p', 'Nenhum registro de auditoria nesta página.'));
       else {
         const table = el('table');

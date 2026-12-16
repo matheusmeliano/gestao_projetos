@@ -169,9 +169,15 @@ function application(secure){
   if(!rows.length)fail(404);revoke(id);s.status(204).end();
  });
  api.get('/auditoria',superOnly,async(r,s)=>{
-  const p=r.query.pagina??'1';if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*50+1))fail(400);
-  const rows=await query('SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 51 ROWS ONLY',{s:(Number(p)-1)*50});
-  s.json({registros:rows.slice(0,50),temMais:rows.length>50});
+  const p=r.query.pagina??'1';if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
+  const rows=await query('SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY',{s:(Number(p)-1)*20});
+  s.json({registros:rows.slice(0,20),temMais:rows.length>20});
+ });
+ api.delete('/auditoria',superOnly,...json,async(r,s)=>{
+  const {de,ate}=r.body,iso=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+  if(typeof de!=='string'||typeof ate!=='string'||!iso.test(de)||!iso.test(ate)||de>=ate)fail(400);
+  const rows=await query('DELETE dbo.Auditoria OUTPUT deleted.id WHERE dataHora>=CONVERT(datetime2,@de,126) AND dataHora<CONVERT(datetime2,@ate,126)',{de,ate});
+  s.json({excluidos:rows.length});
  });
  api.get('/conta',(r,s)=>showUser(sessions.get(r.token).id,s));
  api.put('/conta/senha',...json,async(r,s)=>{
