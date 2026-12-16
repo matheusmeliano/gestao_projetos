@@ -290,14 +290,22 @@
       const seletor = rotulo => {
         const campo = el('select');
         campo.required = true;
-        campo.add(new Option('Selecione', ''));
-        for (const dia of dias ?? []) campo.add(new Option(dia.split('-').reverse().join('/'), dia));
         const label = el('label', rotulo + ' ');
         label.append(campo);
         limpeza.append(label);
         return campo;
       };
       const de = seletor('De'), ate = seletor('Até');
+      const preencher = (campo, filtro) => {
+        const atual = campo.value;
+        campo.replaceChildren(new Option('Selecione', ''));
+        for (const dia of dias ?? []) if (filtro(dia)) campo.add(new Option(dia.split('-').reverse().join('/'), dia));
+        campo.value = Array.from(campo.options).some(opcao => opcao.value === atual) ? atual : '';
+      };
+      de.addEventListener('change', () => preencher(ate, dia => !de.value || dia >= de.value));
+      ate.addEventListener('change', () => preencher(de, dia => !ate.value || dia <= ate.value));
+      preencher(de, () => true);
+      preencher(ate, () => true);
       const limpar = el('button', 'Limpar histórico');
       limpar.type = 'submit';
       limpar.disabled = !(dias ?? []).length;
