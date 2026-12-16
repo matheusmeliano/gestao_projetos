@@ -297,7 +297,7 @@ function application(secure){
  api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.nome,p.id',{base:r.base})));
  api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId}=r.body;if(!text(nome,160)||!positive(subgrupoId))fail(400);const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id SELECT @n,@sub WHERE EXISTS('+dest+')',{n:nome.trim(),sub:+subgrupoId,base:r.base});if(!row)fail(404);s.status(201).json(row);});
  api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id,base=r.base;const [row]=await query('DELETE d FROM dbo.Documentos d JOIN dbo.Pastas p WITH (XLOCK,HOLDLOCK) ON p.id=d.pastaId JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base; DELETE p OUTPUT deleted.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base',{id,base});if(!row)fail(404);s.json(row);});
- api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+" AND d.arquivado=@a AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:arquivados.toLowerCase()==='true'}));});
+ api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.nomeArquivo,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+" AND d.arquivado=@a AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:arquivados.toLowerCase()==='true'}));});
  for(const inline of [false,true]) api.get('/documentos/:id/'+(inline?'pdf':'download'),async(r,s)=>{
  const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});
  if(!row)fail(404);
@@ -327,13 +327,13 @@ function application(secure){
  }
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:11*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
- const t=form.get('titulo'),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id;
+ const t=form.get('titulo'),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id,remover=form.get('removerArquivo')==='1';
  if(!text(t,240)||id===null&&!f)fail(400);
  let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>10485760)fail(400);n=path.win32.basename(f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
  if(id!==null){
   const value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue);
   if(typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId))fail(400);
-  const [row]=await query('UPDATE d SET titulo=@t,subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=COALESCE(@n,d.nomeArquivo),arquivo=COALESCE(@file,d.arquivo) OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)',{t:t.trim(),sub,pastaId,n,file,id,base:r.base});
+  const [row]=await query('UPDATE d SET titulo=@t,subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=CASE WHEN @n IS NOT NULL THEN @n WHEN @remover=1 THEN NULL ELSE d.nomeArquivo END,arquivo=CASE WHEN @file IS NOT NULL THEN @file WHEN @remover=1 THEN NULL ELSE d.arquivo END OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)',{t:t.trim(),sub,pastaId,n,file,remover:remover?1:0,id,base:r.base});
   if(!row)fail(404);
   return s.status(200).json(row);
  }

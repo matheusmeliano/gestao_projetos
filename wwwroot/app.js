@@ -35,26 +35,47 @@ document.addEventListener('invalid', ({target}) => {
 for (const event of ['input','change','reset']) document.addEventListener(event, ({target}) => {
   for (const control of target.form?.elements ?? target.elements ?? []) control.setCustomValidity?.('');
 });
-const fileStatus = () => { $('nomeArquivo').textContent = file.files[0]?.name ?? 'Nenhum arquivo selecionado.'; };
-file.addEventListener('change', fileStatus);
-doc.addEventListener('reset', () => queueMicrotask(fileStatus));
-const progresso = $('envio-progresso'), progressoTexto = $('envio-progresso-texto'), progressoTaxa = $('envio-progresso-taxa'), progressoValor = $('envio-progresso-valor');
-function progressoMostrar(fracao,nome) {
-  const pct = Math.round(Math.min(1,Math.max(0,fracao))*100);
-  progresso.hidden = false;
-  progressoTexto.textContent = `Enviando ${nome}…`;
-  progressoTaxa.textContent = pct + '%';
-  progressoValor.style.width = pct + '%';
-  progresso.setAttribute('aria-valuenow',pct);
+const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg';
+let semAnexo=false, anexo=null;
+const tamanhoArquivo=n => n>=1048576 ? (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB' : Math.max(1,Math.round(n/1024))+' KB';
+function anexoAtualizar(item,fracao,situacao) {
+  const pct=Math.round(Math.min(1,Math.max(0,fracao))*100);
+  if (situacao!=null) item.situacao.textContent=situacao;
+  item.taxa.textContent=pct+'%';
+  item.preenchimento.style.width=pct+'%';
+  item.barra.setAttribute('aria-valuenow',pct);
 }
-function progressoOcultar() {
-  progresso.hidden = true;
-  progressoValor.style.width = '0';
-  progresso.setAttribute('aria-valuenow',0);
+function anexoNovo(nome,situacao,aoRemover,pct=0) {
+  const li=node('li',''), icone=node('span',''), desenho=document.createElementNS(svgNS,'svg'), caminho=document.createElementNS(svgNS,'path');
+  li.className='anexo'; icone.className='anexo-icone';
+  desenho.setAttribute('viewBox','0 0 24 24'); desenho.setAttribute('width','24'); desenho.setAttribute('height','24'); desenho.setAttribute('aria-hidden','true'); desenho.setAttribute('focusable','false');
+  caminho.setAttribute('d','M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zm0 0v5h5'); desenho.append(caminho); icone.append(desenho);
+  const dados=node('div',''), nomeEl=node('p',nome), situacaoEl=node('p',situacao), barra=node('div',''), preenchimento=node('span',''), taxa=node('span','');
+  dados.className='anexo-dados'; nomeEl.className='anexo-nome'; situacaoEl.className='anexo-situacao';
+  barra.className='anexo-barra'; barra.setAttribute('role','progressbar'); barra.setAttribute('aria-label',`Progresso de ${nome}`); barra.setAttribute('aria-valuemin','0'); barra.setAttribute('aria-valuemax','100');
+  taxa.className='anexo-taxa'; barra.append(preenchimento);
+  const remover=node('button','\u00d7'); remover.type='button'; remover.className='anexo-remover'; remover.setAttribute('aria-label',`Excluir ${nome}`); remover.title=`Excluir ${nome}`;
+  remover.addEventListener('click',()=>aoRemover());
+  dados.append(nomeEl,situacaoEl,barra,taxa); li.append(icone,dados,remover);
+  anexos.append(li); anexos.hidden=false;
+  const item={situacao:situacaoEl,barra,taxa:taxa,preenchimento};
+  anexoAtualizar(item,pct);
+  return item;
 }
+function anexosLimpar() { anexos.replaceChildren(); anexos.hidden=true; anexo=null; }
+function anexosRender() {
+  anexosLimpar();
+  const f=file.files[0];
+  if (f) { anexo=anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`,()=>{ file.value=''; file.dispatchEvent(new Event('change',{bubbles:true})); }); return; }
+  if (view==='enviar' && editing?.temArquivo && !semAnexo) anexo=anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',()=>{ semAnexo=true; anexosRender(); notice('O anexo será excluído ao salvar o documento.'); },1);
+}
+file.addEventListener('change',anexosRender);
+doc.addEventListener('reset',()=>queueMicrotask(anexosRender));
 function enviarArquivo(path,method,body,arquivo) {
-  progressoMostrar(0,arquivo.name);
-  return apiUpload(path,method,body,fracao => progressoMostrar(fracao,arquivo.name)).finally(progressoOcultar);
+  const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 10 MB)`, pronto=`Pronto para enviar (${tamanho} de 10 MB)`;
+  if (anexo) anexoAtualizar(anexo,0,enviando);
+  return apiUpload(path,method,body,fracao=>{ if (anexo) anexoAtualizar(anexo,fracao,enviando); })
+    .catch(err=>{ if (anexo) anexoAtualizar(anexo,0,pronto); throw err; });
 }
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
@@ -239,7 +260,7 @@ function render() {
     const row=node('li',''), title=node('div',''), open=action('',()=>openPreview(d,open));
     open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
     const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
-    const metadados=d.temArquivo===false ? `${caminho} · Pasta vazia` : caminho;
+    const metadados=d.temArquivo===false ? `${caminho} · Sem arquivo` : caminho;
     title.append(node('strong',d.titulo),node('small',metadados),open); row.append(title,downloadLink(d));
     if (writer()) {
       if (!d.arquivado) row.append(action('Editar',()=>navigate('enviar',d)));
@@ -300,7 +321,7 @@ function showOnly(v) {
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
   if (view==='admin') $('admin').replaceChildren();
-  closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null;
+  closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null; semAnexo=false; anexosLimpar();
   if (v==='enviar') $('editor').textContent=d?'Editar documento':'Enviar documento';
   showOnly(v); breadcrumb();
   if (v==='biblioteca') { await hierarchy(); await search(); }
@@ -312,6 +333,7 @@ async function navigate(v,d=null,initialTab) {
     fillBasesDestino($('bases-doc-opcoes'),!!d);
     options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
     if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
+    anexosRender();
   }
   if (v==='perfil') {
     const a=await api('conta'); if (view!==v) return;
@@ -531,7 +553,7 @@ listen(doc,'submit',async()=>{
   if (f && (!f.size || f.size>10485760)) return notice('Selecione um arquivo não vazio de até 10 MB.');
   const enviar=(caminho,metodo,dados)=>f ? enviarArquivo(caminho,metodo,dados,f) : api(caminho,metodo,dados);
   if (editing) {
-    const data=new FormData(doc); if (!f) data.delete('arquivo');
+    const data=new FormData(doc); if (!f) data.delete('arquivo'); if (semAnexo && !f) data.set('removerArquivo','1');
     await enviar(pathFor(editing),'PUT',data); await navigate('biblioteca'); return notice('Documento salvo.');
   }
   const bases=basesDestino($('bases-doc-opcoes'));
