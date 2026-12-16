@@ -107,9 +107,11 @@ function anexoRotuloRender() {
   arquivosEscolhidos.hidden=!linhas.length;
 }
 function sincronizarInput() {
-  const dt=new DataTransfer();
-  for (const f of selecionados) dt.items.add(f);
-  file.files=dt.files;
+  try {
+    const dt=new DataTransfer();
+    for (const f of selecionados) dt.items.add(f);
+    file.files=dt.files;
+  } catch { /* o navegador pode recusar definir os arquivos; o envio usa a lista em memória */ }
 }
 function adicionarArquivos(lista,substituir) {
   if (substituir) selecionados=[];
