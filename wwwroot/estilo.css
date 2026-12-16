@@ -295,5 +295,6 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 #arquivos-escolhidos{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.5rem}
 .linha-anexo{display:flex;align-items:center;gap:.45rem;min-height:0;padding:.3rem .35rem .3rem .65rem;border:1px solid #d4dfeb;border-radius:.6rem;background:white}
 .nome-anexo{min-width:0;color:#123e69;font-weight:650;font-size:.95rem;overflow-wrap:anywhere}
-.remover-anexo{display:grid;place-items:center;flex:none;width:1.85rem;height:1.85rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#c62828;font-size:1.35rem;font-weight:700;line-height:1;cursor:pointer}
+.remover-anexo{display:grid;place-items:center;flex:none;width:1.85rem;height:1.85rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#c62828;line-height:0;cursor:pointer}
+.remover-anexo svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .remover-anexo:hover:not(:disabled){background:#fbeaea;color:#8e1c1c}

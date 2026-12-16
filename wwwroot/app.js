@@ -104,8 +104,10 @@ function anexosRender() {
   if (salvo) for (const s of salvo) anexoNovo(s.nome,s.situacao,typeof s.pct==='number'?s.pct:null,()=>anexoRemover(s.nome));
 }
 function linhaAnexo(nome,remover) {
-  const div=node('div',''), texto=node('small',nome), x=node('button','\u00d7');
+  const div=node('div',''), texto=node('small',nome), x=node('button',''), traco=document.createElementNS(svgNS,'svg'), linhas=document.createElementNS(svgNS,'path');
   div.className='linha-anexo'; texto.className='nome-anexo';
+  traco.setAttribute('viewBox','0 0 24 24'); traco.setAttribute('width','16'); traco.setAttribute('height','16'); traco.setAttribute('aria-hidden','true'); traco.setAttribute('focusable','false');
+  linhas.setAttribute('d','M6 6 18 18M18 6 6 18'); traco.append(linhas); x.append(traco);
   x.type='button'; x.className='remover-anexo'; x.setAttribute('aria-label',`Remover ${nome}`); x.title='Remover arquivo';
   x.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); remover(); });
   div.append(texto,x);
