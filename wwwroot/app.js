@@ -9,7 +9,15 @@ $('ver-senha').addEventListener('click', e => {
 });
 const buttons = [...document.querySelectorAll('#menu [data-view], #conta [data-view]')];
 let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view;
-const notice = text => { $('aviso').textContent = text; };
+let avisoTimer;
+const notice = text => {
+  const el = $('aviso');
+  el.hidden = !text;
+  $('aviso-texto').textContent = text;
+  clearTimeout(avisoTimer);
+  if (text) avisoTimer = setTimeout(() => notice(''), 5000);
+};
+$('aviso-fechar').addEventListener('click', () => notice(''));
 const messages = new WeakMap();
 function uiError(text, status) {
   const err = new Error();
