@@ -35,16 +35,18 @@ document.addEventListener('invalid', ({target}) => {
 for (const event of ['input','change','reset']) document.addEventListener(event, ({target}) => {
   for (const control of target.form?.elements ?? target.elements ?? []) control.setCustomValidity?.('');
 });
-const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', removerAnexo=$('remover-anexo'), arquivoNome=$('nomeArquivo');
-let semAnexo=false, anexo=null, anexoFechado=false;
+const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', arquivosEscolhidos=$('arquivos-escolhidos');
+const LIMITE=10485760;
+let semAnexo=false, anexoFechado=false, selecionados=[];
 const tamanhoArquivo=n => n>=1048576 ? (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB' : Math.max(1,Math.round(n/1024))+' KB';
+const mesmoArquivo=(a,b)=>a.name===b.name&&a.size===b.size&&a.lastModified===b.lastModified;
 function anexoGuardar(estado) {
-  try { estado ? sessionStorage.setItem(anexoChave,JSON.stringify(estado)) : sessionStorage.removeItem(anexoChave); } catch {}
+  try { estado && estado.length ? sessionStorage.setItem(anexoChave,JSON.stringify(estado)) : sessionStorage.removeItem(anexoChave); } catch {}
 }
 function anexoSalvo() {
   try {
     const s=JSON.parse(sessionStorage.getItem(anexoChave)||'null');
-    return s && typeof s.nome==='string' && typeof s.situacao==='string' ? s : null;
+    return Array.isArray(s) ? s.filter(x=>x && typeof x.nome==='string' && typeof x.situacao==='string') : null;
   } catch { return null; }
 }
 function anexoAtualizar(item,fracao,situacao,ocultar) {
@@ -67,7 +69,7 @@ function anexoNovo(nome,situacao,pct=null) {
   barra.className='anexo-barra'; barra.setAttribute('role','progressbar'); barra.setAttribute('aria-label',`Progresso de ${nome}`); barra.setAttribute('aria-valuemin','0'); barra.setAttribute('aria-valuemax','100');
   taxa.className='anexo-taxa'; barra.append(preenchimento);
   const fechar=node('button','\u00d7'); fechar.type='button'; fechar.className='anexo-fechar'; fechar.setAttribute('aria-label','Fechar aviso do arquivo'); fechar.title='Fechar';
-  fechar.addEventListener('click',()=>{ anexoFechado=true; anexoGuardar(null); anexoLimpar(); });
+  fechar.addEventListener('click',()=>{ anexoFechado=true; anexoGuardar(null); anexosRender(); });
   dados.append(nomeEl,situacaoEl,barra,taxa); li.append(icone,dados,fechar);
   anexos.append(li); anexos.hidden=false;
   const item={situacao:situacaoEl,barra,taxa,preenchimento};
@@ -75,39 +77,64 @@ function anexoNovo(nome,situacao,pct=null) {
   else anexoAtualizar(item,pct);
   return item;
 }
-function anexoLimpar() { anexos.replaceChildren(); anexos.hidden=true; anexo=null; }
+function anexoLimpar() { anexos.replaceChildren(); anexos.hidden=true; }
 function anexosRender() {
   anexoLimpar();
   if (anexoFechado) return;
-  const f=file.files[0];
-  if (f) { anexo=anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`); return; }
-  if (view==='enviar' && editing?.temArquivo && !semAnexo) { anexo=anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',1); return; }
+  if (selecionados.length) { for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`); return; }
+  if (view==='enviar' && editing?.temArquivo && !semAnexo) { anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',1); return; }
   const salvo=anexoSalvo();
-  if (salvo) anexo=anexoNovo(salvo.nome,salvo.situacao,typeof salvo.pct==='number'?salvo.pct:null);
+  if (salvo) for (const s of salvo) anexoNovo(s.nome,s.situacao,typeof s.pct==='number'?s.pct:null);
+}
+function linhaAnexo(nome,remover) {
+  const div=node('div',''), texto=node('small',nome), x=node('button','\u00d7');
+  div.className='linha-anexo'; texto.className='nome-anexo';
+  x.type='button'; x.className='remover-anexo'; x.setAttribute('aria-label',`Remover ${nome}`); x.title='Remover arquivo';
+  x.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); remover(); });
+  div.append(texto,x);
+  return div;
+}
+function acaoRemoverExistente() {
+  semAnexo=true; anexoFechado=false; anexoGuardar(null);
+  notice('O anexo será excluído ao salvar o documento.');
+  anexosRender(); anexoRotuloRender();
 }
 function anexoRotuloRender() {
-  const f=file.files[0], existente=view==='enviar' && editing?.temArquivo && !semAnexo;
-  removerAnexo.hidden=!(f || existente);
-  arquivoNome.textContent=f ? `${f.name} (${tamanhoArquivo(f.size)})` : existente ? (editing.nomeArquivo || 'Anexo do documento') : '';
+  const linhas=[];
+  if (selecionados.length) for (const f of selecionados) linhas.push(linhaAnexo(`${f.name} (${tamanhoArquivo(f.size)})`,()=>removerSelecionado(f)));
+  else if (view==='enviar' && editing?.temArquivo && !semAnexo) linhas.push(linhaAnexo(editing.nomeArquivo||'Anexo do documento',acaoRemoverExistente));
+  arquivosEscolhidos.replaceChildren(...linhas);
+  arquivosEscolhidos.hidden=!linhas.length;
 }
-file.addEventListener('change',()=>{
-  anexoFechado=false;
-  const f=file.files[0];
-  anexoGuardar(f?{nome:f.name,situacao:`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`,pct:null}:null);
+function sincronizarInput() {
+  const dt=new DataTransfer();
+  for (const f of selecionados) dt.items.add(f);
+  file.files=dt.files;
+}
+function adicionarArquivos(lista,substituir) {
+  if (substituir) selecionados=[];
+  const recusados=[];
+  for (const f of lista) {
+    if (editing && selecionados.length>=1) break;
+    if (!f.size || f.size>LIMITE) { recusados.push(f.name); continue; }
+    if (!selecionados.some(s=>mesmoArquivo(s,f))) selecionados.push(f);
+  }
+  if (recusados.length) notice(`Ignorado(s) por tamanho (até 10 MB) ou vazio: ${recusados.join(', ')}.`);
+  sincronizarInput(); anexoFechado=false; anexoGuardar(null);
   anexosRender(); anexoRotuloRender();
-});
-doc.addEventListener('reset',()=>queueMicrotask(()=>{ anexosRender(); anexoRotuloRender(); }));
-removerAnexo.addEventListener('click',e=>{
-  e.preventDefault(); e.stopPropagation();
-  if (file.files[0]) file.value='';
-  else { semAnexo=true; notice('O anexo será excluído ao salvar o documento.'); }
-  anexoFechado=false; anexoGuardar(null);
+}
+function removerSelecionado(f) {
+  selecionados=selecionados.filter(x=>!mesmoArquivo(x,f));
+  sincronizarInput(); anexoFechado=false; anexoGuardar(null);
   anexosRender(); anexoRotuloRender();
-});
-function enviarArquivo(path,method,body,arquivo) {
+}
+file.addEventListener('change',()=>adicionarArquivos([...file.files],!!editing));
+doc.addEventListener('reset',()=>queueMicrotask(()=>{ selecionados=[]; anexosRender(); anexoRotuloRender(); }));
+function enviarArquivo(path,method,body,arquivo,item) {
   const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 10 MB)`, pronto=`Pronto para enviar (${tamanho} de 10 MB)`;
-  anexoFechado=false; anexoGuardar(null); anexoLimpar();
-  const item=anexoNovo(arquivo.name,enviando,0);
+  anexoFechado=false;
+  item=item || anexoNovo(arquivo.name,enviando,0);
+  anexoAtualizar(item,0,enviando);
   let recebido=0, animado=0, concluido=false;
   const inicio=performance.now(), duracao=Math.min(2500,900+arquivo.size/2560);
   const passo=()=>{
@@ -122,7 +149,7 @@ function enviarArquivo(path,method,body,arquivo) {
     .then(async r=>{
       concluido=true;
       anexoAtualizar(item,1,'Arquivo enviado');
-      anexoGuardar({nome:arquivo.name,situacao:'Arquivo enviado',pct:1});
+      anexoGuardar([{nome:arquivo.name,situacao:'Arquivo enviado',pct:1}]);
       const restante=800-(performance.now()-inicio);
       if (restante>0) await new Promise(res=>setTimeout(res,restante));
       return r;
@@ -591,42 +618,57 @@ pagina.addEventListener('drop',e=>{
   e.preventDefault();
   drop.classList.remove('over');
   if (view!=='enviar') return;
-  const arquivos=e.dataTransfer?.files ?? [];
-  if (arquivos.length!==1) return notice('Selecione apenas um arquivo.');
-  file.files=arquivos;
-  file.dispatchEvent(new Event('change',{bubbles:true}));
+  const arquivos=[...(e.dataTransfer?.files ?? [])];
+  if (!arquivos.length) return;
+  adicionarArquivos(arquivos,!!editing);
   notice('');
 });
 listen(doc,'submit',async()=>{
   if (!writer() || view!=='enviar') return;
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
   if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
-  const f=file.files[0];
-  if (f && (!f.size || f.size>10485760)) return notice('Selecione um arquivo não vazio de até 10 MB.');
-  const enviar=(caminho,metodo,dados)=>f ? enviarArquivo(caminho,metodo,dados,f) : api(caminho,metodo,dados);
+  const arquivos=editing ? selecionados.slice(0,1) : selecionados.slice();
+  const invalido=arquivos.find(a=>!a.size || a.size>LIMITE);
+  if (invalido) return notice(`"${invalido.name}" está vazio ou passa de 10 MB.`);
   if (editing) {
-    const data=new FormData(doc); if (!f) data.delete('arquivo'); if (semAnexo && !f) data.set('removerArquivo','1');
-    await enviar(pathFor(editing),'PUT',data); await navigate('biblioteca'); return notice('Documento salvo.');
+    const data=new FormData(doc); if (!arquivos.length) data.delete('arquivo'); if (semAnexo && !arquivos.length) data.set('removerArquivo','1');
+    if (arquivos.length) { anexoFechado=false; anexoLimpar(); }
+    await (arquivos.length ? enviarArquivo(pathFor(editing),'PUT',data,arquivos[0]) : api(pathFor(editing),'PUT',data));
+    await navigate('biblioteca'); return notice('Documento salvo.');
   }
   const bases=basesDestino($('bases-doc-opcoes'));
   if (!bases.length) return notice('Selecione pelo menos uma base de destino.');
-  const data=new FormData(doc);
-  data.set('bases',bases.join(','));
-  data.set('setor',nomeOpcao($('es'),setores));
-  data.set('grupo',nomeOpcao($('eg'),grupos));
-  data.set('subgrupo',nomeOpcao(doc.elements.subgrupoId,subs));
-  data.set('pasta',nomeOpcao(doc.elements.pastaId,pastas));
-  if (!f) data.delete('arquivo');
-  let r=await enviar('documentos','POST',data);
-  if (r?.confirmar?.length) {
-    const faltantes=r.confirmar.map(b=>b.nome), plural=faltantes.length>1;
-    const onde=`${plural?'nas bases':'na base'} ${faltantes.join(', ')}`;
-    data.set('criar',confirm(`O caminho da base atual não existe ${onde}. Deseja criar a mesma estrutura de setor, grupo, subgrupo e pasta ${plural?'nessas bases':'nessa base'} para cadastrar o documento?`)?'1':'0');
-    r=await enviar('documentos','POST',data);
+  const lista=arquivos.length ? arquivos : [null];
+  anexoFechado=false; anexoLimpar();
+  const cards=lista.map(a=>a ? anexoNovo(a.name,`Enviando arquivo (${tamanhoArquivo(a.size)} de 10 MB)`,0) : null);
+  const montar=()=>{
+    const data=new FormData(doc);
+    data.set('bases',bases.join(','));
+    data.set('setor',nomeOpcao($('es'),setores));
+    data.set('grupo',nomeOpcao($('eg'),grupos));
+    data.set('subgrupo',nomeOpcao(doc.elements.subgrupoId,subs));
+    data.set('pasta',nomeOpcao(doc.elements.pastaId,pastas));
+    data.delete('arquivo');
+    return data;
+  };
+  let criar=null, r=null;
+  for (let i=0;i<lista.length;i++){
+    const arq=lista[i], data=montar();
+    if (arq) data.set('arquivo',arq,arq.name);
+    if (criar) data.set('criar',criar);
+    r=arq ? await enviarArquivo('documentos','POST',data,arq,cards[i]) : await api('documentos','POST',data);
+    if (r?.confirmar?.length) {
+      const faltantes=r.confirmar.map(b=>b.nome), plural=faltantes.length>1;
+      const onde=`${plural?'nas bases':'na base'} ${faltantes.join(', ')}`;
+      criar=confirm(`O caminho da base atual não existe ${onde}. Deseja criar a mesma estrutura de setor, grupo, subgrupo e pasta ${plural?'nessas bases':'nessa base'} para cadastrar o documento?`)?'1':'0';
+      data.set('criar',criar);
+      r=arq ? await enviarArquivo('documentos','POST',data,arq,cards[i]) : await api('documentos','POST',data);
+    }
   }
+  if (arquivos.length) anexoGuardar(arquivos.map(a=>({nome:a.name,situacao:'Arquivo enviado',pct:1})));
   await navigate('biblioteca');
   const salvas=r?.bases ?? [];
-  let aviso=salvas.length ? `Documento salvo em ${salvas.join(', ')}.` : 'Documento salvo.';
+  let aviso=arquivos.length>1 ? `${arquivos.length} documentos enviados.` : salvas.length ? `Documento salvo em ${salvas.join(', ')}.` : 'Documento salvo.';
   if (r?.ignoradas?.length) aviso+=` Caminho não encontrado em: ${r.ignoradas.join(', ')}.`;
   notice(aviso);
 });
