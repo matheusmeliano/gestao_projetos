@@ -35,17 +35,29 @@ document.addEventListener('invalid', ({target}) => {
 for (const event of ['input','change','reset']) document.addEventListener(event, ({target}) => {
   for (const control of target.form?.elements ?? target.elements ?? []) control.setCustomValidity?.('');
 });
-const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg';
-let semAnexo=false, anexo=null;
+const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', removerAnexo=$('remover-anexo');
+let semAnexo=false, anexo=null, anexoFechado=false;
 const tamanhoArquivo=n => n>=1048576 ? (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB' : Math.max(1,Math.round(n/1024))+' KB';
-function anexoAtualizar(item,fracao,situacao) {
-  const pct=Math.round(Math.min(1,Math.max(0,fracao))*100);
+function anexoGuardar(estado) {
+  try { estado ? sessionStorage.setItem(anexoChave,JSON.stringify(estado)) : sessionStorage.removeItem(anexoChave); } catch {}
+}
+function anexoSalvo() {
+  try {
+    const s=JSON.parse(sessionStorage.getItem(anexoChave)||'null');
+    return s && typeof s.nome==='string' && typeof s.situacao==='string' ? s : null;
+  } catch { return null; }
+}
+function anexoAtualizar(item,fracao,situacao,ocultar) {
+  if (!item) return;
   if (situacao!=null) item.situacao.textContent=situacao;
+  item.barra.hidden=item.taxa.hidden=!!ocultar;
+  if (ocultar) return;
+  const pct=Math.round(Math.min(1,Math.max(0,fracao))*100);
   item.taxa.textContent=pct+'%';
   item.preenchimento.style.width=pct+'%';
   item.barra.setAttribute('aria-valuenow',pct);
 }
-function anexoNovo(nome,situacao,aoRemover,pct=0) {
+function anexoNovo(nome,situacao,pct=null) {
   const li=node('li',''), icone=node('span',''), desenho=document.createElementNS(svgNS,'svg'), caminho=document.createElementNS(svgNS,'path');
   li.className='anexo'; icone.className='anexo-icone';
   desenho.setAttribute('viewBox','0 0 24 24'); desenho.setAttribute('width','24'); desenho.setAttribute('height','24'); desenho.setAttribute('aria-hidden','true'); desenho.setAttribute('focusable','false');
@@ -54,28 +66,64 @@ function anexoNovo(nome,situacao,aoRemover,pct=0) {
   dados.className='anexo-dados'; nomeEl.className='anexo-nome'; situacaoEl.className='anexo-situacao';
   barra.className='anexo-barra'; barra.setAttribute('role','progressbar'); barra.setAttribute('aria-label',`Progresso de ${nome}`); barra.setAttribute('aria-valuemin','0'); barra.setAttribute('aria-valuemax','100');
   taxa.className='anexo-taxa'; barra.append(preenchimento);
-  const remover=node('button','\u00d7'); remover.type='button'; remover.className='anexo-remover'; remover.setAttribute('aria-label',`Excluir ${nome}`); remover.title=`Excluir ${nome}`;
-  remover.addEventListener('click',()=>aoRemover());
-  dados.append(nomeEl,situacaoEl,barra,taxa); li.append(icone,dados,remover);
+  const fechar=node('button','\u00d7'); fechar.type='button'; fechar.className='anexo-fechar'; fechar.setAttribute('aria-label','Fechar aviso do arquivo'); fechar.title='Fechar';
+  fechar.addEventListener('click',()=>{ anexoFechado=true; anexoGuardar(null); anexoLimpar(); });
+  dados.append(nomeEl,situacaoEl,barra,taxa); li.append(icone,dados,fechar);
   anexos.append(li); anexos.hidden=false;
-  const item={situacao:situacaoEl,barra,taxa:taxa,preenchimento};
-  anexoAtualizar(item,pct);
+  const item={situacao:situacaoEl,barra,taxa,preenchimento};
+  if (pct==null) { barra.hidden=taxa.hidden=true; }
+  else anexoAtualizar(item,pct);
   return item;
 }
-function anexosLimpar() { anexos.replaceChildren(); anexos.hidden=true; anexo=null; }
+function anexoLimpar() { anexos.replaceChildren(); anexos.hidden=true; anexo=null; }
 function anexosRender() {
-  anexosLimpar();
+  anexoLimpar();
+  if (anexoFechado) return;
   const f=file.files[0];
-  if (f) { anexo=anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`,()=>{ file.value=''; file.dispatchEvent(new Event('change',{bubbles:true})); }); return; }
-  if (view==='enviar' && editing?.temArquivo && !semAnexo) anexo=anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',()=>{ semAnexo=true; anexosRender(); notice('O anexo será excluído ao salvar o documento.'); },1);
+  if (f) { anexo=anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`); return; }
+  if (view==='enviar' && editing?.temArquivo && !semAnexo) { anexo=anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',1); return; }
+  const salvo=anexoSalvo();
+  if (salvo) anexo=anexoNovo(salvo.nome,salvo.situacao,typeof salvo.pct==='number'?salvo.pct:null);
 }
-file.addEventListener('change',anexosRender);
-doc.addEventListener('reset',()=>queueMicrotask(anexosRender));
+function anexoRotuloRender() { removerAnexo.hidden=!(file.files[0] || (view==='enviar' && editing?.temArquivo && !semAnexo)); }
+file.addEventListener('change',()=>{
+  anexoFechado=false;
+  const f=file.files[0];
+  anexoGuardar(f?{nome:f.name,situacao:`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`,pct:null}:null);
+  anexosRender(); anexoRotuloRender();
+});
+doc.addEventListener('reset',()=>queueMicrotask(()=>{ anexosRender(); anexoRotuloRender(); }));
+removerAnexo.addEventListener('click',e=>{
+  e.preventDefault(); e.stopPropagation();
+  if (file.files[0]) file.value='';
+  else { semAnexo=true; notice('O anexo será excluído ao salvar o documento.'); }
+  anexoFechado=false; anexoGuardar(null);
+  anexosRender(); anexoRotuloRender();
+});
 function enviarArquivo(path,method,body,arquivo) {
   const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 10 MB)`, pronto=`Pronto para enviar (${tamanho} de 10 MB)`;
-  if (anexo) anexoAtualizar(anexo,0,enviando);
-  return apiUpload(path,method,body,fracao=>{ if (anexo) anexoAtualizar(anexo,fracao,enviando); })
-    .catch(err=>{ if (anexo) anexoAtualizar(anexo,0,pronto); throw err; });
+  anexoFechado=false; anexoGuardar(null); anexoLimpar();
+  const item=anexoNovo(arquivo.name,enviando,0);
+  let recebido=0, animado=0, concluido=false;
+  const inicio=performance.now(), duracao=Math.min(2500,900+arquivo.size/2560);
+  const passo=()=>{
+    if (concluido) return;
+    const t=Math.min(1,(performance.now()-inicio)/duracao), suave=t*t*(3-2*t);
+    animado=Math.max(animado,suave*0.96);
+    anexoAtualizar(item,Math.max(recebido,animado),enviando);
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+  return apiUpload(path,method,body,fracao=>{ recebido=Math.max(recebido,fracao); })
+    .then(async r=>{
+      concluido=true;
+      anexoAtualizar(item,1,'Arquivo enviado');
+      anexoGuardar({nome:arquivo.name,situacao:'Arquivo enviado',pct:1});
+      const restante=800-(performance.now()-inicio);
+      if (restante>0) await new Promise(res=>setTimeout(res,restante));
+      return r;
+    })
+    .catch(err=>{ concluido=true; anexoAtualizar(item,0,pronto,true); throw err; });
 }
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
@@ -321,7 +369,7 @@ function showOnly(v) {
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
   if (view==='admin') $('admin').replaceChildren();
-  closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null; semAnexo=false; anexosLimpar();
+  closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null; semAnexo=false;
   if (v==='enviar') $('editor').textContent=d?'Editar documento':'Enviar documento';
   showOnly(v); breadcrumb();
   if (v==='biblioteca') { await hierarchy(); await search(); }
@@ -333,7 +381,7 @@ async function navigate(v,d=null,initialTab) {
     fillBasesDestino($('bases-doc-opcoes'),!!d);
     options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
     if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
-    anexosRender();
+    anexosRender(); anexoRotuloRender();
   }
   if (v==='perfil') {
     const a=await api('conta'); if (view!==v) return;

@@ -286,7 +286,9 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .anexo-nome{grid-column:1/-1;margin:0;font-weight:650;color:#123e69;overflow-wrap:anywhere}
 .anexo-situacao{grid-column:1/-1;margin:0;font-size:.9rem;color:#425d75}
 .anexo-barra{height:.5rem;margin-top:.4rem;border-radius:999px;background:#e3ecf5;overflow:hidden}
-.anexo-barra span{display:block;width:0;height:100%;border-radius:inherit;background:#075599;transition:width .15s ease}
+.anexo-barra span{display:block;width:0;height:100%;border-radius:inherit;background:#075599;transition:width .2s linear}
 .anexo-taxa{margin-top:.4rem;font-weight:650;color:#123e69}
-.anexo-remover{display:grid;place-items:center;width:2.5rem;height:2.5rem;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;font-size:1.25rem;line-height:1;cursor:pointer}
-.anexo-remover:hover:not(:disabled){background:#dbe7f3;color:#123e69}
+.anexo-fechar{display:grid;place-items:center;width:2.5rem;height:2.5rem;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;font-size:1.25rem;line-height:1;cursor:pointer}
+.anexo-fechar:hover:not(:disabled){background:#dbe7f3;color:#123e69}
+#remover-anexo{position:relative;z-index:2;justify-self:start;min-height:0;margin-top:.35rem;padding:.35rem .85rem;border:1px solid #d8b4b6;border-radius:.6rem;background:white;color:#a52327;font-weight:600;font-size:.875rem}
+#remover-anexo:hover:not(:disabled){background:#fbeaea;color:#83191d}
