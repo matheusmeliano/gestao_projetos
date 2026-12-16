@@ -328,7 +328,7 @@ function renderIdentity() {
 function renderAvatar() {
   const tem=!!me?.temFoto, v=Date.now();
   for (const id of ['perfil-foto','identidade-foto']) { const img=$(id); img.hidden=!tem; if (tem) img.src=`/api/conta/foto?v=${v}`; }
-  $('perfil-foto-vazio').hidden=$('identidade-icone').hidden=tem;
+  $('perfil-foto-vazio').toggleAttribute('hidden',tem); $('identidade-icone').toggleAttribute('hidden',tem);
   const rotulo=tem?'Alterar foto':'Adicionar foto';
   $('foto-rotulo').textContent=rotulo;
   $('foto-acao').setAttribute('aria-label',`${rotulo} de perfil`);
