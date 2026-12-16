@@ -39,6 +39,7 @@ const fileStatus = () => { $('nomeArquivo').textContent = file.files[0]?.name ??
 file.addEventListener('change', fileStatus);
 doc.addEventListener('reset', () => queueMicrotask(fileStatus));
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
+const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
 let pastas=[], aberta=null;
 const paginasEnvio=['enviar','criar','excluir'];
 const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil'].includes(v));
@@ -278,8 +279,8 @@ async function navigate(v,d=null,initialTab) {
   if (v==='perfil') {
     const a=await api('conta'); if (view!==v) return;
     $('perfil-nome').textContent=me.nomePreferido?.trim() || a.nome || '';
-    $('perfil-papel-texto').textContent=a.perfil || ''; $('perfil-papel').hidden=!a.perfil;
-    for (const [id,valor] of [['dado-email',a.email],['dado-perfil',a.perfil],['dado-base',me.baseNome ?? 'Sem base'],['dado-bases',basesProprias() || 'Sem atribuição'],['dado-setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) {
+    $('perfil-papel-texto').textContent=rotuloPerfil(a.perfil); $('perfil-papel').hidden=!a.perfil;
+    for (const [id,valor] of [['dado-email',a.email],['dado-perfil',rotuloPerfil(a.perfil)],['dado-base',me.baseNome ?? 'Sem base'],['dado-bases',basesProprias() || 'Sem atribuição'],['dado-setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) {
       const dd=$(id); dd.textContent=valor || ''; dd.closest('.linha-dados').hidden=!valor;
     }
   }
@@ -321,7 +322,7 @@ function renderIdentity() {
   $('base-seletor').hidden=!(me.bases ?? []).length;
   const [primeiroNome]=(me.nomePreferido?.trim() || me.nome?.trim() || '').split(/\s+/, 1);
   $('saudacao').textContent=primeiroNome ? `Olá! Seja bem-vindo(a), ${primeiroNome}.` : 'Olá! Seja bem-vindo(a).';
-  const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${me.perfil})`;
+  const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${rotuloPerfil(me.perfil)})`;
   $('identidade').title=rotulo; $('identidade').setAttribute('aria-label',rotulo);
   renderAvatar();
 }
