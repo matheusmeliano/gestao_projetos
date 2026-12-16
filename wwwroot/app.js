@@ -35,7 +35,7 @@ document.addEventListener('invalid', ({target}) => {
 for (const event of ['input','change','reset']) document.addEventListener(event, ({target}) => {
   for (const control of target.form?.elements ?? target.elements ?? []) control.setCustomValidity?.('');
 });
-const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', removerAnexo=$('remover-anexo');
+const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', removerAnexo=$('remover-anexo'), arquivoNome=$('nomeArquivo');
 let semAnexo=false, anexo=null, anexoFechado=false;
 const tamanhoArquivo=n => n>=1048576 ? (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB' : Math.max(1,Math.round(n/1024))+' KB';
 function anexoGuardar(estado) {
@@ -85,7 +85,11 @@ function anexosRender() {
   const salvo=anexoSalvo();
   if (salvo) anexo=anexoNovo(salvo.nome,salvo.situacao,typeof salvo.pct==='number'?salvo.pct:null);
 }
-function anexoRotuloRender() { removerAnexo.hidden=!(file.files[0] || (view==='enviar' && editing?.temArquivo && !semAnexo)); }
+function anexoRotuloRender() {
+  const f=file.files[0], existente=view==='enviar' && editing?.temArquivo && !semAnexo;
+  removerAnexo.hidden=!(f || existente);
+  arquivoNome.textContent=f ? `${f.name} (${tamanhoArquivo(f.size)})` : existente ? (editing.nomeArquivo || 'Anexo do documento') : '';
+}
 file.addEventListener('change',()=>{
   anexoFechado=false;
   const f=file.files[0];

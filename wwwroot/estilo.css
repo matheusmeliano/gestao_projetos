@@ -292,3 +292,5 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .anexo-fechar:hover:not(:disabled){background:#dbe7f3;color:#123e69}
 #remover-anexo{position:relative;z-index:2;justify-self:start;min-height:0;margin-top:.35rem;padding:.35rem .85rem;border:1px solid #d8b4b6;border-radius:.6rem;background:white;color:#a52327;font-weight:600;font-size:.875rem}
 #remover-anexo:hover:not(:disabled){background:#fbeaea;color:#83191d}
+.nome-anexo{position:relative;z-index:1;color:#123e69;font-weight:650;overflow-wrap:anywhere}
+.nome-anexo:empty{display:none}
