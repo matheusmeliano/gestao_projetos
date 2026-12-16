@@ -37,7 +37,7 @@ for (const event of ['input','change','reset']) document.addEventListener(event,
 });
 const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', arquivosEscolhidos=$('arquivos-escolhidos');
 const LIMITE=104857600;
-let semAnexo=false, anexoFechado=false, selecionados=[], anexoTimer;
+let semAnexo=false, selecionados=[], anexoTimer;
 const tamanhoArquivo=n => n>=1048576 ? (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB' : Math.max(1,Math.round(n/1024))+' KB';
 const mesmoArquivo=(a,b)=>a.name===b.name&&a.size===b.size&&a.lastModified===b.lastModified;
 function anexoGuardar(estado) {
@@ -59,7 +59,7 @@ function anexoAtualizar(item,fracao,situacao,ocultar) {
   item.preenchimento.style.width=pct+'%';
   item.barra.setAttribute('aria-valuenow',pct);
 }
-function anexoNovo(nome,situacao,pct=null) {
+function anexoNovo(nome,situacao,pct=null,remover=null) {
   const li=node('li',''), icone=node('span',''), desenho=document.createElementNS(svgNS,'svg'), caminho=document.createElementNS(svgNS,'path');
   li.className='anexo'; icone.className='anexo-icone';
   desenho.setAttribute('viewBox','0 0 24 24'); desenho.setAttribute('width','24'); desenho.setAttribute('height','24'); desenho.setAttribute('aria-hidden','true'); desenho.setAttribute('focusable','false');
@@ -68,8 +68,11 @@ function anexoNovo(nome,situacao,pct=null) {
   dados.className='anexo-dados'; nomeEl.className='anexo-nome'; situacaoEl.className='anexo-situacao';
   barra.className='anexo-barra'; barra.setAttribute('role','progressbar'); barra.setAttribute('aria-label',`Progresso de ${nome}`); barra.setAttribute('aria-valuemin','0'); barra.setAttribute('aria-valuemax','100');
   taxa.className='anexo-taxa'; barra.append(preenchimento);
-  const fechar=node('button','\u00d7'); fechar.type='button'; fechar.className='anexo-fechar'; fechar.setAttribute('aria-label','Fechar aviso do arquivo'); fechar.title='Fechar';
-  fechar.addEventListener('click',()=>{ clearTimeout(anexoTimer); anexoFechado=true; anexoGuardar(null); anexosRender(); });
+  const fechar=node('button',''), traco=document.createElementNS(svgNS,'svg'), linhas=document.createElementNS(svgNS,'path');
+  traco.setAttribute('viewBox','0 0 24 24'); traco.setAttribute('width','20'); traco.setAttribute('height','20'); traco.setAttribute('aria-hidden','true'); traco.setAttribute('focusable','false');
+  linhas.setAttribute('d','M6 6 18 18M18 6 6 18'); traco.append(linhas); fechar.append(traco);
+  fechar.type='button'; fechar.className='anexo-fechar'; fechar.setAttribute('aria-label','Fechar aviso do arquivo'); fechar.title='Fechar';
+  fechar.addEventListener('click',()=>{ clearTimeout(anexoTimer); if (remover) remover(); anexoFechar(li); });
   dados.append(nomeEl,situacaoEl,barra,taxa); li.append(icone,dados,fechar);
   anexos.append(li); anexos.hidden=false;
   const item={situacao:situacaoEl,barra,taxa,preenchimento};
@@ -78,17 +81,27 @@ function anexoNovo(nome,situacao,pct=null) {
   return item;
 }
 function anexoLimpar() { anexos.replaceChildren(); anexos.hidden=true; }
+function anexoFechar(li) {
+  if (!li || li.classList.contains('anexo-saindo')) return;
+  li.classList.add('anexo-saindo');
+  setTimeout(()=>{ li.remove(); if (!anexos.children.length) anexos.hidden=true; },300);
+}
+function anexoRemover(nome) { anexoGuardar((anexoSalvo()??[]).filter(s=>s.nome!==nome)); }
 function anexoSumir(ms) {
   clearTimeout(anexoTimer);
-  anexoTimer=setTimeout(()=>{ anexoFechado=true; anexoGuardar(null); anexosRender(); },ms);
+  anexoTimer=setTimeout(()=>{
+    anexoGuardar(null);
+    const cartoes=[...anexos.children];
+    cartoes.forEach((li,i)=>setTimeout(()=>li.classList.add('anexo-saindo'),i*180));
+    setTimeout(()=>{ for (const li of cartoes) li.remove(); if (!anexos.children.length) anexos.hidden=true; },(cartoes.length-1)*180+320);
+  },ms);
 }
 function anexosRender() {
   anexoLimpar();
-  if (anexoFechado) return;
   if (selecionados.length) { for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 100 MB)`); return; }
   if (view==='enviar' && editing?.temArquivo && !semAnexo) { anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',1); return; }
   const salvo=anexoSalvo();
-  if (salvo) for (const s of salvo) anexoNovo(s.nome,s.situacao,typeof s.pct==='number'?s.pct:null);
+  if (salvo) for (const s of salvo) anexoNovo(s.nome,s.situacao,typeof s.pct==='number'?s.pct:null,()=>anexoRemover(s.nome));
 }
 function linhaAnexo(nome,remover) {
   const div=node('div',''), texto=node('small',nome), x=node('button','\u00d7');
@@ -99,7 +112,7 @@ function linhaAnexo(nome,remover) {
   return div;
 }
 function acaoRemoverExistente() {
-  semAnexo=true; anexoFechado=false; anexoGuardar(null);
+  semAnexo=true; anexoGuardar(null);
   notice('O anexo será excluído ao salvar o documento.');
   anexosRender(); anexoRotuloRender();
 }
@@ -127,19 +140,18 @@ function adicionarArquivos(lista,substituir) {
     selecionados.push(f);
   }
   if (ignorados.length) notice(`Não anexado: ${ignorados.join('; ')}.`);
-  clearTimeout(anexoTimer); sincronizarInput(); anexoFechado=false; anexoGuardar(null);
+  clearTimeout(anexoTimer); sincronizarInput(); anexoGuardar(null);
   anexosRender(); anexoRotuloRender();
 }
 function removerSelecionado(f) {
   selecionados=selecionados.filter(x=>!mesmoArquivo(x,f));
-  sincronizarInput(); anexoFechado=false; anexoGuardar(null);
+  sincronizarInput(); anexoGuardar(null);
   anexosRender(); anexoRotuloRender();
 }
 file.addEventListener('change',()=>adicionarArquivos([...file.files],!!editing));
 doc.addEventListener('reset',()=>queueMicrotask(()=>{ selecionados=[]; anexosRender(); anexoRotuloRender(); }));
 function enviarArquivo(path,method,body,arquivo,item) {
   const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 100 MB)`, pronto=`Pronto para enviar (${tamanho} de 100 MB)`;
-  anexoFechado=false;
   item=item || anexoNovo(arquivo.name,enviando,0);
   anexoAtualizar(item,0,enviando);
   let recebido=0, animado=0, concluido=false;
@@ -640,7 +652,7 @@ listen(doc,'submit',async()=>{
   if (invalido) return notice(`"${invalido.name}" está vazio ou passa de 100 MB.`);
   if (editing) {
     const data=new FormData(doc); if (!arquivos.length) data.delete('arquivo'); if (semAnexo && !arquivos.length) data.set('removerArquivo','1');
-    if (arquivos.length) { anexoFechado=false; anexoLimpar(); }
+    if (arquivos.length) anexoLimpar();
     await (arquivos.length ? enviarArquivo(pathFor(editing),'PUT',data,arquivos[0]) : api(pathFor(editing),'PUT',data));
     if (arquivos.length) anexoSumir(10000);
     await navigate('biblioteca'); return notice('Documento salvo.');
@@ -648,8 +660,8 @@ listen(doc,'submit',async()=>{
   const bases=basesDestino($('bases-doc-opcoes'));
   if (!bases.length) return notice('Selecione pelo menos uma base de destino.');
   const lista=arquivos.length ? arquivos : [null];
-  anexoFechado=false; anexoLimpar();
   const cards=lista.map(a=>a ? anexoNovo(a.name,`Enviando arquivo (${tamanhoArquivo(a.size)} de 100 MB)`,0) : null);
+  anexoLimpar();
   const montar=()=>{
     const data=new FormData(doc);
     data.set('bases',bases.join(','));

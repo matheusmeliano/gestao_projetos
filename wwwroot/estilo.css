@@ -288,8 +288,10 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .anexo-barra{height:.5rem;margin-top:.4rem;border-radius:999px;background:#e3ecf5;overflow:hidden}
 .anexo-barra span{display:block;width:0;height:100%;border-radius:inherit;background:#075599;transition:width .2s linear}
 .anexo-taxa{margin-top:.4rem;font-weight:650;color:#123e69}
-.anexo-fechar{display:grid;place-items:center;width:2.5rem;height:2.5rem;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;font-size:1.25rem;line-height:1;cursor:pointer}
+.anexo-fechar{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;line-height:0;cursor:pointer}
+.anexo-fechar svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .anexo-fechar:hover:not(:disabled){background:#dbe7f3;color:#123e69}
+.anexo-saindo{opacity:0;transform:translateY(-.35rem);transition:opacity .28s ease,transform .28s ease}
 #arquivos-escolhidos{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.5rem}
 .linha-anexo{display:flex;align-items:center;gap:.45rem;min-height:0;padding:.3rem .35rem .3rem .65rem;border:1px solid #d4dfeb;border-radius:.6rem;background:white}
 .nome-anexo{min-width:0;color:#123e69;font-weight:650;font-size:.95rem;overflow-wrap:anywhere}
