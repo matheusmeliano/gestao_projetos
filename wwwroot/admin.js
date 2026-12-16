@@ -33,14 +33,14 @@
     const titles = ['Hierarquia', 'Usuários'];
     if (superAdmin) titles.push('Auditoria');
 
-    const cabecalho = el('div'), menu = el('div'), panel = el('section');
+    const cabecalho = el('div'), menu = el('div'), panel = el('section'), titulo = el('h2', 'Administração');
     cabecalho.className = 'cabecalho-conta';
     const acoes = el('div'), voltar = button('Voltar', () => showMenu());
     acoes.className = 'acoes-conta';
     voltar.id = prefix + '-voltar';
     voltar.hidden = true;
     acoes.append(voltar);
-    cabecalho.append(el('h2', 'Administração'), acoes);
+    cabecalho.append(titulo, acoes);
     menu.className = 'cartoes-conta cartoes-admin';
     menu.id = prefix + '-menu';
     panel.id = prefix + '-painel';
@@ -284,7 +284,7 @@
       }
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
     }
-    function audit({registros, temMais, dias}, pagina) {
+    function audit({registros, temMais, total, dias}, pagina) {
       const preencher = (campo, filtro) => {
         const atual = campo.value;
         campo.replaceChildren(new Option('Selecione', ''));
@@ -309,9 +309,14 @@
         ate.value = valores.ate;
         return {de, ate};
       };
-      const busca = el('form');
-      busca.className = 'auditoria-filtro';
-      busca.append(el('strong', 'Filtrar registros'));
+      const bloco = (titulo, d, classe) => {
+        const form = el('form'), cabeca = el('strong');
+        form.className = 'auditoria-bloco ' + classe;
+        cabeca.append(svg(d), titulo);
+        form.append(cabeca);
+        return form;
+      };
+      const busca = bloco('Filtrar registros', 'M4 5h16l-6.5 8v6l-3 2v-8z', 'filtro');
       const filtro = periodo(busca, false, filtroAuditoria);
       const aplicar = el('button', 'Filtrar');
       aplicar.type = 'submit';
@@ -321,9 +326,7 @@
         filtroAuditoria = {de:filtro.de.value, ate:filtro.ate.value};
         load(2, 1);
       });
-      const limpeza = el('form');
-      limpeza.className = 'auditoria-limpeza';
-      limpeza.append(el('strong', 'Excluir registros'));
+      const limpeza = bloco('Excluir registros', 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', 'excluir');
       const {de, ate} = periodo(limpeza, true, {de:'', ate:''});
       const limpar = el('button', 'Limpar');
       limpar.type = 'submit';
@@ -343,9 +346,19 @@
         } catch (err) { if (version === revision && mounted()) report(err); }
         finally { limpar.disabled = false; }
       });
-      panel.append(busca, limpeza);
-      if (!registros.length) panel.append(el('p', filtroAuditoria.de || filtroAuditoria.ate ? 'Nenhum registro de auditoria no período selecionado.' : 'Nenhum registro de auditoria nesta página.'));
-      else {
+      const paineis = el('div');
+      paineis.className = 'auditoria-paineis';
+      paineis.append(busca, limpeza);
+      panel.append(paineis);
+      const registro = el('div'), legenda = el('h3');
+      registro.className = 'auditoria-registro';
+      legenda.append(svg('M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'), 'Registro de atividades');
+      registro.append(legenda);
+      if (!registros.length) {
+        const vazio = el('p', filtroAuditoria.de || filtroAuditoria.ate ? 'Nenhum registro de auditoria no período selecionado.' : 'Nenhum registro de auditoria nesta página.');
+        vazio.className = 'auditoria-vazio';
+        registro.append(vazio);
+      } else {
         const table = el('table');
         const header = table.createTHead().insertRow();
         for (const title of ['Data e hora', 'Ator', 'Ação', 'Alvo']) header.append(el('th', title));
@@ -354,24 +367,53 @@
           const line = body.insertRow(), date = new Date(dataHora);
           for (const value of [dataHora && !Number.isNaN(date.getTime()) ? date.toLocaleString('pt-BR') : null, ator, acao, alvo]) line.insertCell().textContent = value ?? '—';
         }
-        panel.append(table);
+        registro.append(table);
       }
-      const prev = button('Anterior', () => load(2, pagina - 1)), next = button('Próxima', () => load(2, pagina + 1));
-      prev.disabled = pagina === 1; next.disabled = temMais !== true;
-      panel.append(prev, el('span', ` Página ${pagina} `), next);
+      panel.append(registro);
+      const paginacao = el('div'), prev = el('button'), next = el('button');
+      paginacao.className = 'auditoria-paginacao';
+      prev.type = next.type = 'button';
+      prev.className = next.className = 'paginacao-nav';
+      prev.append(svg('m15 18-6-6 6-6', 18), 'Anterior');
+      next.append('Próxima', svg('m9 18 6-6-6 6', 18));
+      prev.disabled = pagina === 1;
+      next.disabled = temMais !== true;
+      prev.addEventListener('click', () => load(2, pagina - 1));
+      next.addEventListener('click', () => load(2, pagina + 1));
+      const paginas = Number.isFinite(total) && total > 0 ? Math.ceil(total / 20) : 0;
+      const numeros = [...new Set([1, 2, pagina - 1, pagina, pagina + 1, paginas - 1, paginas])].filter(n => n >= 1 && n <= paginas).sort((a, b) => a - b);
+      paginacao.append(prev);
+      numeros.forEach((n, i) => {
+        if (i && n - numeros[i - 1] > 1) {
+          const reticencias = el('span', '…');
+          reticencias.className = 'paginacao-reticencias';
+          paginacao.append(reticencias);
+        }
+        const marcador = el('button', n);
+        marcador.type = 'button';
+        marcador.className = 'paginacao-num';
+        if (n === pagina) { marcador.disabled = true; marcador.setAttribute('aria-current', 'page'); }
+        else marcador.addEventListener('click', () => load(2, n));
+        paginacao.append(marcador);
+      });
+      paginacao.append(next);
+      panel.append(paginacao);
     }
     const sections = {
       Hierarquia: { descricao: 'Setores, grupos e subgrupos', icone: 'M9 3h6v5H9zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z' },
       Usuários: { descricao: 'Contas e permissões', icone: 'M16 19v-1.5a4.5 4.5 0 0 0-4.5-4.5h-4A4.5 4.5 0 0 0 3 17.5V19M9.75 10a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5M21 19v-1.5a4.5 4.5 0 0 0-3.4-4.35M15.5 3a3.75 3.75 0 0 1 0 7.2' },
       Auditoria: { descricao: 'Registros de auditoria', icone: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z' }
     };
+    function svg(d, size = 20) {
+      const ns = 'http://www.w3.org/2000/svg', node = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+      node.setAttribute('viewBox', '0 0 24 24'); node.setAttribute('width', size); node.setAttribute('height', size);
+      node.setAttribute('fill', 'none'); node.setAttribute('stroke', 'currentColor'); node.setAttribute('stroke-width', '2');
+      node.setAttribute('stroke-linecap', 'round'); node.setAttribute('stroke-linejoin', 'round'); node.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', d); node.append(path);
+      return node;
+    }
     function icon(d) {
-      const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
-      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '28'); svg.setAttribute('height', '28');
-      svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
-      svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
-      path.setAttribute('d', d); svg.append(path);
-      const box = el('span'); box.className = 'icone-cartao'; box.append(svg);
+      const box = el('span'); box.className = 'icone-cartao'; box.append(svg(d, 28));
       return box;
     }
     titles.forEach((title, i) => {
@@ -388,6 +430,7 @@
       panel.hidden = true;
       voltar.hidden = true;
       menu.hidden = false;
+      titulo.textContent = 'Administração';
       onTab(null);
     }
     async function load(i, pagina = 1) {
@@ -397,6 +440,7 @@
       menu.hidden = true;
       voltar.hidden = titles[i] === 'Auditoria';
       panel.hidden = false;
+      titulo.textContent = titles[i];
       onTab(titles[i]);
       panel.setAttribute('aria-label', titles[i]);
       panel.textContent = 'Carregando…';

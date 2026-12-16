@@ -177,9 +177,11 @@ function application(secure){
   const termos=[],periodo={};
   if(de){termos.push('dataHora>=CONVERT(datetime2,@de,126)');periodo.de=de;}
   if(ate){termos.push('dataHora<CONVERT(datetime2,@ate,126)');periodo.ate=ate;}
-  const rows=await query(`SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria${termos.length?' WHERE '+termos.join(' AND '):''} ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
+  const filtro=termos.length?' WHERE '+termos.join(' AND '):'';
+  const rows=await query(`SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria${filtro} ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
+  const [{total}]=await query(`SELECT COUNT(*) AS total FROM dbo.Auditoria${filtro}`,periodo);
   const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria ORDER BY dia DESC',{tz});
-  s.json({registros:rows.slice(0,20),temMais:rows.length>20,dias:dias.map(d=>d.dia)});
+  s.json({registros:rows.slice(0,20),temMais:rows.length>20,total,dias:dias.map(d=>d.dia)});
  });
  api.delete('/auditoria',superOnly,...json,async(r,s)=>{
   const {de,ate}=r.body;
