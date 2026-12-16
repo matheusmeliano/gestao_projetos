@@ -233,6 +233,9 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 .auditoria-limpeza select{min-width:9rem}
 .auditoria-limpeza button{background:#a52327;border-color:#a52327}
 .auditoria-limpeza button:hover:not(:disabled){background:#83191d}
+.auditoria-filtro{display:flex;flex-wrap:wrap;align-items:end;gap:1rem;margin:0 0 1rem;padding:1rem;border:1px solid #c6d7e6;border-radius:.75rem;background:white}
+.auditoria-filtro > strong{flex:0 0 100%;color:#123e69}
+.auditoria-filtro select{min-width:9rem}
 .campo-bases{min-width:0;margin:0;padding:.5rem 1rem 1rem;border:1px solid #c6d7e6;border-radius:.5rem}
 .campo-bases legend{padding:0 .45rem;font-size:.9rem;font-weight:650;color:#123e69}
 .bases-opcoes{display:flex;flex-wrap:wrap;gap:.5rem}

@@ -168,17 +168,22 @@ function application(secure){
   const rows=await query('DELETE dbo.Usuarios OUTPUT deleted.id,deleted.email WHERE id=@id AND LOWER(LTRIM(RTRIM(email)))<>@protectedEmail',{id,protectedEmail});
   if(!rows.length)fail(404);revoke(id);s.status(204).end();
  });
+ const isoData=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
  api.get('/auditoria',superOnly,async(r,s)=>{
-  const p=r.query.pagina??'1',tz=Number(r.query.tz??0);
+  const p=r.query.pagina??'1',tz=Number(r.query.tz??0),de=r.query.de??'',ate=r.query.ate??'';
   if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
   if(!Number.isInteger(tz)||tz<-840||tz>840)fail(400);
-  const rows=await query('SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY',{s:(Number(p)-1)*20});
+  if(typeof de!=='string'||typeof ate!=='string'||(de&&!isoData.test(de))||(ate&&!isoData.test(ate))||(de&&ate&&de>=ate))fail(400);
+  const termos=[],periodo={};
+  if(de){termos.push('dataHora>=CONVERT(datetime2,@de,126)');periodo.de=de;}
+  if(ate){termos.push('dataHora<CONVERT(datetime2,@ate,126)');periodo.ate=ate;}
+  const rows=await query(`SELECT dataHora,ator,acao,alvo FROM dbo.Auditoria${termos.length?' WHERE '+termos.join(' AND '):''} ORDER BY id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
   const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria ORDER BY dia DESC',{tz});
   s.json({registros:rows.slice(0,20),temMais:rows.length>20,dias:dias.map(d=>d.dia)});
  });
  api.delete('/auditoria',superOnly,...json,async(r,s)=>{
-  const {de,ate}=r.body,iso=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
-  if(typeof de!=='string'||typeof ate!=='string'||!iso.test(de)||!iso.test(ate)||de>=ate)fail(400);
+  const {de,ate}=r.body;
+  if(typeof de!=='string'||typeof ate!=='string'||!isoData.test(de)||!isoData.test(ate)||de>=ate)fail(400);
   const rows=await query('DELETE dbo.Auditoria OUTPUT deleted.id WHERE dataHora>=CONVERT(datetime2,@de,126) AND dataHora<CONVERT(datetime2,@ate,126)',{de,ate});
   s.json({excluidos:rows.length});
  });

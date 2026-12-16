@@ -47,7 +47,12 @@
     panel.hidden = true;
     container.replaceChildren(cabecalho, menu, panel);
     const mounted = () => !panel.hidden;
-    let revision = 0, active = -1;
+    let revision = 0, active = -1, filtroAuditoria = { de: '', ate: '' };
+    const limite = (dia, passo = 0) => {
+      const d = new Date(dia + 'T00:00:00');
+      d.setDate(d.getDate() + passo);
+      return d.toISOString().slice(0, 19);
+    };
     const expanded = new Set();
     function save(form, path, method, payload) {
       const submit = el('button', 'Salvar');
@@ -280,32 +285,45 @@
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
     }
     function audit({registros, temMais, dias}, pagina) {
-      const limite = (data, dia = 0) => {
-        const d = new Date(data + 'T00:00:00');
-        d.setDate(d.getDate() + dia);
-        return d.toISOString().slice(0, 19);
-      };
-      const limpeza = el('form');
-      limpeza.className = 'auditoria-limpeza';
-      const seletor = rotulo => {
-        const campo = el('select');
-        campo.required = true;
-        const label = el('label', rotulo + ' ');
-        label.append(campo);
-        limpeza.append(label);
-        return campo;
-      };
-      const de = seletor('De'), ate = seletor('Até');
       const preencher = (campo, filtro) => {
         const atual = campo.value;
         campo.replaceChildren(new Option('Selecione', ''));
         for (const dia of dias ?? []) if (filtro(dia)) campo.add(new Option(dia.split('-').reverse().join('/'), dia));
         campo.value = Array.from(campo.options).some(opcao => opcao.value === atual) ? atual : '';
       };
-      de.addEventListener('change', () => preencher(ate, dia => !de.value || dia >= de.value));
-      ate.addEventListener('change', () => preencher(de, dia => !ate.value || dia <= ate.value));
-      preencher(de, () => true);
-      preencher(ate, () => true);
+      const periodo = (form, obrigatorio, valores) => {
+        const criar = rotulo => {
+          const campo = el('select');
+          campo.required = obrigatorio;
+          const label = el('label', rotulo + ' ');
+          label.append(campo);
+          form.append(label);
+          return campo;
+        };
+        const de = criar('De'), ate = criar('Até');
+        de.addEventListener('change', () => preencher(ate, dia => !de.value || dia >= de.value));
+        ate.addEventListener('change', () => preencher(de, dia => !ate.value || dia <= ate.value));
+        preencher(de, () => true);
+        preencher(ate, () => true);
+        de.value = valores.de;
+        ate.value = valores.ate;
+        return {de, ate};
+      };
+      const busca = el('form');
+      busca.className = 'auditoria-filtro';
+      busca.append(el('strong', 'Filtrar registros'));
+      const filtro = periodo(busca, false, filtroAuditoria);
+      const aplicar = el('button', 'Filtrar');
+      aplicar.type = 'submit';
+      busca.append(aplicar);
+      busca.addEventListener('submit', event => {
+        event.preventDefault();
+        filtroAuditoria = {de:filtro.de.value, ate:filtro.ate.value};
+        load(2, 1);
+      });
+      const limpeza = el('form');
+      limpeza.className = 'auditoria-limpeza';
+      const {de, ate} = periodo(limpeza, true, {de:'', ate:''});
       const limpar = el('button', 'Limpar histórico');
       limpar.type = 'submit';
       limpar.disabled = !(dias ?? []).length;
@@ -324,8 +342,8 @@
         } catch (err) { if (version === revision && mounted()) report(err); }
         finally { limpar.disabled = false; }
       });
-      panel.append(limpeza);
-      if (!registros.length) panel.append(el('p', 'Nenhum registro de auditoria nesta página.'));
+      panel.append(busca, limpeza);
+      if (!registros.length) panel.append(el('p', filtroAuditoria.de || filtroAuditoria.ate ? 'Nenhum registro de auditoria no período selecionado.' : 'Nenhum registro de auditoria nesta página.'));
       else {
         const table = el('table');
         const header = table.createTHead().insertRow();
@@ -381,8 +399,11 @@
       onTab(titles[i]);
       panel.setAttribute('aria-label', titles[i]);
       panel.textContent = 'Carregando…';
+      const intervalo = [];
+      if (filtroAuditoria.de) intervalo.push('de=' + encodeURIComponent(limite(filtroAuditoria.de)));
+      if (filtroAuditoria.ate) intervalo.push('ate=' + encodeURIComponent(limite(filtroAuditoria.ate, 1)));
       try {
-        const data = i === 2 ? await api(`auditoria?pagina=${pagina}&tz=${-new Date().getTimezoneOffset()}`) : await Promise.all((i ? ['setores','usuarios'] : ['hierarquia/setores','hierarquia/grupos','hierarquia/subgrupos']).map(path => api(path)));
+        const data = i === 2 ? await api(`auditoria?pagina=${pagina}&tz=${-new Date().getTimezoneOffset()}${intervalo.length ? '&' + intervalo.join('&') : ''}`) : await Promise.all((i ? ['setores','usuarios'] : ['hierarquia/setores','hierarquia/grupos','hierarquia/subgrupos']).map(path => api(path)));
         if (version !== revision || !mounted()) return;
         panel.replaceChildren();
         if (i === 2) audit(data, pagina); else if (i === 1) users(data); else hierarchy(data);
