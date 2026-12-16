@@ -30,16 +30,24 @@
     }
     const superAdmin = sessao?.superAdmin === true;
     const prefix = 'admin-' + ++sequence;
+    const titles = ['Hierarquia', 'Usuários'];
+    if (superAdmin) titles.push('Auditoria');
 
-    const bar = el('div'), panel = el('section');
-    bar.setAttribute('role', 'tablist');
-    bar.setAttribute('aria-label', 'Administração');
+    const cabecalho = el('div'), menu = el('div'), panel = el('section');
+    cabecalho.className = 'cabecalho-conta';
+    const acoes = el('div'), voltar = button('Voltar', () => showMenu());
+    acoes.className = 'acoes-conta';
+    voltar.id = prefix + '-voltar';
+    voltar.hidden = true;
+    acoes.append(voltar);
+    cabecalho.append(el('h2', 'Administração'), acoes);
+    menu.className = 'cartoes-conta cartoes-admin';
+    menu.id = prefix + '-menu';
     panel.id = prefix + '-painel';
-    panel.setAttribute('role', 'tabpanel');
-    panel.tabIndex = 0;
-    container.replaceChildren(el('h1', 'Administração'), bar, panel);
-    const mounted = () => panel.parentNode === container;
-    let revision = 0, active = 0;
+    panel.hidden = true;
+    container.replaceChildren(cabecalho, menu, panel);
+    const mounted = () => !panel.hidden;
+    let revision = 0, active = -1;
     const expanded = new Set();
     function save(form, path, method, payload) {
       const submit = el('button', 'Salvar');
@@ -289,31 +297,45 @@
       prev.disabled = pagina === 1; next.disabled = temMais !== true;
       panel.append(prev, el('span', ` Página ${pagina} `), next);
     }
-    const titles = ['Hierarquia', 'Usuários'];
-    if (superAdmin) titles.push('Auditoria');
-    const tabs = titles.map((title, i) => {
-      const tab = button(title, () => load(i));
-      tab.id = `${prefix}-aba-${i}`;
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-controls', panel.id);
-      tab.addEventListener('keydown', e => {
-        const next = {ArrowRight:(i+1)%titles.length, ArrowLeft:(i+titles.length-1)%titles.length, Home:0, End:titles.length-1}[e.key];
-        if (next === undefined) return;
-        e.preventDefault(); tabs[next].focus(); load(next);
-      });
-      bar.append(tab);
-      return tab;
+    const sections = {
+      Hierarquia: { descricao: 'Setores, grupos e subgrupos', icone: 'M9 3h6v5H9zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z' },
+      Usuários: { descricao: 'Contas e permissões', icone: 'M16 19v-1.5a4.5 4.5 0 0 0-4.5-4.5h-4A4.5 4.5 0 0 0 3 17.5V19M9.75 10a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5M21 19v-1.5a4.5 4.5 0 0 0-3.4-4.35M15.5 3a3.75 3.75 0 0 1 0 7.2' },
+      Auditoria: { descricao: 'Registros de auditoria', icone: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z' }
+    };
+    function icon(d) {
+      const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '28'); svg.setAttribute('height', '28');
+      svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', d); svg.append(path);
+      const box = el('span'); box.className = 'icone-cartao'; box.append(svg);
+      return box;
+    }
+    titles.forEach((title, i) => {
+      const card = el('button');
+      card.type = 'button';
+      card.id = `${prefix}-aba-${i}`;
+      card.append(icon(sections[title].icone), el('strong', title), el('small', sections[title].descricao));
+      card.addEventListener('click', () => load(i));
+      menu.append(card);
     });
+    function showMenu() {
+      revision++;
+      active = -1;
+      panel.hidden = true;
+      voltar.hidden = true;
+      menu.hidden = false;
+      onTab(null);
+    }
     async function load(i, pagina = 1) {
       if (i === 2 && !superAdmin) return;
       const version = ++revision;
       active = i;
-      if (mounted()) onTab(titles[i]);
-      tabs.forEach((tab, j) => {
-        tab.tabIndex = i === j ? 0 : -1;
-        tab.setAttribute('aria-selected', String(i === j));
-      });
-      panel.setAttribute('aria-labelledby', tabs[i].id);
+      menu.hidden = true;
+      voltar.hidden = false;
+      panel.hidden = false;
+      onTab(titles[i]);
+      panel.setAttribute('aria-label', titles[i]);
       panel.textContent = 'Carregando…';
       try {
         const data = i === 2 ? await api(`auditoria?pagina=${pagina}`) : await Promise.all((i ? ['setores','usuarios'] : ['hierarquia/setores','hierarquia/grupos','hierarquia/subgrupos']).map(path => api(path)));
@@ -326,6 +348,6 @@
         report(err);
       }
     }
-    return load(Math.max(0,titles.indexOf(initialTab)));
+    return titles.includes(initialTab) ? load(titles.indexOf(initialTab)) : showMenu();
   };
 })();
