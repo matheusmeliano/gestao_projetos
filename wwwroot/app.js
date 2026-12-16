@@ -36,7 +36,7 @@ for (const event of ['input','change','reset']) document.addEventListener(event,
   for (const control of target.form?.elements ?? target.elements ?? []) control.setCustomValidity?.('');
 });
 const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', arquivosEscolhidos=$('arquivos-escolhidos');
-const LIMITE=10485760;
+const LIMITE=104857600;
 let semAnexo=false, anexoFechado=false, selecionados=[];
 const tamanhoArquivo=n => n>=1048576 ? (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB' : Math.max(1,Math.round(n/1024))+' KB';
 const mesmoArquivo=(a,b)=>a.name===b.name&&a.size===b.size&&a.lastModified===b.lastModified;
@@ -81,7 +81,7 @@ function anexoLimpar() { anexos.replaceChildren(); anexos.hidden=true; }
 function anexosRender() {
   anexoLimpar();
   if (anexoFechado) return;
-  if (selecionados.length) { for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 10 MB)`); return; }
+  if (selecionados.length) { for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 100 MB)`); return; }
   if (view==='enviar' && editing?.temArquivo && !semAnexo) { anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',1); return; }
   const salvo=anexoSalvo();
   if (salvo) for (const s of salvo) anexoNovo(s.nome,s.situacao,typeof s.pct==='number'?s.pct:null);
@@ -115,13 +115,14 @@ function sincronizarInput() {
 }
 function adicionarArquivos(lista,substituir) {
   if (substituir) selecionados=[];
-  const recusados=[];
+  const ignorados=[];
   for (const f of lista) {
     if (editing && selecionados.length>=1) break;
-    if (!f.size || f.size>LIMITE) { recusados.push(f.name); continue; }
-    if (!selecionados.some(s=>mesmoArquivo(s,f))) selecionados.push(f);
+    if (!f.size || f.size>LIMITE) { ignorados.push(`${f.name} (${!f.size?'vazio':'acima de 100 MB'})`); continue; }
+    if (selecionados.some(s=>mesmoArquivo(s,f))) { ignorados.push(`${f.name} (já adicionado)`); continue; }
+    selecionados.push(f);
   }
-  if (recusados.length) notice(`Ignorado(s) por tamanho (até 10 MB) ou vazio: ${recusados.join(', ')}.`);
+  if (ignorados.length) notice(`Não anexado: ${ignorados.join('; ')}.`);
   sincronizarInput(); anexoFechado=false; anexoGuardar(null);
   anexosRender(); anexoRotuloRender();
 }
@@ -133,7 +134,7 @@ function removerSelecionado(f) {
 file.addEventListener('change',()=>adicionarArquivos([...file.files],!!editing));
 doc.addEventListener('reset',()=>queueMicrotask(()=>{ selecionados=[]; anexosRender(); anexoRotuloRender(); }));
 function enviarArquivo(path,method,body,arquivo,item) {
-  const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 10 MB)`, pronto=`Pronto para enviar (${tamanho} de 10 MB)`;
+  const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 100 MB)`, pronto=`Pronto para enviar (${tamanho} de 100 MB)`;
   anexoFechado=false;
   item=item || anexoNovo(arquivo.name,enviando,0);
   anexoAtualizar(item,0,enviando);
@@ -632,7 +633,7 @@ listen(doc,'submit',async()=>{
   if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
   const arquivos=editing ? selecionados.slice(0,1) : selecionados.slice();
   const invalido=arquivos.find(a=>!a.size || a.size>LIMITE);
-  if (invalido) return notice(`"${invalido.name}" está vazio ou passa de 10 MB.`);
+  if (invalido) return notice(`"${invalido.name}" está vazio ou passa de 100 MB.`);
   if (editing) {
     const data=new FormData(doc); if (!arquivos.length) data.delete('arquivo'); if (semAnexo && !arquivos.length) data.set('removerArquivo','1');
     if (arquivos.length) { anexoFechado=false; anexoLimpar(); }
@@ -643,7 +644,7 @@ listen(doc,'submit',async()=>{
   if (!bases.length) return notice('Selecione pelo menos uma base de destino.');
   const lista=arquivos.length ? arquivos : [null];
   anexoFechado=false; anexoLimpar();
-  const cards=lista.map(a=>a ? anexoNovo(a.name,`Enviando arquivo (${tamanhoArquivo(a.size)} de 10 MB)`,0) : null);
+  const cards=lista.map(a=>a ? anexoNovo(a.name,`Enviando arquivo (${tamanhoArquivo(a.size)} de 100 MB)`,0) : null);
   const montar=()=>{
     const data=new FormData(doc);
     data.set('bases',bases.join(','));

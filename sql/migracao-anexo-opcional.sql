@@ -13,5 +13,5 @@ IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Documento
 IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Documentos') AND name = N'arquivo' AND is_nullable = 0)
  ALTER TABLE dbo.Documentos ALTER COLUMN arquivo varbinary(max) NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.Documentos') AND name = N'CK_Documentos_Arquivo')
- ALTER TABLE dbo.Documentos ADD CONSTRAINT CK_Documentos_Arquivo CHECK (arquivo IS NULL OR DATALENGTH(arquivo) BETWEEN 1 AND 10485760);
+ ALTER TABLE dbo.Documentos ADD CONSTRAINT CK_Documentos_Arquivo CHECK (arquivo IS NULL OR DATALENGTH(arquivo) BETWEEN 1 AND 104857600);
 COMMIT;

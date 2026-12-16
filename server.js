@@ -325,11 +325,11 @@ function application(secure){
   if(!p)p=await first(tx,'INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(@pasta,@parent)',{parent:u.id,pasta});
   return {subgrupoId:u.id,pastaId:p.id};
  }
- const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:11*1024*1024}),async(r,s)=>{
+ const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:105*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
  const t=form.get('titulo'),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id,remover=form.get('removerArquivo')==='1';
  if(!text(t,240)||id===null&&!f)fail(400);
- let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>10485760)fail(400);n=path.win32.basename(f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
+ let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>104857600)fail(400);n=path.win32.basename(f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
  if(id!==null){
   const value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue);
   if(typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId))fail(400);
