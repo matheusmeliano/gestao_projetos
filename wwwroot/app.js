@@ -260,15 +260,6 @@ function showOnly(v) {
   for (const id of ['biblioteca','perfil','arquivos','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
   for (const b of buttons) { const active=b.dataset.view===v || (['perfil','arquivos','criar','excluir','admin'].includes(v) && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
 }
-function ajustarLinhasPerfil() {
-  for (const linha of document.querySelectorAll('#dados .linha-dados')) {
-    const dd = linha.querySelector('dd');
-    if (!dd || linha.hidden) continue;
-    const faixa = document.createRange(); faixa.selectNodeContents(dd);
-    linha.classList.toggle('linha-alta', faixa.getClientRects().length > 1);
-  }
-}
-addEventListener('resize', () => { if (view === 'perfil' && !$('perfil').hidden) ajustarLinhasPerfil(); });
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
   if (view==='admin') $('admin').replaceChildren();
@@ -292,7 +283,6 @@ async function navigate(v,d=null,initialTab) {
     for (const [id,valor] of [['dado-email',a.email],['dado-perfil',rotuloPerfil(a.perfil)],['dado-base',me.baseNome ?? 'Sem base'],['dado-bases',basesProprias() || 'Sem atribuição'],['dado-setor',a.setorNome ?? find(setores,a.setorId)?.nome]]) {
       const dd=$(id); dd.textContent=valor || ''; dd.closest('.linha-dados').hidden=!valor;
     }
-    ajustarLinhasPerfil();
   }
   if (v==='admin') {
     const container=$('admin');
