@@ -3,6 +3,8 @@
 <body><div id="validacao"><p role="status">Verificando sessão…</p><button type="button" id="revalidar" hidden>Tentar novamente</button></div><header hidden><a id="marca-inicio" href="#biblioteca" aria-label="Way Brasil — Gestão de Processos: página inicial" style="display:inline-flex;align-items:center;gap:inherit;color:inherit;text-decoration:none"><strong>Way Brasil</strong><span>Gestão de Processos</span></a><div class="barra-acoes"><form id="busca-topo" role="search" aria-label="Busca de documentos" hidden><input id="termo-topo" type="search" maxlength="240" aria-label="Buscar documentos por título" placeholder="Buscar documentos por título"><button type="submit" aria-label="Buscar documentos" title="Buscar documentos"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></form><nav id="menu" aria-label="Navegação principal" hidden><button data-view="biblioteca" aria-label="Página inicial: Biblioteca" title="Página inicial: Biblioteca"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button data-view="enviar" hidden aria-label="Enviar documento" title="Enviar documento"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg></button><button data-view="conta" id="identidade" aria-label="Minha conta" title="Minha conta"><img id="identidade-foto" alt="" hidden><svg id="identidade-icone" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></button></nav></div></header>
 <main hidden><p id="aviso" role="status" hidden><span id="aviso-texto"></span><button type="button" id="aviso-fechar" aria-label="Fechar aviso" title="Fechar aviso">&times;</button></p>
 <section hidden id="acesso" aria-labelledby="titulo-login">
+  <div class="cartao-login">
+  <div class="marca"><img src="logo-way-brasil-sem-fundo.png" alt="Way Brasil"><p><strong>GP</strong> - Gestão de Processos</p></div>
   <div class="entrada"><h1 id="titulo-login">Acessar o sistema</h1>
     <form id="login">
       <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
@@ -12,7 +14,7 @@
     </form>
     <p>Para realizar o cadastro, abra um chamado para <strong>Sistemas Corporativos &gt; outros sistemas.</strong></p>
   </div>
-  <div class="marca"><img src="logo-way-brasil-sem-fundo.png" alt="Way Brasil"><p><strong>GP</strong> - Gestão de Processos</p></div>
+  </div>
   <footer id="rodape-acesso">Desenvolvido pela <strong>Way Brasil</strong>.</footer>
 </section>
 <dialog id="modal-nome" aria-labelledby="titulo-nome">
