@@ -122,8 +122,8 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #acesso .marca img{display:block;width:min(72%,15rem);height:auto;filter:brightness(0) invert(1)}
 #acesso .marca p{margin:0;color:white;font-size:clamp(1.125rem,1.5vw,1.375rem);font-weight:600;line-height:1.3}
 #acesso .entrada{display:grid;align-content:center;padding:clamp(1.75rem,3.5vw,3rem);min-width:0}
-#titulo-login{margin:0 0 1.5rem;font-size:clamp(1.45rem,2vw,1.75rem);letter-spacing:-.025em;color:#123e69}
-#acesso .entrada p{margin:1.25rem 0 0;font-size:.875rem;color:#4b5968}
+#titulo-login{margin:0 0 1.5rem;font-size:clamp(1.45rem,2vw,1.75rem);letter-spacing:-.025em;color:#123e69;text-align:center}
+#acesso .entrada p{margin:1.25rem 0 0;font-size:.875rem;color:#4b5968;text-align:center}
 #acesso .entrada strong{display:block}
 #login{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:1.1rem;margin:0}
 #login label{gap:.4rem}
