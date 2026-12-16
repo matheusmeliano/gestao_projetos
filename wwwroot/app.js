@@ -426,6 +426,7 @@ async function navigate(v,d=null,initialTab) {
     const container=$('admin');
     if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me,initialTab,onTab:tab=>{adminTab=tab; breadcrumb(tab);}}); else notice('Módulo administrativo indisponível.');
   }
+  anexosRender();
 }
 function basesProprias() { return (me.bases ?? []).map(b => b.nome).join(', '); }
 function fillBases(sel) {
