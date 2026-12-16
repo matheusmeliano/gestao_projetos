@@ -328,7 +328,6 @@
       if (!registros.length) panel.append(el('p', 'Nenhum registro de auditoria nesta página.'));
       else {
         const table = el('table');
-        table.createCaption().textContent = 'Registros de auditoria';
         const header = table.createTHead().insertRow();
         for (const title of ['Data e hora', 'Ator', 'Ação', 'Alvo']) header.append(el('th', title));
         const body = table.createTBody();
