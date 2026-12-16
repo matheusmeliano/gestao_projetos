@@ -38,6 +38,24 @@ for (const event of ['input','change','reset']) document.addEventListener(event,
 const fileStatus = () => { $('nomeArquivo').textContent = file.files[0]?.name ?? 'Nenhum arquivo selecionado.'; };
 file.addEventListener('change', fileStatus);
 doc.addEventListener('reset', () => queueMicrotask(fileStatus));
+const progresso = $('envio-progresso'), progressoTexto = $('envio-progresso-texto'), progressoTaxa = $('envio-progresso-taxa'), progressoValor = $('envio-progresso-valor');
+function progressoMostrar(fracao,nome) {
+  const pct = Math.round(Math.min(1,Math.max(0,fracao))*100);
+  progresso.hidden = false;
+  progressoTexto.textContent = `Enviando ${nome}…`;
+  progressoTaxa.textContent = pct + '%';
+  progressoValor.style.width = pct + '%';
+  progresso.setAttribute('aria-valuenow',pct);
+}
+function progressoOcultar() {
+  progresso.hidden = true;
+  progressoValor.style.width = '0';
+  progresso.setAttribute('aria-valuenow',0);
+}
+function enviarArquivo(path,method,body,arquivo) {
+  progressoMostrar(0,arquivo.name);
+  return apiUpload(path,method,body,fracao => progressoMostrar(fracao,arquivo.name)).finally(progressoOcultar);
+}
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
 let pastas=[], aberta=null;
@@ -49,27 +67,46 @@ function listen(el,event,fn) {
     try { await fn(e); } catch (err) { report(err); } finally { if (b) b.disabled = false; }
   });
 }
+function erroResposta(path,method,status,corpo) {
+  if (status === 409 && method === 'POST' && ['setores','grupos','subgrupos'].includes(path) && corpo?.codigo === 'NOME_DUPLICADO' && typeof corpo.mensagem === 'string') {
+    return Object.assign(uiError(corpo.mensagem, 409), {mensagemNome:corpo.mensagem});
+  }
+  if (status === 401 && me) location.reload();
+  if (status === 403 && path === 'conta/senha') return uiError('Senha atual incorreta.', status);
+  const err = uiError(status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : status === 403 ? (path === 'login' && corpo?.erro ? corpo.erro : 'Seu perfil não tem permissão para esta ação.') : `Não foi possível concluir a solicitação (HTTP ${status}).`, status);
+  err.body = corpo;
+  return err;
+}
 async function api(path,method='GET',body) {
   const headers = method === 'GET' ? {} : {'X-Requested-With':'XMLHttpRequest'};
   if (body != null && !(body instanceof FormData)) { headers['Content-Type']='application/json'; body=JSON.stringify(body); }
   let r;
   try { r = await fetch('/api/'+path,{method,headers,body,credentials:'same-origin'}); }
   catch { throw uiError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'); }
-  if (!r.ok) {
-    const corpo = r.headers.get('content-type')?.includes('json') ? await r.json().catch(() => null) : null;
-    if (r.status === 409 && method === 'POST' && ['setores','grupos','subgrupos'].includes(path) && corpo?.codigo === 'NOME_DUPLICADO' && typeof corpo.mensagem === 'string') {
-      throw Object.assign(uiError(corpo.mensagem, 409), {mensagemNome:corpo.mensagem});
-    }
-    if (r.status === 401 && me) location.reload();
-    if (r.status === 403 && path === 'conta/senha') throw uiError('Senha atual incorreta.', r.status);
-    const err = uiError(r.status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : r.status === 403 ? (path === 'login' && corpo?.erro ? corpo.erro : 'Seu perfil não tem permissão para esta ação.') : `Não foi possível concluir a solicitação (HTTP ${r.status}).`, r.status);
-    err.body = corpo;
-    throw err;
-  }
+  if (!r.ok) throw erroResposta(path, method, r.status, r.headers.get('content-type')?.includes('json') ? await r.json().catch(() => null) : null);
   if (r.status !== 204 && r.headers.get('content-type')?.includes('json')) {
     try { return await r.json(); }
     catch { throw uiError('O servidor enviou uma resposta inválida. Tente novamente.'); }
   }
+}
+function apiUpload(path,method,body,progresso) {
+  return new Promise((resolve,reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method,'/api/'+path);
+    xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');
+    xhr.upload.addEventListener('progress',e => { if (e.lengthComputable) progresso(e.loaded/e.total); });
+    xhr.addEventListener('error',() => reject(uiError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.')));
+    xhr.addEventListener('load',() => {
+      const enviado = xhr.getResponseHeader('content-type')?.includes('json');
+      let corpo = null;
+      if (enviado) { try { corpo = JSON.parse(xhr.responseText); } catch { corpo = undefined; } }
+      if (xhr.status < 200 || xhr.status >= 300) return reject(erroResposta(path,method,xhr.status,corpo ?? null));
+      if (xhr.status === 204) return resolve();
+      if (corpo === undefined) return reject(uiError('O servidor enviou uma resposta inválida. Tente novamente.'));
+      resolve(corpo);
+    });
+    xhr.send(body);
+  });
 }
 function node(tag,text) { const e=document.createElement(tag); e.textContent=text; return e; }
 function options(el,items,label,name=x=>x.nome) {
@@ -469,17 +506,33 @@ listen($('remocao'),'submit',async()=>{
   if (String(aberta)===String(id)) aberta=null;
   await navigate('arquivos'); notice('Item excluído.');
 });
-const drop=$('rotuloArquivo'); listen(drop,'dragover',()=>drop.classList.add('over')); listen(drop,'dragleave',()=>drop.classList.remove('over'));
-listen(drop,'drop',e=>{ drop.classList.remove('over'); if (e.dataTransfer.files.length!==1) return notice('Selecione apenas um arquivo.'); file.files=e.dataTransfer.files; file.dispatchEvent(new Event('change', {bubbles:true})); notice(''); });
+const drop=$('rotuloArquivo'), pagina=document.querySelector('main');
+pagina.addEventListener('dragover',e=>{
+  if (view!=='enviar' || !e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault();
+  drop.classList.add('over');
+});
+pagina.addEventListener('dragleave',e=>{ if (!e.relatedTarget || !pagina.contains(e.relatedTarget)) drop.classList.remove('over'); });
+pagina.addEventListener('drop',e=>{
+  e.preventDefault();
+  drop.classList.remove('over');
+  if (view!=='enviar') return;
+  const arquivos=e.dataTransfer?.files ?? [];
+  if (arquivos.length!==1) return notice('Selecione apenas um arquivo.');
+  file.files=arquivos;
+  file.dispatchEvent(new Event('change',{bubbles:true}));
+  notice('');
+});
 listen(doc,'submit',async()=>{
   if (!writer() || view!=='enviar') return;
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
   if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
   const f=file.files[0];
   if (f && (!f.size || f.size>10485760)) return notice('Selecione um arquivo não vazio de até 10 MB.');
+  const enviar=(caminho,metodo,dados)=>f ? enviarArquivo(caminho,metodo,dados,f) : api(caminho,metodo,dados);
   if (editing) {
     const data=new FormData(doc); if (!f) data.delete('arquivo');
-    await api(pathFor(editing),'PUT',data); await navigate('biblioteca'); return notice('Documento salvo.');
+    await enviar(pathFor(editing),'PUT',data); await navigate('biblioteca'); return notice('Documento salvo.');
   }
   const bases=basesDestino($('bases-doc-opcoes'));
   if (!bases.length) return notice('Selecione pelo menos uma base de destino.');
@@ -490,12 +543,12 @@ listen(doc,'submit',async()=>{
   data.set('subgrupo',nomeOpcao(doc.elements.subgrupoId,subs));
   data.set('pasta',nomeOpcao(doc.elements.pastaId,pastas));
   if (!f) data.delete('arquivo');
-  let r=await api('documentos','POST',data);
+  let r=await enviar('documentos','POST',data);
   if (r?.confirmar?.length) {
     const faltantes=r.confirmar.map(b=>b.nome), plural=faltantes.length>1;
     const onde=`${plural?'nas bases':'na base'} ${faltantes.join(', ')}`;
     data.set('criar',confirm(`O caminho da base atual não existe ${onde}. Deseja criar a mesma estrutura de setor, grupo, subgrupo e pasta ${plural?'nessas bases':'nessa base'} para cadastrar o documento?`)?'1':'0');
-    r=await api('documentos','POST',data);
+    r=await enviar('documentos','POST',data);
   }
   await navigate('biblioteca');
   const salvas=r?.bases ?? [];
