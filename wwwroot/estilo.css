@@ -231,11 +231,9 @@ dialog h2:focus{outline:none}
 #lista li .item-acoes{position:absolute;top:2.7rem;right:.55rem;z-index:4;display:none;flex-direction:column;align-items:stretch;gap:.1rem;min-width:9.5rem;padding:.35rem;border:1px solid #d3e0ec;border-radius:.6rem;background:white}
 #lista li.acoes-abertas .item-acoes{display:flex}
 #lista li.acoes-abertas{z-index:5}
-.menu-acao{position:absolute;top:.55rem;right:.55rem;z-index:4;display:grid;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:transparent;color:#075599;cursor:pointer}
+.menu-acao{position:absolute;top:.55rem;right:.55rem;z-index:4;display:grid;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:#eef3f9;color:#075599;cursor:pointer}
 .menu-acao svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
-li.acoes-abertas .menu-acao{background:#eef3f9}
 li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
-@media (hover:hover){.menu-acao:hover{background:#eef3f9}}
 #biblioteca.pasta #lista{margin-top:1.5rem}
 #biblioteca #lista .acao-documento{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:transparent;color:#075599;font:inherit;text-decoration:none;cursor:pointer}
 @media (hover:hover){#biblioteca #lista .acao-documento:hover{background:#eef3f9;color:#075599}}
