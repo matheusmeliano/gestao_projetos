@@ -188,10 +188,10 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #cabecalho-pasta h2{margin:0;font-size:1.35rem;line-height:1.2}
 #cabecalho-pasta p{margin:0;color:#495f75;font-size:.9rem}
 .conteudo-biblioteca > #busca{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin:1.25rem 0 1.5rem;border-bottom:1px solid #dce2e8;padding-bottom:1.5rem}
-#busca .campo-titulo{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem;border:1px solid #123e69;border-radius:.35rem;background:white}
+#busca .campo-titulo{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem;border:1px solid #123e69;border-radius:.75rem;background:white}
 #busca .campo-titulo:focus-within{outline:3px solid #0058a8;outline-offset:2px}
-#busca #q{width:100%;padding-inline:.75rem;border:0;border-radius:.35rem;background:transparent;outline:none}
-#busca button{display:grid;place-items:center;min-height:2.75rem;border:0;border-radius:.35rem;background:transparent;color:#123e69}
+#busca #q{width:100%;padding-inline:.75rem;border:0;border-radius:.75rem;background:transparent;outline:none}
+#busca button{display:grid;place-items:center;min-height:2.75rem;border:0;border-radius:.75rem;background:transparent;color:#123e69}
 #busca button:focus-visible{outline-offset:-4px}
 #modal-filtros{width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
 #modal-filtros::backdrop{background:rgba(13,53,96,.45)}
