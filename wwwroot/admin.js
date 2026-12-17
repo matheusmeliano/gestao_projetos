@@ -118,7 +118,6 @@
         name.maxLength = 160;
         save(form, row ? `${path}/${row.id}` : path, row ? 'PUT' : 'POST', () => ({...parent, nome:name.value.trim()}));
         editor.replaceChildren(form);
-        name.focus();
       }
       tree.className = 'hierarquia-lista';
       panel.append(el('h2', 'Estrutura organizacional'), el('p', 'Expanda um item para ver seus vínculos e as ações disponíveis.'), button('Novo setor', () => edit('Novo setor', 'setores', {})), editor, tree);
@@ -281,7 +280,6 @@
         }
         save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
           setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}));
-        email.focus();
       }
       panel.append(canAssignBases ? button('Cadastrar usuário', () => edit()) : el('p', 'Somente o superadministrador pode cadastrar usuários e atribuir bases.'), editor, el('h3', 'Usuários cadastrados'), list);
       for (const row of rows) {

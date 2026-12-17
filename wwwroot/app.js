@@ -7,6 +7,12 @@ $('ver-senha').addEventListener('click', e => {
   e.currentTarget.textContent = show ? 'Ocultar' : 'Mostrar';
   e.currentTarget.setAttribute('aria-label', e.currentTarget.textContent + ' senha');
 });
+document.addEventListener('pointerdown', e => {
+  const sel = e.target instanceof Element ? e.target.closest('select') : null;
+  if (!sel) return;
+  const r = sel.getBoundingClientRect();
+  sel.style.setProperty('--gp-max-picker', Math.max(40, Math.round(window.innerHeight - r.bottom - 10)) + 'px');
+}, true);
 const buttons = [...document.querySelectorAll('#menu [data-view], #conta [data-view]')];
 let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view, nomeEdicao = false;
 let avisoTimer;
@@ -309,7 +315,7 @@ const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
 function downloadLink(d) {
   const link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download=''; return link;
 }
-let previewRequest, previewUrl, opener, previewId, adminTab;
+let previewRequest, previewUrl, previewId, adminTab;
 const stateKey='gp:navegacao';
 window.addEventListener('pagehide',()=>{
   if (me?.id == null || !view) return;
@@ -328,10 +334,10 @@ function closePreview() {
   $('detalhe').hidden=true; $('previa').replaceChildren();
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
-listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; breadcrumb(); (opener?.isConnected?opener:$('q')).focus(); });
-async function openPreview(d,button) {
-  closePreview(); previewId=d.id; opener=button; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
-  $('titulo-detalhe').textContent=d.titulo; breadcrumb(); $('voltar').focus();
+listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; breadcrumb(); });
+async function openPreview(d) {
+  closePreview(); previewId=d.id; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
+  $('titulo-detalhe').textContent=d.titulo; breadcrumb();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
   box.textContent='Carregando prévia…';
   try {
@@ -382,7 +388,7 @@ function pastaEstado() {
   const s=p&&find(subs,p.subgrupoId);
   $('caminho-pasta').textContent=s?subPath(s):'';
 }
-function openFolder(id) { aberta=id; render(); $('titulo-pasta').focus(); }
+function openFolder(id) { aberta=id; render(); }
 function render() {
   pastaEstado();
   marcarSetorAtivo();
@@ -410,7 +416,7 @@ function cartaoPasta(p) {
   return row;
 }
 function cartaoDocumento(d) {
-  const sub=find(subs,d.subgrupoId), row=node('li',''), title=node('div'), open=action('',()=>openPreview(d,open));
+  const sub=find(subs,d.subgrupoId), row=node('li',''), title=node('div'), open=action('',()=>openPreview(d));
   title.className='item-texto'; open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
   const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
   title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
@@ -514,7 +520,7 @@ function cartaoRecente(item) {
     title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)`),open);
   } else {
     const d=item.documento, s=find(subs,d.subgrupoId);
-    open=action('',()=>openPreview(d,open)); open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
+    open=action('',()=>openPreview(d)); open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
     title.append(node('strong',d.titulo),node('small',s?subPath(s):'Subgrupo não disponível'),open);
   }
   row.append(pastaCapa(),title);
@@ -660,7 +666,6 @@ $('editar-nome').addEventListener('click',()=>{
   nomeEdicao=true; cancelarNome.hidden=false;
   campoNome.value=me?.nomePreferido?.trim() || ''; erroNome.textContent=''; campoNome.removeAttribute('aria-invalid');
   if (!modal.open) modal.showModal();
-  campoNome.focus(); campoNome.select();
 });
 cancelarNome.addEventListener('click',()=>{ nomeEdicao=false; modal.close(); });
 listen($('preferencia'),'submit',async()=>{
@@ -750,7 +755,6 @@ listen($('abrir-filtros'),'click',()=>{
 });
 for (const key of ['fs','fg']) listen($(key),'change',filters);
 listen($('cancelar-filtros'),'click',()=>filterDialog.close());
-filterDialog.addEventListener('close',()=>$('abrir-filtros').focus());
 listen($('form-filtros'),'submit',async()=>{
   for (const key of Object.keys(applied)) applied[key]=$(key).value;
   filterDialog.close(); await search();
