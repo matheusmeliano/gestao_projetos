@@ -229,6 +229,7 @@ dialog h2:focus{outline:none}
 #biblioteca #lista{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.6rem 1rem;padding-top:.65rem}
 @media(min-width:721px){#biblioteca{--colunas-pastas:2}}
 @media(min-width:1024px){#biblioteca{--colunas-pastas:3}}
+@media(min-width:1440px){#biblioteca{--colunas-pastas:4}}
 #biblioteca #lista{--capa-pasta:min(9rem,68%)}
 #biblioteca #lista li:has(.pasta-capa){padding:1rem;border:1px solid #f0e2b8;border-radius:.6rem;background:#fffdf6}
 #biblioteca #lista li{padding-block:1.25rem}
