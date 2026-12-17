@@ -94,15 +94,15 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #excluir > button:hover{background:#edf4fa}
 @media(max-width:720px){#excluir:not([hidden]),#remocao{grid-template-columns:minmax(0,1fr);gap:.75rem}}
 #enviar #doc{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
-#enviar #doc .acoes-envio{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:31;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1rem;width:min(38rem,92vw);margin:0}
+#enviar #doc .acoes-envio{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:31;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;width:min(38rem,92vw);margin:0}
 body:has(#arquivos-escolhidos[hidden]) #enviar:not(.editando) #doc .acoes-envio{display:none}
-#enviar #doc .acoes-envio button{flex:1 1 auto;width:100%;min-width:0;border-radius:.75rem}
+#enviar #doc .acoes-envio button{flex:1 1 auto;width:100%;min-width:0;border-radius:.75rem;transition:max-width .3s ease}
 #enviar #rotuloArquivo{border-radius:.75rem}
 #enviar #doc input,#enviar #doc select{border-radius:.75rem}
 #enviar #doc .campo-bases{grid-column:1/-1;border-radius:.75rem}
 #enviar #doc .campo-bases label{border-radius:.75rem}
 @media(max-width:1023px){#enviar #doc{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){#enviar #doc{grid-template-columns:minmax(0,1fr)}#enviar #doc .acoes-envio{flex-direction:column;justify-content:stretch}#enviar #doc .acoes-envio button{width:100%;min-width:0}}
+@media(max-width:650px){#enviar #doc{grid-template-columns:minmax(0,1fr)}#enviar #doc .acoes-envio{flex-direction:column;justify-content:stretch;align-items:center}#enviar #doc .acoes-envio button{width:100%;min-width:0}}
 #nova-pasta .acoes-pasta{grid-column:1/-1;display:flex;gap:.75rem;padding-top:1rem;border-top:1px solid #d4dfeb}
 @media(min-width:721px){
   #nova-pasta{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end;gap:1rem}

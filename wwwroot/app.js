@@ -103,9 +103,20 @@ function anexoFecharTodos() {
   cartoes.forEach((li,i)=>setTimeout(()=>li.classList.add('anexo-saindo'),i*90));
   setTimeout(()=>{ for (const li of cartoes) li.remove(); if (!anexos.children.length) anexos.hidden=true; },(cartoes.length-1)*90+340);
 }
+function larguraAcao(botao) {
+  const medida=botao.cloneNode(true);
+  medida.removeAttribute('id');
+  medida.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;width:max-content;max-width:none;min-width:0;flex:0 0 auto;transition:none';
+  botao.parentElement.append(medida);
+  const largura=Math.ceil(medida.getBoundingClientRect().width);
+  medida.remove();
+  return largura;
+}
 function acaoEnvioAtualizar() {
   const b=$('acao-envio');
-  if (b) b.textContent=anexosFixados ? 'Enviar documento' : selecionados.length>1 ? 'Salvar documentos' : 'Salvar documento';
+  if (!b) return;
+  b.textContent=anexosFixados ? 'Enviar documento' : selecionados.length>1 ? 'Salvar documentos' : 'Salvar documento';
+  b.style.maxWidth=anexosFixados ? larguraAcao(b)+'px' : '';
 }
 function fixarAnexos() { anexosFixados=true; anexoFecharTodos(); acaoEnvioAtualizar(); }
 function anexosRender() {
