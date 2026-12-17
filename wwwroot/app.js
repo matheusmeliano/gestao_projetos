@@ -276,6 +276,8 @@ function options(el,items,label,name=x=>x.nome) {
 const find=(items,id)=>items.find(x=>String(x.id)===String(id));
 const groupPath=g=>[find(setores,g.setorId)?.nome,g.nome].filter(Boolean).join(' / ');
 const subPath=s=>[find(grupos,s.grupoId) && groupPath(find(grupos,s.grupoId)),s.nome].filter(Boolean).join(' / ');
+const semAcento=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const caminhoSub=s=>{ const p=[]; for (let x=s; x; x=find(subs,x.paiId)) p.unshift(x.nome); return p.join(' / '); };
 const applied={situacao:'false',fs:'',fg:'',fu:''}, filterDialog=$('modal-filtros');
 function filters() {
   const s=$('fs').value, gs=grupos.filter(x=>!s || String(x.setorId)===s);
@@ -284,9 +286,18 @@ function filters() {
 }
 function destinations() {
   options($('eg'),grupos.filter(x=>String(x.setorId)===$('es').value),'Selecione um grupo');
-  options(doc.elements.subgrupoId,subs.filter(x=>String(x.grupoId)===$('eg').value),'Selecione um subgrupo');
+  $('filtro-subgrupo').value='';
+  $('eg').disabled=!$('es').value;
+  subgrupoOptions();
   folderOptions();
-  $('eg').disabled=!$('es').value; doc.elements.subgrupoId.disabled=!$('eg').value;
+}
+function subgrupoOptions() {
+  const grupo=$('eg').value, termo=semAcento($('filtro-subgrupo').value.trim());
+  const todos=subs.filter(x=>String(x.grupoId)===grupo);
+  const lista=termo ? todos.filter(x=>semAcento(caminhoSub(x)).includes(termo)) : todos;
+  const rotulo=lista.length || !grupo ? 'Selecione um subgrupo' : 'Nenhum subgrupo encontrado';
+  options(doc.elements.subgrupoId,lista,rotulo,caminhoSub);
+  doc.elements.subgrupoId.disabled=!grupo;
 }
 function folderOptions() {
   const items=pastas.filter(p=>String(p.subgrupoId)===doc.elements.subgrupoId.value);
@@ -767,6 +778,7 @@ listen($('form-filtros'),'submit',async()=>{
   filterDialog.close(); await search();
 });
 for (const key of ['es','eg']) listen($(key),'change',destinations);
+listen($('filtro-subgrupo'),'input',()=>{ subgrupoOptions(); folderOptions(); });
 listen(doc.elements.subgrupoId,'change',folderOptions);
 for (const b of document.querySelectorAll('[data-page]')) listen(b,'click',()=>navigate(b.dataset.page));
 listen($('nova-pasta'),'submit',async()=>{

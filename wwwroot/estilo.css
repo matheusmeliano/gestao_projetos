@@ -352,7 +352,7 @@ body:has(#envio-anexos:not([hidden]))::after{opacity:1}
 .remover-anexo svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .remover-anexo:hover:not(:disabled){background:#fbeaea;color:#8e1c1c}
 label:has(select){pointer-events:none}
-label:has(select) select{pointer-events:auto}
+label:has(select) select,label:has(select) input{pointer-events:auto}
 @supports (appearance: base-select){
   select,::picker(select){appearance:base-select}
   select,#base-seletor select{background-image:none;padding-right:.7rem}
