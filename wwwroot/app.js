@@ -37,7 +37,7 @@ for (const event of ['input','change','reset']) document.addEventListener(event,
 });
 const anexos=$('envio-anexos'), svgNS='http://www.w3.org/2000/svg', anexoChave='gp:anexo', arquivosEscolhidos=$('arquivos-escolhidos');
 const LIMITE=104857600;
-let semAnexo=false, selecionados=[], anexoTimer;
+let semAnexo=false, selecionados=[], anexoTimer, anexosFixados=false;
 const tamanhoArquivo=n => n>=1048576 ? (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB' : Math.max(1,Math.round(n/1024))+' KB';
 const mesmoArquivo=(a,b)=>a.name===b.name&&a.size===b.size&&a.lastModified===b.lastModified;
 function anexoGuardar(estado) {
@@ -96,9 +96,21 @@ function anexoSumir(ms) {
     setTimeout(()=>{ for (const li of cartoes) li.remove(); if (!anexos.children.length) anexos.hidden=true; },(cartoes.length-1)*180+320);
   },ms);
 }
+function anexoFecharTodos() {
+  const cartoes=[...anexos.children];
+  if (!cartoes.length) { anexos.hidden=true; return; }
+  clearTimeout(anexoTimer);
+  cartoes.forEach((li,i)=>setTimeout(()=>li.classList.add('anexo-saindo'),i*90));
+  setTimeout(()=>{ for (const li of cartoes) li.remove(); if (!anexos.children.length) anexos.hidden=true; },(cartoes.length-1)*90+340);
+}
+function acaoEnvioAtualizar() {
+  const b=$('acao-envio');
+  if (b) b.textContent=anexosFixados ? 'Enviar documento' : selecionados.length>1 ? 'Salvar documentos' : 'Salvar documento';
+}
+function fixarAnexos() { anexosFixados=true; anexoFecharTodos(); acaoEnvioAtualizar(); }
 function anexosRender() {
   anexoLimpar();
-  if (selecionados.length) { for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 100 MB)`,null,()=>limparSelecionado(f)); return; }
+  if (selecionados.length) { if (!anexosFixados) for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 100 MB)`,null,()=>limparSelecionado(f)); return; }
   if (view==='enviar' && editing?.temArquivo && !semAnexo) { anexoNovo(editing.nomeArquivo||'Anexo do documento','Arquivo anexado ao documento',1); return; }
   const salvo=anexoSalvo();
   if (salvo) for (const s of salvo) anexoNovo(s.nome,s.situacao,typeof s.pct==='number'?s.pct:null,()=>anexoRemover(s.nome));
@@ -124,6 +136,7 @@ function anexoRotuloRender() {
   else if (view==='enviar' && editing?.temArquivo && !semAnexo) linhas.push(linhaAnexo(editing.nomeArquivo||'Anexo do documento',acaoRemoverExistente));
   arquivosEscolhidos.replaceChildren(...linhas);
   arquivosEscolhidos.hidden=!linhas.length;
+  acaoEnvioAtualizar();
 }
 function sincronizarInput() {
   try {
@@ -143,7 +156,7 @@ function adicionarArquivos(lista,substituir) {
   }
   if (ignorados.length) notice(`Não anexado: ${ignorados.join('; ')}.`);
   clearTimeout(anexoTimer); sincronizarInput(); anexoGuardar(null);
-  anexosRender(); anexoRotuloRender();
+  anexosFixados=false; anexosRender(); anexoRotuloRender();
 }
 function limparSelecionado(f) {
   selecionados=selecionados.filter(x=>!mesmoArquivo(x,f));
@@ -152,7 +165,8 @@ function limparSelecionado(f) {
 }
 function removerSelecionado(f) { limparSelecionado(f); anexosRender(); }
 file.addEventListener('change',()=>adicionarArquivos([...file.files],!!editing));
-doc.addEventListener('reset',()=>queueMicrotask(()=>{ selecionados=[]; anexosRender(); anexoRotuloRender(); }));
+doc.addEventListener('reset',()=>queueMicrotask(()=>{ selecionados=[]; anexosFixados=false; anexosRender(); anexoRotuloRender(); }));
+$('acao-envio').addEventListener('click',()=>{ if (selecionados.length && !anexosFixados) return fixarAnexos(); doc.requestSubmit(); });
 function enviarArquivo(path,method,body,arquivo,item) {
   const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 100 MB)`, pronto=`Pronto para enviar (${tamanho} de 100 MB)`;
   item=item || anexoNovo(arquivo.name,enviando,0);
@@ -422,8 +436,8 @@ function showOnly(v) {
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
   if (view==='admin') $('admin').replaceChildren();
-  closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null; semAnexo=false;
-  if (v==='enviar') $('editor').textContent=d?'Editar documento':'Enviar documento';
+  closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null; semAnexo=false; anexosFixados=false;
+  if (v==='enviar') { $('editor').textContent=d?'Editar documento':'Enviar documento'; $('enviar').classList.toggle('editando',!!d); }
   showOnly(v); breadcrumb();
   if (v==='biblioteca') { await hierarchy(); await search(); }
   if (v==='criar') { await hierarchy(); options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
@@ -648,6 +662,7 @@ pagina.addEventListener('drop',e=>{
 });
 listen(doc,'submit',async()=>{
   if (!writer() || view!=='enviar') return;
+  if (selecionados.length && !anexosFixados) return fixarAnexos();
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
   if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
   const arquivos=editing ? selecionados.slice(0,1) : selecionados.slice();
