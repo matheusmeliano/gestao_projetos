@@ -754,6 +754,13 @@ listen($('abrir-filtros'),'click',()=>{
   filterDialog.showModal();
 });
 for (const key of ['fs','fg']) listen($(key),'change',filters);
+listen($('limpar-filtros'),'click',async()=>{
+  $('situacao').value=applied.situacao='false';
+  $('fs').value=applied.fs=''; filters();
+  $('fg').value=applied.fg=''; filters();
+  $('fu').value=applied.fu='';
+  await search();
+});
 listen($('cancelar-filtros'),'click',()=>filterDialog.close());
 listen($('form-filtros'),'submit',async()=>{
   for (const key of Object.keys(applied)) applied[key]=$(key).value;
