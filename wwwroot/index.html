@@ -24,10 +24,21 @@
   </form>
 </dialog>
 <div id="portal" hidden><div class="linha-trilha"><p id="saudacao"></p><nav aria-label="Caminho de navegação" hidden><span class="icone-trilha" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg></span><ol id="trilha"></ol></nav><label id="base-seletor" hidden><span class="rotulo-base">Base atual</span><select id="base-topo" aria-label="Selecionar base de acesso"></select></label></div><section id="biblioteca" aria-label="Biblioteca">
+<aside id="setores" aria-label="Setores">
+<p class="titulo-setores"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Setores</p>
+<ul id="arvore-setores"></ul>
+</aside>
+<div class="conteudo-biblioteca">
 <div class="intro-biblioteca"><p>Consulte os documentos disponíveis para seu perfil.</p><button id="abrir-filtros" type="button" aria-haspopup="dialog" aria-controls="modal-filtros">Filtros</button></div>
 <form id="busca"><label for="q">Buscar por título</label><div class="campo-titulo"><input id="q" type="search" maxlength="240" placeholder="Buscar documentos por título"><button type="submit" aria-label="Buscar por título"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div></form>
 <dialog id="modal-filtros" aria-labelledby="titulo-filtros"><h2 id="titulo-filtros">Filtros da Biblioteca</h2>
-<form id="form-filtros"><label>Situação<select autofocus id="situacao"><option value="false">Ativos</option><option value="true">Arquivados</option></select></label><label>Setor<select id="fs"></select></label><label>Grupo<select id="fg"></select></label><label>Subgrupo<select id="fu"></select></label><div><button type="submit">Aplicar</button> <button id="cancelar-filtros" type="button">Cancelar</button></div></form></dialog><div id="cabecalho-pasta" hidden><svg class="pasta-desenho" viewBox="0 0 64 56" aria-hidden="true" focusable="false"><use href="#icone-pasta"></use></svg><div class="pasta-identificacao"><h2 id="titulo-pasta" tabindex="-1"></h2><p id="caminho-pasta"></p></div></div><ul id="lista"></ul></section>
+<form id="form-filtros"><label>Situação<select autofocus id="situacao"><option value="false">Ativos</option><option value="true">Arquivados</option></select></label><label>Setor<select id="fs"></select></label><label>Grupo<select id="fg"></select></label><label>Subgrupo<select id="fu"></select></label><div><button type="submit">Aplicar</button> <button id="cancelar-filtros" type="button">Cancelar</button></div></form></dialog>
+<div id="recentes" aria-label="Acessos recentes" hidden>
+<p class="banner-recentes"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><strong>Recentes</strong><small>Documentos e pastas acessados recentemente.</small></span></p>
+<ul id="lista-recentes"></ul>
+</div>
+<div id="cabecalho-pasta" hidden><svg class="pasta-desenho" viewBox="0 0 64 56" aria-hidden="true" focusable="false"><use href="#icone-pasta"></use></svg><div class="pasta-identificacao"><h2 id="titulo-pasta" tabindex="-1"></h2><p id="caminho-pasta"></p></div></div><ul id="lista"></ul>
+</div></section>
 <section id="detalhe" aria-labelledby="titulo-detalhe" hidden><button id="voltar" type="button">Voltar</button><h2 id="titulo-detalhe"></h2><div id="previa" aria-live="polite"></div></section>
 <section id="criar" hidden><h2>Criar pasta</h2><p>Escolha onde a pasta ficará e dê um nome a ela.</p>
 <form id="nova-pasta"><label>Subgrupo<select id="destino-pasta" required></select></label><label>Nome da pasta<input id="nome-pasta" placeholder="Ex.: Procedimentos internos" required></label>

@@ -290,6 +290,7 @@ async function hierarchy() {
   [setores,grupos,subs]=await Promise.all(['setores','grupos','subgrupos'].map(p=>api(p)));
   pastas=await api('pastas').catch(()=>pastas);
   options($('fs'),setores,'Todos os setores'); filters();
+  construirSetores();
 }
 function action(text,fn) { const b=node('button',text); b.type='button'; listen(b,'click',fn); return b; }
 const actionPaths={
@@ -330,6 +331,7 @@ function closePreview() {
 listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; breadcrumb(); (opener?.isConnected?opener:$('q')).focus(); });
 async function openPreview(d,button) {
   closePreview(); previewId=d.id; opener=button; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
+  recenteAdicionar('documento',d.id); renderRecentes();
   $('titulo-detalhe').textContent=d.titulo; breadcrumb(); $('voltar').focus();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
   box.textContent='Carregando prévia…';
@@ -381,42 +383,161 @@ function pastaEstado() {
   const s=p&&find(subs,p.subgrupoId);
   $('caminho-pasta').textContent=s?subPath(s):'';
 }
-function openFolder(id) { aberta=id; render(); $('titulo-pasta').focus(); }
+function openFolder(id) { aberta=id; recenteAdicionar('pasta',id); render(); $('titulo-pasta').focus(); }
 function render() {
   pastaEstado();
+  marcarSetorAtivo();
   if (view==='biblioteca') breadcrumb();
   const list=$('lista'); list.replaceChildren();
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=$('q').value.trim();
-  if (!aberta && !query) for (const p of pastas.filter(p=>matches(p.subgrupoId))) {
-    const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div'), total=p.totalDocumentos??0; title.className='item-texto';
-    const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
-    title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)${total?'':' · Pasta vazia'}`),open);
-    row.append(pastaCapa(),title); list.append(row);
-  }
+  if (!aberta && !query) for (const p of pastas.filter(p=>matches(p.subgrupoId))) list.append(cartaoPasta(p));
   for (const d of docs) {
-    const sub=find(subs,d.subgrupoId);
     if (!matches(d.subgrupoId)) continue;
     if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
     if (query && !d.titulo.toLowerCase().includes(query.toLowerCase())) continue;
-    const row=node('li',''), title=node('div'), open=action('',()=>openPreview(d,open)); title.className='item-texto';
-    open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
-    const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
-    const metadados=d.temArquivo===false ? `${caminho} · Sem arquivo` : caminho;
-    title.append(node('strong',d.titulo),node('small',metadados),open);
-    const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
-    if (writer()) {
-      if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
-      const verb=d.arquivado?'Restaurar':'Arquivar'; acoes.append(action(verb,async()=>{
-        if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
-        await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); await search(); notice('Situação do documento atualizada.');
-      }));
-    }
-    for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
-    row.append(pastaCapa(),title,acoes); list.append(row);
+    list.append(cartaoDocumento(d));
   }
   if (aberta && !docs.some(d=>String(d.pastaId)===String(aberta) && matches(d.subgrupoId) && (!query || d.titulo.toLowerCase().includes(query.toLowerCase())))) { const linha=node('li',''); linha.append(node('small','Pasta vazia')); list.append(linha); }
   if (!list.children.length) list.append(node('li','Nenhum documento encontrado.'));
+  renderRecentes();
+}
+function cartaoPasta(p) {
+  const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div'), total=p.totalDocumentos??0;
+  title.className='item-texto';
+  const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
+  title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)${total?'':' · Pasta vazia'}`),open);
+  row.append(pastaCapa(),title);
+  return row;
+}
+function cartaoDocumento(d) {
+  const sub=find(subs,d.subgrupoId), row=node('li',''), title=node('div'), open=action('',()=>openPreview(d,open));
+  title.className='item-texto'; open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
+  const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
+  title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
+  const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
+  if (writer()) {
+    if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
+    const verb=d.arquivado?'Restaurar':'Arquivar'; acoes.append(action(verb,async()=>{
+      if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
+      await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); await search(); notice('Situação do documento atualizada.');
+    }));
+  }
+  for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
+  row.append(pastaCapa(),title,acoes);
+  return row;
+}
+const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', recentesChave='gp:recentes';
+let recentes=recentesLer(), nosArvore=new Map(), expandidos=new Set();
+function svgIcone(d,classe) {
+  const svg=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');
+  svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
+  if (classe) svg.setAttribute('class',classe);
+  path.setAttribute('d',d); svg.append(path); return svg;
+}
+function contagensArvore() {
+  const cont=new Map(), soma=(k,n)=>{ if(k==null) return; const key=String(k); cont.set(key,(cont.get(key)??0)+n); };
+  let total=0;
+  for (const p of pastas) {
+    const n=p.totalDocumentos??0; if (!n) continue;
+    const s=find(subs,p.subgrupoId), g=s && find(grupos,s.grupoId);
+    total+=n; soma(s?.id,n); soma(g?.id,n); soma(g?.setorId,n);
+  }
+  cont.set('todos',total);
+  return cont;
+}
+function noArvore(chave,texto,contagem,comFilhos) {
+  const li=node('li',''), linha=node('div',''), alvo=node('button',''), rotulo=node('span',texto), cont=node('span',String(contagem));
+  li.className='arvore-no'; linha.className='arvore-item'; alvo.type='button'; alvo.className='arvore-alvo'; rotulo.className='arvore-rotulo'; cont.className='arvore-contagem';
+  alvo.append(svgIcone(iconePastaTraco,'arvore-icone'),rotulo,cont); linha.append(alvo);
+  const dado={li,alvo,lista:null,seta:null}; nosArvore.set(chave,dado);
+  if (comFilhos) {
+    const lista=node('ul',''), seta=node('button','');
+    lista.className='arvore-filhos'; seta.type='button'; seta.className='arvore-seta'; seta.append(svgIcone(iconeSetaBaixo));
+    const abrir=v=>{ lista.hidden=!v; seta.setAttribute('aria-expanded',String(v)); seta.setAttribute('aria-label',`${v?'Recolher':'Expandir'} ${texto}`); v?expandidos.add(chave):expandidos.delete(chave); };
+    seta.addEventListener('click',()=>abrir(lista.hidden));
+    linha.append(seta); li.append(lista); dado.lista=lista; dado.seta=seta;
+    abrir(expandidos.has(chave));
+  }
+  return dado;
+}
+function construirSetores() {
+  nosArvore=new Map();
+  const cont=contagensArvore(), itens=[];
+  const todos=noArvore('todos','Todos os setores',cont.get('todos')??0,false);
+  todos.alvo.addEventListener('click',()=>aplicarSetor(null,null,null));
+  itens.push(todos.li);
+  for (const setor of setores) {
+    const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
+    const noS=noArvore('s:'+setor.id,setor.nome,cont.get(String(setor.id))??0,gs.length>0);
+    noS.alvo.addEventListener('click',()=>aplicarSetor(setor.id,null,null));
+    for (const g of gs) {
+      const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
+      const noG=noArvore('g:'+g.id,g.nome,cont.get(String(g.id))??0,ss.length>0);
+      noG.alvo.addEventListener('click',()=>aplicarSetor(setor.id,g.id,null));
+      for (const s of ss) {
+        const noU=noArvore('u:'+s.id,s.nome,cont.get(String(s.id))??0,false);
+        noU.alvo.addEventListener('click',()=>aplicarSetor(setor.id,g.id,s.id));
+        noG.lista.append(noU.li);
+      }
+      noS.lista.append(noG.li);
+    }
+    itens.push(noS.li);
+  }
+  $('arvore-setores').replaceChildren(...itens);
+  marcarSetorAtivo();
+}
+function marcarSetorAtivo() {
+  for (const n of nosArvore.values()) { n.alvo.classList.remove('ativo'); n.alvo.removeAttribute('aria-current'); }
+  const chave=!applied.fs && !applied.fg && !applied.fu ? 'todos' : applied.fu ? 'u:'+applied.fu : applied.fg ? 'g:'+applied.fg : 's:'+applied.fs;
+  const n=nosArvore.get(chave);
+  if (n) { n.alvo.classList.add('ativo'); n.alvo.setAttribute('aria-current','true'); }
+}
+function expandir(chave) {
+  const n=nosArvore.get(chave);
+  if (!n?.lista || !n.lista.hidden) return;
+  n.lista.hidden=false; n.seta.setAttribute('aria-expanded','true'); n.seta.setAttribute('aria-label',`Recolher ${n.alvo.querySelector('.arvore-rotulo').textContent}`); expandidos.add(chave);
+}
+function aplicarSetor(fs,fg,fu) {
+  applied.fs=fs==null?'':String(fs); applied.fg=fg==null?'':String(fg); applied.fu=fu==null?'':String(fu);
+  $('fs').value=applied.fs; filters();
+  $('fg').value=applied.fg; filters();
+  $('fu').value=applied.fu;
+  if (applied.fs) expandir('s:'+applied.fs);
+  if (applied.fg) expandir('g:'+applied.fg);
+  render();
+}
+function recentesLer() {
+  try { const a=JSON.parse(localStorage.getItem(recentesChave)||'[]'); return Array.isArray(a)?a.filter(x=>x && (x.tipo==='pasta'||x.tipo==='documento') && x.id!=null).slice(0,6):[]; } catch { return []; }
+}
+function recenteAdicionar(tipo,id) {
+  const chave=String(id);
+  recentes=[{tipo,id:chave},...recentes.filter(x=>!(x.tipo===tipo && x.id===chave))].slice(0,6);
+  try { localStorage.setItem(recentesChave,JSON.stringify(recentes)); } catch {}
+}
+function cartaoRecente(item) {
+  const row=node('li',''), title=node('div'); title.className='item-texto'; let open;
+  if (item.pasta) {
+    const p=item.pasta, s=find(subs,p.subgrupoId), total=p.totalDocumentos??0;
+    open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
+    title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)`),open);
+  } else {
+    const d=item.documento, s=find(subs,d.subgrupoId);
+    open=action('',()=>openPreview(d,open)); open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
+    title.append(node('strong',d.titulo),node('small',s?subPath(s):'Subgrupo não disponível'),open);
+  }
+  row.append(pastaCapa(),title);
+  return row;
+}
+function renderRecentes() {
+  const caixa=$('recentes'), lista=$('lista-recentes'), itens=[];
+  for (const r of recentes) {
+    if (r.tipo==='pasta') { const p=find(pastas,r.id); if (p) itens.push({pasta:p}); }
+    else { const d=find(docs,r.id); if (d && !d.arquivado) itens.push({documento:d}); }
+  }
+  const mostrar=itens.length>0 && !aberta && !$('q').value.trim() && !applied.fs && !applied.fg && !applied.fu;
+  caixa.hidden=!mostrar;
+  lista.replaceChildren(...(mostrar?itens.map(cartaoRecente):[]));
 }
 async function search() {
   const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:$('q').value.trim(),arquivados:applied.situacao}));
