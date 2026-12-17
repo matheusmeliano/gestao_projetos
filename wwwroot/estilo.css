@@ -232,6 +232,7 @@ dialog h2:focus{outline:none}
 #lista li.acoes-abertas .item-acoes{display:flex}
 #lista li.acoes-abertas{z-index:5}
 .menu-acao{position:absolute;top:.55rem;right:.55rem;z-index:4;display:grid;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:#eef3f9;color:#075599;cursor:pointer}
+#lista .menu-acao:hover{background:#eef3f9;color:#075599}
 .menu-acao svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #biblioteca.pasta #lista{margin-top:1.5rem}
