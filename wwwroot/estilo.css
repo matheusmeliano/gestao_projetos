@@ -187,7 +187,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #busca button{display:grid;place-items:center;min-height:2.75rem;border:0;border-radius:.35rem;background:transparent;color:#123e69}
 #busca button:focus-visible{outline-offset:-4px}
 #modal-filtros{width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
-#modal-filtros::backdrop{background:rgba(13,53,96,.25)}
+#modal-filtros::backdrop{background:rgba(13,53,96,.45)}
 #form-filtros{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:0}
 #visualizacao{margin:0 0 1rem;padding:0;border:0}
 #visualizacao label{display:inline-flex;align-items:center;min-height:2.75rem;margin-right:1rem;cursor:pointer}
@@ -284,7 +284,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319344e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .7rem center;background-size:1.05rem 1.05rem;padding-right:2.3rem}
 #envio-anexos{position:fixed;left:50%;bottom:5.1rem;transform:translateX(-50%);z-index:30;display:grid;align-content:start;gap:.6rem;width:min(38rem,92vw);max-height:calc(100dvh - 10.1rem);margin:0;padding:.3rem;overflow-y:auto;overscroll-behavior:contain;list-style:none;scrollbar-width:none;-ms-overflow-style:none}
 #envio-anexos::-webkit-scrollbar{width:0;height:0}
-body::after{content:'';position:fixed;inset:0;z-index:29;background:rgba(13,53,96,.25);opacity:0;transition:opacity .3s ease;pointer-events:none}
+body::after{content:'';position:fixed;inset:0;z-index:29;background:rgba(13,53,96,.45);opacity:0;transition:opacity .3s ease;pointer-events:none}
 body:has(#envio-anexos:not([hidden]))::after{opacity:1}
 .anexo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.9rem;padding:.85rem 1rem;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
 .anexo-icone{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:.6rem;background:#e8f1f9;color:#075599}
