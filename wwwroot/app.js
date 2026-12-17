@@ -308,8 +308,10 @@ const actionPaths={
 function documentAction(control) {
   const ns='http://www.w3.org/2000/svg', icon=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
   icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false');
-  path.setAttribute('d',actionPaths[control.textContent]); icon.append(path); control.prepend(icon);
-  control.classList.add('acao-documento'); return control;
+  const label=control.textContent;
+  path.setAttribute('d',actionPaths[label]); icon.append(path);
+  control.textContent=''; control.setAttribute('aria-label',label); control.setAttribute('title',label);
+  control.append(icon); control.classList.add('acao-documento'); return control;
 }
 const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
 function downloadLink(d) {
