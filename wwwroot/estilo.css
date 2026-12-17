@@ -221,7 +221,6 @@ dialog h2:focus{outline:none}
 @media (hover:hover) and (pointer:fine){:is(#lista,#lista-recentes) li:hover .abrir-previa::after,:is(#lista,#lista-recentes) li:hover .abrir-pasta::after{opacity:1;transition:opacity .18s ease 5s}}
 #lista .acao-documento{position:relative;z-index:1}
 #cabecalho-pasta{display:flex;align-items:center;gap:.9rem;margin:0}
-.pasta-desenho{width:3rem;height:auto;flex:none}
 .pasta-identificacao{display:grid;gap:.3rem;min-width:0}
 .pasta-capa{width:var(--capa-pasta,clamp(4.25rem,15vw,6.5rem));height:auto;flex:none;align-self:center}
 #biblioteca #lista li:has(.abrir-previa),#biblioteca #lista li:has(.abrir-pasta){display:flex;flex-direction:column;align-items:stretch;gap:.75rem;padding:1.1rem 1.25rem;overflow-wrap:anywhere}
