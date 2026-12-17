@@ -366,18 +366,22 @@ async function openPreview(d,button) {
     else throw Error();
   } catch (err) { if (!request.signal.aborted) box.replaceChildren(node('p',messages.get(err)??'Não foi possível carregar a prévia.'),link); }
 }
-function openFolder(id) { aberta=id; render(); }
+function pastaEstado() {
+  const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
+  $('biblioteca').classList.toggle('pasta',!!p);
+  cabecalho.hidden=!p;
+  $('titulo-pasta').textContent=p?.nome??'';
+  const s=p&&find(subs,p.subgrupoId);
+  $('caminho-pasta').textContent=s?subPath(s):'';
+}
+function openFolder(id) { aberta=id; render(); $('voltar-pasta').focus(); }
+listen($('voltar-pasta'),'click',()=>{ aberta=null; render(); $('q').focus(); });
 function render() {
+  pastaEstado();
   if (view==='biblioteca') breadcrumb();
   const list=$('lista'); list.replaceChildren();
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=$('q').value.trim();
-  if (aberta) {
-    const p=find(pastas,aberta), row=node('li','voltar-pasta'), s=p&&find(subs,p.subgrupoId);
-    row.append(action('Voltar',()=>{ aberta=null; render(); }), node('strong',p?.nome??'Pasta'));
-    if (s) row.append(node('small',subPath(s)));
-    list.append(row);
-  }
   if (!aberta && !query) for (const p of pastas.filter(p=>matches(p.subgrupoId))) {
     const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div',''), total=p.totalDocumentos??0;
     const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
@@ -438,7 +442,7 @@ function breadcrumb(tab) {
       if (tab) path.push([tab]);
     }
   }
-  $('trilha').parentElement.hidden=view==='biblioteca';
+  $('trilha').parentElement.hidden=view==='biblioteca' && !find(pastas,aberta);
   $('trilha').replaceChildren(...path.map(([label,go],i)=>{
     const li=node('li','');
     if (i===path.length-1) { li.textContent=label; li.setAttribute('aria-current','page'); }
