@@ -250,7 +250,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #biblioteca #lista li{padding-block:1.1rem}
 #biblioteca #lista li:last-child:not(:has(.pasta-capa)){padding-bottom:0}
 #setores{display:grid;gap:.15rem;align-self:start;padding:.75rem;background:white;border:1px solid #d4dfeb;border-radius:.7rem}
-@media(min-width:900px){.linha-trilha{position:sticky;top:0;z-index:15}#setores{position:sticky;top:calc(4.9rem + 2px)}}
+@media(min-width:900px){#setores{position:sticky;top:-1.5rem}}
 #arvore-setores,.arvore-filhos{margin:0;padding:0;list-style:none}
 .arvore-filhos{padding-inline-start:1rem}
 .arvore-item{display:flex;align-items:center;gap:.25rem}
