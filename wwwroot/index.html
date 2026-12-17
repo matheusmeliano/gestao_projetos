@@ -30,8 +30,8 @@
 <div class="conteudo-biblioteca">
 <div class="intro-biblioteca"><p>Consulte os documentos disponíveis para seu perfil.</p><button id="abrir-filtros" type="button" aria-haspopup="dialog" aria-controls="modal-filtros">Filtros</button></div>
 <form id="busca"><label for="q">Buscar por título</label><div class="campo-titulo"><input id="q" type="search" maxlength="240" placeholder="Buscar documentos por título"><button type="submit" aria-label="Buscar por título"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div></form>
-<dialog id="modal-filtros" aria-labelledby="titulo-filtros"><h2 id="titulo-filtros">Filtros da Biblioteca</h2>
-<form id="form-filtros"><label>Situação<select autofocus id="situacao"><option value="false">Ativos</option><option value="true">Arquivados</option></select></label><label>Setor<select id="fs"></select></label><label>Grupo<select id="fg"></select></label><label>Subgrupo<select id="fu"></select></label><div class="acoes-filtros"><button type="submit">Aplicar</button><button id="cancelar-filtros" type="button">Cancelar</button></div></form></dialog>
+<dialog id="modal-filtros" aria-labelledby="titulo-filtros"><h2 id="titulo-filtros" tabindex="-1" autofocus>Filtros da Biblioteca</h2>
+<form id="form-filtros"><label>Situação<select id="situacao"><option value="false">Ativos</option><option value="true">Arquivados</option></select></label><label>Setor<select id="fs"></select></label><label>Grupo<select id="fg"></select></label><label>Subgrupo<select id="fu"></select></label><div class="acoes-filtros"><button type="submit">Aplicar</button><button id="cancelar-filtros" type="button">Cancelar</button></div></form></dialog>
 <div id="recentes" aria-label="Publicações recentes" hidden>
 <p class="banner-recentes"><span><strong>Recentes</strong><small>Pastas publicadas recentemente.</small></span></p>
 <ul id="lista-recentes"></ul>

@@ -702,7 +702,7 @@ async function openPortal() {
 async function enterPortal() {
   renderIdentity();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
-  $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false; $('q').focus();
+  $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false;
   const s=takeState();
   if (!s) return navigate('biblioteca');
   $('q').value=$('termo-topo').value=typeof s.q==='string'?s.q:'';

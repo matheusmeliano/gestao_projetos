@@ -195,6 +195,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #busca button:focus-visible{outline-offset:-4px}
 #modal-filtros{width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
 #modal-filtros::backdrop{background:rgba(13,53,96,.45)}
+#titulo-filtros:focus{outline:none}
 #form-filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-bottom:0}
 #form-filtros label{gap:.35rem}
 #form-filtros :is(input,select){border-radius:.75rem}
