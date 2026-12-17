@@ -209,7 +209,8 @@ dialog h2:focus{outline:none}
 :is(#lista,#lista-recentes) li:has(.abrir-previa),:is(#lista,#lista-recentes) li:has(.abrir-pasta){position:relative;isolation:isolate}
 :is(#lista,#lista-recentes) .abrir-previa,:is(#lista,#lista-recentes) .abrir-pasta{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;background:transparent}
 @media (hover:hover) and (pointer:fine){
-  #biblioteca #lista li:hover .abrir-previa,#biblioteca #lista li:hover .abrir-pasta,#lista-recentes li:hover .abrir-previa,#lista-recentes li:hover .abrir-pasta{background:rgba(24,90,150,.055)}
+  #biblioteca #lista li:hover .abrir-previa,#biblioteca #lista li:hover .abrir-pasta,#lista-recentes li:hover .abrir-previa,#lista-recentes li:hover .abrir-pasta{background:transparent}
+  #biblioteca #lista li:has(.abrir-previa):hover,#biblioteca #lista li:has(.abrir-pasta):hover,#lista-recentes li:hover{background:#fffdf6}
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   #lista .abrir-previa,#lista .abrir-pasta{transition:background-color .16s ease}
