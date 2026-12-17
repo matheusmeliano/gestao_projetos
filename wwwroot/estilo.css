@@ -205,7 +205,8 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
   #lista .abrir-previa,#lista .abrir-pasta{transition:background-color .16s ease}
 }
 #lista .acao-documento{position:relative;z-index:1}
-#cabecalho-pasta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:0}
+#cabecalho-pasta{display:grid;gap:.3rem;margin:0}
+#biblioteca.pasta #lista{margin-top:1.5rem}
 #visualizacao:has(#modo-blocos:checked) ~ #lista .abrir-previa::before,#visualizacao:has(#modo-blocos:checked) ~ #lista .abrir-pasta::before{content:'';position:absolute;bottom:100%;left:-1px;width:35%;height:.6rem}
 #biblioteca #lista .acao-documento{display:inline-flex;align-items:center;gap:.3em;padding:0;border:0;background:transparent;color:LinkText;font:inherit;text-decoration:none;cursor:pointer}
 @media (hover:hover){#biblioteca #lista .acao-documento:hover{text-decoration:underline}}

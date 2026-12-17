@@ -374,8 +374,7 @@ function pastaEstado() {
   const s=p&&find(subs,p.subgrupoId);
   $('caminho-pasta').textContent=s?subPath(s):'';
 }
-function openFolder(id) { aberta=id; render(); $('voltar-pasta').focus(); }
-listen($('voltar-pasta'),'click',()=>{ aberta=null; render(); $('q').focus(); });
+function openFolder(id) { aberta=id; render(); $('titulo-pasta').focus(); }
 function render() {
   pastaEstado();
   if (view==='biblioteca') breadcrumb();
