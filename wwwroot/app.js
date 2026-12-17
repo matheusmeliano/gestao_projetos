@@ -98,10 +98,12 @@ function anexoSumir(ms) {
 }
 function anexoFecharTodos() {
   const cartoes=[...anexos.children];
-  if (!cartoes.length) { anexos.hidden=true; return; }
+  if (!cartoes.length) { anexos.hidden=true; return 0; }
   clearTimeout(anexoTimer);
-  cartoes.forEach((li,i)=>setTimeout(()=>li.classList.add('anexo-saindo'),i*90));
-  setTimeout(()=>{ for (const li of cartoes) li.remove(); if (!anexos.children.length) anexos.hidden=true; },(cartoes.length-1)*90+340);
+  cartoes.forEach((li,i)=>setTimeout(()=>li.classList.add('anexo-saindo'),i*140));
+  const total=(cartoes.length-1)*140+360;
+  setTimeout(()=>{ for (const li of cartoes) li.remove(); if (!anexos.children.length) anexos.hidden=true; },total);
+  return total;
 }
 function larguraAcao(botao) {
   const medida=botao.cloneNode(true);
@@ -115,10 +117,14 @@ function larguraAcao(botao) {
 function acaoEnvioAtualizar() {
   const b=$('acao-envio');
   if (!b) return;
-  b.textContent=anexosFixados ? 'Enviar documento' : selecionados.length>1 ? 'Salvar documentos' : 'Salvar documento';
+  const varios=selecionados.length>1;
+  b.textContent=anexosFixados ? (varios ? 'Enviar documentos' : 'Enviar documento') : (varios ? 'Salvar documentos' : 'Salvar documento');
   b.style.maxWidth=anexosFixados ? larguraAcao(b)+'px' : '';
 }
-function fixarAnexos() { anexosFixados=true; anexoFecharTodos(); acaoEnvioAtualizar(); }
+function fixarAnexos() {
+  anexosFixados=true;
+  anexoTimer=setTimeout(acaoEnvioAtualizar,anexoFecharTodos());
+}
 function anexosRender() {
   anexoLimpar();
   if (selecionados.length) { if (!anexosFixados) for (const f of selecionados) anexoNovo(f.name,`Pronto para enviar (${tamanhoArquivo(f.size)} de 100 MB)`,null,()=>limparSelecionado(f)); return; }
