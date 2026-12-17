@@ -230,14 +230,14 @@ dialog h2:focus{outline:none}
 #biblioteca #lista .acao-documento{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:transparent;color:#075599;font:inherit;text-decoration:none;cursor:pointer}
 @media (hover:hover){#biblioteca #lista .acao-documento:hover{background:#eef3f9;color:#075599}}
 #biblioteca #lista .acao-documento svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#biblioteca #lista{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.6rem 1rem;padding-top:.65rem}
+#biblioteca #lista{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.1rem 1rem;margin:1rem 0 0;padding-top:0}
 @media(min-width:721px){#biblioteca{--colunas-pastas:2}}
 @media(min-width:1024px){#biblioteca{--colunas-pastas:3}}
 @media(min-width:1440px){#biblioteca{--colunas-pastas:4}}
 #biblioteca #lista{--capa-pasta:3.25rem}
 #biblioteca #lista li:has(.pasta-capa){border:1px solid #f0e2b8;border-radius:.75rem}
 @media (hover:hover){#biblioteca #lista li:has(.pasta-capa):hover{background:#fffdf6}}
-#biblioteca #lista li{padding-block:1.25rem}
+#biblioteca #lista li{padding-block:1.1rem}
 #biblioteca #lista li:last-child:not(:has(.pasta-capa)){padding-bottom:0}
 #setores{display:grid;gap:.15rem;align-self:start;padding:.75rem;background:white;border:1px solid #d4dfeb;border-radius:.7rem}
 @media(min-width:900px){#setores{position:sticky;top:1rem}}
