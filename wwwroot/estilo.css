@@ -182,7 +182,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 .conteudo-biblioteca{min-width:0;background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:clamp(.9rem,2vw,1.5rem)}
 #biblioteca .intro-biblioteca{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
 #biblioteca .intro-biblioteca p{margin:0}
-#abrir-filtros{display:inline-flex;align-items:center;gap:.5rem;min-height:0;padding:.45rem .85rem;border:1px solid #c6d7e6;border-radius:.5rem;background:white;color:#19344e;font-weight:500}
+#abrir-filtros{display:inline-flex;align-items:center;gap:.5rem;min-height:0;padding:.45rem .85rem;border:1px solid #c6d7e6;border-radius:.75rem;background:white;color:#19344e;font-weight:500}
 #abrir-filtros:hover:not(:disabled){background:#edf4fa;color:#19344e}
 #biblioteca.pasta .intro-biblioteca,#biblioteca.pasta #busca{display:none}
 #cabecalho-pasta h2{margin:0;font-size:1.35rem;line-height:1.2}
