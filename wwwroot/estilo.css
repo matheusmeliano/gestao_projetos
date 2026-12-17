@@ -183,7 +183,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #busca button{display:grid;place-items:center;min-height:2.75rem;border:0;border-radius:.35rem;background:transparent;color:#123e69}
 #busca button:focus-visible{outline-offset:-4px}
 #modal-filtros{width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
-#modal-filtros::backdrop{background:rgb(18 40 64 / 55%)}
+#modal-filtros::backdrop{background:rgba(13,53,96,.25)}
 #form-filtros{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:0}
 #visualizacao{margin:0 0 1rem;padding:0;border:0}
 #visualizacao label{display:inline-flex;align-items:center;min-height:2.75rem;margin-right:1rem;cursor:pointer}
