@@ -449,7 +449,7 @@ function contagensArvore() {
 function noArvore(chave,texto,contagem,comFilhos) {
   const li=node('li',''), linha=node('div',''), alvo=node('button',''), rotulo=node('span',texto), cont=node('span',String(contagem));
   li.className='arvore-no'; linha.className='arvore-item'; alvo.type='button'; alvo.className='arvore-alvo'; rotulo.className='arvore-rotulo'; cont.className='arvore-contagem';
-  alvo.append(svgIcone(iconePastaTraco,'arvore-icone'),rotulo,cont); linha.append(alvo);
+  alvo.append(svgIcone(iconePastaTraco,'arvore-icone'),rotulo,cont); linha.append(alvo); li.append(linha);
   const dado={li,alvo,lista:null,seta:null}; nosArvore.set(chave,dado);
   if (comFilhos) {
     const lista=node('ul',''), seta=node('button','');

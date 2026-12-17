@@ -177,9 +177,9 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 @media(min-width:721px){header{position:sticky;top:0;z-index:20}}
 #saudacao{flex:1 1 auto;min-width:0;margin:0;color:#075599;font-size:clamp(1rem,1.6vw,1.15rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 #portal:has(> #biblioteca[hidden]) #saudacao,#portal:has(> #biblioteca.pasta) #saudacao{display:none}
-#biblioteca{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;padding:clamp(1.25rem,3vw,2.5rem)}
+#biblioteca{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;padding:clamp(1.25rem,3vw,2.5rem);background:transparent;border:0}
 @media(min-width:900px){#biblioteca{grid-template-columns:minmax(15rem,17rem) minmax(0,1fr);align-items:start}}
-.conteudo-biblioteca{min-width:0}
+.conteudo-biblioteca{min-width:0;background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:clamp(1rem,3vw,2rem)}
 #biblioteca .intro-biblioteca{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
 #biblioteca .intro-biblioteca p{margin:0}
 #biblioteca.pasta .intro-biblioteca,#biblioteca.pasta #busca{display:none}
