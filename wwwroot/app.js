@@ -635,8 +635,9 @@ async function switchBase(id) {
 function renderIdentity() {
   fillBases($('base-topo'));
   $('base-seletor').hidden=!(me.bases ?? []).length;
-  const [primeiroNome]=(me.nomePreferido?.trim() || me.nome?.trim() || '').split(/\s+/, 1);
-  $('saudacao').textContent=primeiroNome ? `Olá! Seja bem-vindo(a), ${primeiroNome}.` : 'Olá! Seja bem-vindo(a).';
+  const partes=(me.nomePreferido?.trim() || me.nome?.trim() || '').split(/\s+/).filter(Boolean);
+  const exibicao=partes.length>1 ? `${partes[0]} ${partes[partes.length-1]}` : (partes[0] ?? '');
+  $('saudacao').textContent=exibicao ? `Olá! Seja bem-vindo(a), ${exibicao}.` : 'Olá! Seja bem-vindo(a).';
   const rotulo=`Minha conta${me.nomePreferido ? ' · '+me.nomePreferido : ''} (${rotuloPerfil(me.perfil)})`;
   $('identidade').title=rotulo; $('identidade').setAttribute('aria-label',rotulo);
   renderAvatar();
