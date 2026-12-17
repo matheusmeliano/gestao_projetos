@@ -96,7 +96,8 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 @media(max-width:720px){#excluir:not([hidden]),#remocao{grid-template-columns:minmax(0,1fr);gap:.75rem}}
 #enviar #doc{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
 #enviar #doc .acoes-envio{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:31;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1rem;width:min(38rem,92vw);margin:0}
-#enviar #doc .acoes-envio button{min-width:11rem;border-radius:.75rem}
+body:has(#envio-anexos[hidden]) #enviar #doc .acoes-envio{display:none}
+#enviar #doc .acoes-envio button{flex:1 1 auto;width:100%;min-width:0;border-radius:.75rem}
 #enviar #rotuloArquivo{border-radius:.75rem}
 #enviar #doc input,#enviar #doc select{border-radius:.75rem}
 #enviar #doc .campo-bases{grid-column:1/-1;border-radius:.75rem}
