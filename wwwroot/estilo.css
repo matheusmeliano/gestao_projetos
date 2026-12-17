@@ -353,6 +353,12 @@ body:has(#envio-anexos:not([hidden]))::after{opacity:1}
 .remover-anexo:hover:not(:disabled){background:#fbeaea;color:#8e1c1c}
 label:has(select){pointer-events:none}
 label:has(select) select,label:has(select) input{pointer-events:auto}
+#campo-subgrupo{position:relative}
+#opcoes-subgrupo{position:absolute;top:calc(100% + .35rem);left:0;right:0;z-index:26;max-height:15rem;overflow-y:auto;margin:0;padding:.25rem;list-style:none;background:white;border:1px solid #829ab2;border-radius:.75rem;box-shadow:0 10px 26px rgba(16,62,105,.18)}
+#opcoes-subgrupo li{margin:0;padding:0}
+#opcoes-subgrupo button{display:block;width:100%;min-height:0;padding:.5rem .7rem;border:0;border-radius:.5rem;background:none;color:#19344e;font:inherit;font-weight:500;text-align:left;cursor:pointer}
+#opcoes-subgrupo button:hover,#opcoes-subgrupo button:focus-visible{background:#edf4fa}
+#opcoes-subgrupo .subgrupo-vazio{padding:.5rem .7rem;color:#5a7186;font-size:.9rem;font-weight:500}
 @supports (appearance: base-select){
   select,::picker(select){appearance:base-select}
   select,#base-seletor select{background-image:none;padding-right:.7rem}
