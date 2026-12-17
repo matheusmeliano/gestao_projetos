@@ -403,7 +403,7 @@ function render() {
   const list=$('lista'); list.replaceChildren();
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=$('q').value.trim();
-  if (!aberta && !query) for (const p of [...pastas].filter(p=>matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,20)) list.append(cartaoPasta(p));
+  if (!aberta && !query) for (const p of [...pastas].filter(p=>matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
   for (const d of docs) {
     if (!matches(d.subgrupoId)) continue;
     if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
@@ -531,7 +531,7 @@ function cartaoRecente(d) {
 }
 function renderRecentes() {
   const caixa=$('recentes'), lista=$('lista-recentes');
-  const itens=docs.filter(d=>d.dataUltimoAcesso).sort((a,b)=>new Date(b.dataUltimoAcesso)-new Date(a.dataUltimoAcesso)).slice(0,20);
+  const itens=docs.filter(d=>d.dataUltimoAcesso).sort((a,b)=>new Date(b.dataUltimoAcesso)-new Date(a.dataUltimoAcesso)).slice(0,8);
   const mostrar=itens.length>0 && !aberta && !$('q').value.trim();
   caixa.hidden=!mostrar;
   lista.replaceChildren(...(mostrar?itens.map(cartaoRecente):[]));
