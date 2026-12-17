@@ -1,4 +1,4 @@
-.linha-trilha{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem;margin:0;padding:.7rem 1rem;background:white;border:1px solid #d3e0ec;border-radius:.75rem;box-shadow:0 1px 2px rgba(16,62,105,.05)}
+.linha-trilha{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem;margin:0;padding:.7rem 1rem;min-height:calc(2.5rem + 1.4rem + 2px);background:white;border:1px solid #d3e0ec;border-radius:.75rem;box-shadow:0 1px 2px rgba(16,62,105,.05)}
 .linha-trilha nav{margin-left:0;gap:.7rem;min-width:0;max-width:100%}
 .icone-trilha{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;border-radius:.6rem;background:#075599;color:white}
 .icone-trilha svg{fill:none;stroke:currentColor}
