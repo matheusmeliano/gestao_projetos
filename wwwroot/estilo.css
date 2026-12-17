@@ -14,7 +14,6 @@ main:has(#portal:not([hidden])) > #aviso[hidden]{margin:0}
 body:has(#portal:not([hidden])){height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 main:has(#portal:not([hidden])){flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;max-width:none;width:100%;margin:0}
 #portal:not([hidden]){flex:1;display:flex;flex-direction:column;width:100%;max-width:96rem;margin-inline:auto}
-#rodape-portal{margin-top:auto;padding:1rem;text-align:center;font-size:.875rem}
 #trilha{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;list-style:none;margin:0;padding:0;font-size:1rem;font-weight:600;color:#123e69;overflow-wrap:anywhere}
 #trilha li+li::before{content:'';display:inline-block;width:.42em;height:.42em;margin-right:.7em;border:solid #7d94aa;border-width:2px 2px 0 0;transform:rotate(45deg);vertical-align:.12em}
 #trilha button{font:inherit;font-weight:inherit;color:inherit;background:none;border:0;padding:.2em 0;cursor:pointer}
