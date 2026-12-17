@@ -215,7 +215,7 @@ dialog h2:focus{outline:none}
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   #lista .abrir-previa,#lista .abrir-pasta{transition:background-color .16s ease}
 }
-:is(#lista,#lista-recentes) .abrir-previa::after,:is(#lista,#lista-recentes) .abrir-pasta::after{content:attr(data-nome);position:absolute;left:.4rem;right:.4rem;bottom:.4rem;padding:.4rem .55rem;border-radius:.5rem;background:#123e69;color:white;font-size:.85rem;font-weight:600;line-height:1.3;text-align:center;white-space:pre-line;overflow-wrap:anywhere;opacity:0;transition:opacity .18s ease 1.5s;pointer-events:none;z-index:2;box-shadow:0 6px 16px rgba(16,62,105,.3)}
+:is(#lista,#lista-recentes) .abrir-previa::after,:is(#lista,#lista-recentes) .abrir-pasta::after{content:attr(data-nome);position:absolute;left:.4rem;right:.4rem;bottom:.4rem;padding:.4rem .55rem;border-radius:.5rem;background:#123e69;color:white;font-size:.85rem;font-weight:600;line-height:1.3;text-align:center;white-space:pre-line;overflow-wrap:anywhere;opacity:0;transition:opacity .18s ease 1.5s;pointer-events:none;z-index:2}
 @media (hover:hover) and (pointer:fine){:is(#lista,#lista-recentes) li:hover .abrir-previa::after,:is(#lista,#lista-recentes) li:hover .abrir-pasta::after{opacity:1}}
 #lista .acao-documento{position:relative;z-index:1}
 #cabecalho-pasta{display:flex;align-items:center;gap:.9rem;margin:0}
