@@ -569,10 +569,6 @@ listen($('preferencia'),'submit',async()=>{
   if (edicao) { renderIdentity(); $('perfil-nome').textContent=me.nomePreferido?.trim() || ''; }
   else await enterPortal();
 });
-$('visualizacao').addEventListener('change',()=>{
-  if (!me) return;
-  try { localStorage.setItem(`gp.visualizacao.${me.id}`, $('modo-blocos').checked ? 'blocos' : 'lista'); } catch {}
-});
 async function carregarBasesLogin() {
   const sel=$('base-login');
   if (sel.options.length>1) return;
@@ -582,9 +578,6 @@ async function carregarBasesLogin() {
 }
 async function openPortal() {
   me=await api('me');
-  let blocos=false;
-  try { blocos=localStorage.getItem(`gp.visualizacao.${me.id}`)==='blocos'; } catch {}
-  (blocos ? $('modo-blocos') : $('visualizacao').querySelector('input:not(#modo-blocos)')).checked=true;
   $('validacao').hidden=true;
   document.querySelector('main').hidden=document.querySelector('header').hidden=false;
   $('senha').hidden=!!me.contaProtegida;
