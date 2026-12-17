@@ -366,9 +366,9 @@ async function openPreview(d,button) {
     else throw Error();
   } catch (err) { if (!request.signal.aborted) box.replaceChildren(node('p',messages.get(err)??'Não foi possível carregar a prévia.'),link); }
 }
-function iconePasta() {
+function pastaCapa() {
   const svg=document.createElementNS(svgNS,'svg'), desenho=document.createElementNS(svgNS,'use');
-  svg.setAttribute('class','pasta-icone'); svg.setAttribute('viewBox','0 0 64 56'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
+  svg.setAttribute('class','pasta-capa'); svg.setAttribute('viewBox','0 0 64 56'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
   desenho.setAttribute('href','#icone-pasta');
   svg.append(desenho);
   return svg;
@@ -389,30 +389,31 @@ function render() {
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=$('q').value.trim();
   if (!aberta && !query) for (const p of pastas.filter(p=>matches(p.subgrupoId))) {
-    const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div',''), total=p.totalDocumentos??0;
+    const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div','item-texto'), total=p.totalDocumentos??0;
     const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
     title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)${total?'':' · Pasta vazia'}`),open);
-    row.append(iconePasta(),title); list.append(row);
+    row.append(pastaCapa(),title); list.append(row);
   }
   for (const d of docs) {
     const sub=find(subs,d.subgrupoId);
     if (!matches(d.subgrupoId)) continue;
     if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
     if (query && !d.titulo.toLowerCase().includes(query.toLowerCase())) continue;
-    const row=node('li',''), title=node('div',''), open=action('',()=>openPreview(d,open));
+    const row=node('li',''), title=node('div','item-texto'), open=action('',()=>openPreview(d,open));
     open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
     const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
     const metadados=d.temArquivo===false ? `${caminho} · Sem arquivo` : caminho;
-    title.append(node('strong',d.titulo),node('small',metadados),open); row.append(title,downloadLink(d));
+    title.append(node('strong',d.titulo),node('small',metadados),open);
+    const acoes=node('div','item-acoes'); acoes.append(downloadLink(d));
     if (writer()) {
-      if (!d.arquivado) row.append(action('Editar',()=>navigate('enviar',d)));
-      const verb=d.arquivado?'Restaurar':'Arquivar'; row.append(action(verb,async()=>{
+      if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
+      const verb=d.arquivado?'Restaurar':'Arquivar'; acoes.append(action(verb,async()=>{
         if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
         await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); await search(); notice('Situação do documento atualizada.');
       }));
     }
-    for (const control of row.querySelectorAll(':scope > a,:scope > button')) documentAction(control);
-    list.append(row);
+    for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
+    row.append(pastaCapa(),title,acoes); list.append(row);
   }
   if (aberta && !docs.some(d=>String(d.pastaId)===String(aberta) && matches(d.subgrupoId) && (!query || d.titulo.toLowerCase().includes(query.toLowerCase())))) { const linha=node('li',''); linha.append(node('small','Pasta vazia')); list.append(linha); }
   if (!list.children.length) list.append(node('li','Nenhum documento encontrado.'));

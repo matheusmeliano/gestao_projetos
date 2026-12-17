@@ -208,19 +208,19 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #cabecalho-pasta{display:flex;align-items:center;gap:.9rem;margin:0}
 .pasta-desenho{width:3rem;height:auto;flex:none}
 .pasta-identificacao{display:grid;gap:.3rem;min-width:0}
-.pasta-icone{width:2.25rem;height:auto;flex:none}
-#visualizacao:has(#modo-blocos:checked) ~ #lista li:has(.pasta-icone) > div{flex:1 1 12rem;min-width:0}
+.pasta-capa{width:var(--capa-pasta,clamp(4.25rem,15vw,6.5rem));height:auto;flex:none}
+#biblioteca #lista li:has(.abrir-previa),#biblioteca #lista li:has(.abrir-pasta){display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;overflow-wrap:anywhere}
+#lista li .item-texto{display:grid;gap:.2rem;min-width:0;width:100%;flex:none}
+#lista li .item-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.1rem;min-width:0;flex:none}
 #biblioteca.pasta #lista{margin-top:1.5rem}
-#visualizacao:has(#modo-blocos:checked) ~ #lista .abrir-previa::before,#visualizacao:has(#modo-blocos:checked) ~ #lista .abrir-pasta::before{content:'';position:absolute;bottom:100%;left:-1px;width:35%;height:.6rem}
 #biblioteca #lista .acao-documento{display:inline-flex;align-items:center;gap:.3em;padding:0;border:0;background:transparent;color:LinkText;font:inherit;text-decoration:none;cursor:pointer}
 @media (hover:hover){#biblioteca #lista .acao-documento:hover{text-decoration:underline}}
 #biblioteca #lista .acao-documento svg{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #visualizacao:has(#modo-blocos:checked) ~ #lista{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.6rem 1rem;padding-top:.65rem}
 @media(min-width:721px){#biblioteca{--colunas-pastas:2}}
 @media(min-width:1024px){#biblioteca{--colunas-pastas:3}}
-#visualizacao:has(#modo-blocos:checked) ~ #lista li:has(> div){position:relative;align-content:start;padding:1rem;border:1px solid #86a9ca;border-radius:0 .55rem .55rem .55rem;background:#e7f1fb}
-#visualizacao:has(#modo-blocos:checked) ~ #lista li:has(> div)::before{content:'';position:absolute;bottom:100%;left:-1px;width:35%;height:.6rem;border-radius:.4rem .65rem 0 0;background:#3977ad}
-#visualizacao:has(#modo-blocos:checked) ~ #lista li div{flex:0 0 100%;min-width:0;overflow-wrap:anywhere}
+#visualizacao:has(#modo-blocos:checked) ~ #lista{--capa-pasta:min(9rem,68%)}
+#visualizacao:has(#modo-blocos:checked) ~ #lista li:has(.pasta-capa){padding:1rem;border:1px solid #f0e2b8;border-radius:.6rem;background:#fffdf6}
 #biblioteca #lista li{padding-block:1.25rem}
 #biblioteca #lista li:last-child{padding-bottom:0}
 #admin ul.hierarquia-lista{padding:0}
