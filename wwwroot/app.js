@@ -444,16 +444,18 @@ function render() {
 function cartaoPasta(p) {
   const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div'), total=p.totalDocumentos??0;
   title.className='item-texto';
-  const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
+  const caminho=s?subPath(s):'Subgrupo não disponível';
+  const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`); open.dataset.nome=`${p.nome}\n${caminho}`;
   const contagem=node('span',total?`${total} documento${total===1?'':'s'}`:'Pasta vazia'); contagem.className='item-contagem';
-  title.append(node('strong',p.nome),node('small',s?subPath(s):'Subgrupo não disponível'),contagem,open);
+  title.append(node('strong',p.nome),node('small',caminho),contagem,open);
   row.append(pastaCapa(),title);
   return row;
 }
 function cartaoDocumento(d) {
   const sub=find(subs,d.subgrupoId), row=node('li',''), title=node('div'), open=action('',()=>openPreview(d));
-  title.className='item-texto'; open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
+  title.className='item-texto'; open.className='abrir-previa';
   const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
+  open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`); open.dataset.nome=`${d.titulo}\n${caminho}`;
   title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
   if (writer()) {
@@ -550,7 +552,7 @@ function aplicarSetor(fs,fg,fu) {
 function cartaoRecente(d) {
   const row=node('li',''), title=node('div'), s=find(subs,d.subgrupoId);
   title.className='item-texto';
-  const open=action('',()=>openPreview(d)); open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
+  const open=action('',()=>openPreview(d)); open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`); open.dataset.nome=`${d.titulo}\n${s?subPath(s):'Subgrupo não disponível'}`;
   title.append(node('strong',d.titulo),node('small',s?subPath(s):'Subgrupo não disponível'),open);
   row.append(pastaCapa(),title);
   return row;
