@@ -401,7 +401,9 @@ function render() {
   const list=$('lista'); list.replaceChildren();
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=$('q').value.trim();
-  if (!aberta && !query) for (const p of pastas.filter(p=>matches(p.subgrupoId))) list.append(cartaoPasta(p));
+  const semFiltro=!applied.fs && !applied.fg && !applied.fu;
+  const pastasVisiveis=pastas.filter(p=>matches(p.subgrupoId) && (!semFiltro || p.dataUltimoAcesso)).sort((a,b)=>(Date.parse(b.dataUltimoAcesso)||0)-(Date.parse(a.dataUltimoAcesso)||0));
+  if (!aberta && !query) for (const p of pastasVisiveis) list.append(cartaoPasta(p));
   for (const d of docs) {
     if (!matches(d.subgrupoId)) continue;
     if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
@@ -410,7 +412,6 @@ function render() {
   }
   if (aberta && !docs.some(d=>String(d.pastaId)===String(aberta) && matches(d.subgrupoId) && (!query || d.titulo.toLowerCase().includes(query.toLowerCase())))) { const linha=node('li',''); linha.append(node('small','Pasta vazia')); list.append(linha); }
   if (!list.children.length) list.append(node('li','Nenhum documento encontrado.'));
-  renderRecentes();
 }
 function cartaoPasta(p) {
   const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div'), total=p.totalDocumentos??0;
@@ -516,21 +517,6 @@ function aplicarSetor(fs,fg,fu) {
   if (applied.fs) expandir('s:'+applied.fs);
   if (applied.fg) expandir('g:'+applied.fg);
   render();
-}
-function cartaoRecente(p) {
-  const row=node('li',''), title=node('div'), s=find(subs,p.subgrupoId), total=p.totalDocumentos??0;
-  title.className='item-texto';
-  const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
-  title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)`),open);
-  row.append(pastaCapa(),title);
-  return row;
-}
-function renderRecentes() {
-  const caixa=$('recentes'), lista=$('lista-recentes');
-  const itens=pastas.filter(p=>p.dataUltimoAcesso).sort((a,b)=>new Date(b.dataUltimoAcesso)-new Date(a.dataUltimoAcesso)).slice(0,6);
-  const mostrar=itens.length>0 && !aberta && !$('q').value.trim();
-  caixa.hidden=!mostrar;
-  lista.replaceChildren(...(mostrar?itens.map(cartaoRecente):[]));
 }
 async function search() {
   const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:$('q').value.trim(),arquivados:applied.situacao}));
@@ -724,7 +710,7 @@ async function enterPortal() {
   await navigate(s.view,null,s.adminTab);
 }
 listen($('marca-inicio'),'click',()=>{ aberta=null; return navigate('biblioteca'); });
-for (const b of buttons) listen(b,'click',()=>navigate(b.dataset.view));
+for (const b of buttons) listen(b,'click',()=>{ if (b.dataset.view==='biblioteca') aberta=null; return navigate(b.dataset.view); });
 listen($('base-topo'),'change',async e=>{
   const id=Number(e.currentTarget.value);
   if(!Number.isInteger(id) || id<=0 || id===me.baseId) return;
