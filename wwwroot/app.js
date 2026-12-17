@@ -366,6 +366,13 @@ async function openPreview(d,button) {
     else throw Error();
   } catch (err) { if (!request.signal.aborted) box.replaceChildren(node('p',messages.get(err)??'Não foi possível carregar a prévia.'),link); }
 }
+function iconePasta() {
+  const svg=document.createElementNS(svgNS,'svg'), desenho=document.createElementNS(svgNS,'use');
+  svg.setAttribute('class','pasta-icone'); svg.setAttribute('viewBox','0 0 64 56'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
+  desenho.setAttribute('href','#icone-pasta');
+  svg.append(desenho);
+  return svg;
+}
 function pastaEstado() {
   const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
   $('biblioteca').classList.toggle('pasta',!!p);
@@ -385,7 +392,7 @@ function render() {
     const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div',''), total=p.totalDocumentos??0;
     const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
     title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)${total?'':' · Pasta vazia'}`),open);
-    row.append(title); list.append(row);
+    row.append(iconePasta(),title); list.append(row);
   }
   for (const d of docs) {
     const sub=find(subs,d.subgrupoId);
