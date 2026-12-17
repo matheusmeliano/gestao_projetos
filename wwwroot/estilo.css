@@ -224,7 +224,7 @@ dialog h2:focus{outline:none}
 :is(#lista,#lista-recentes) li .item-texto strong{font-size:1.05rem;line-height:1.3}
 :is(#lista,#lista-recentes) li .item-texto small{line-height:1.35}
 :is(#lista,#lista-recentes) li .item-contagem{justify-self:start;padding:.1rem .6rem;border-radius:999px;background:#fff3d6;border:1px solid #f0dfae;color:#7a5a12;font-size:.78rem;font-weight:600;line-height:1.6}
-#lista li .item-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;min-width:0;flex:none}
+#lista li .item-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;min-width:0;flex:0 0 100%}
 #biblioteca.pasta #lista{margin-top:1.5rem}
 #biblioteca #lista .acao-documento{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:transparent;color:#075599;font:inherit;text-decoration:none;cursor:pointer}
 @media (hover:hover){#biblioteca #lista .acao-documento:hover{background:#eef3f9;color:#075599}}
