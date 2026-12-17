@@ -331,7 +331,6 @@ function closePreview() {
 listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; breadcrumb(); (opener?.isConnected?opener:$('q')).focus(); });
 async function openPreview(d,button) {
   closePreview(); previewId=d.id; opener=button; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
-  recenteAdicionar('documento',d.id); renderRecentes();
   $('titulo-detalhe').textContent=d.titulo; breadcrumb(); $('voltar').focus();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
   box.textContent='Carregando prévia…';
@@ -383,7 +382,7 @@ function pastaEstado() {
   const s=p&&find(subs,p.subgrupoId);
   $('caminho-pasta').textContent=s?subPath(s):'';
 }
-function openFolder(id) { aberta=id; recenteAdicionar('pasta',id); render(); $('titulo-pasta').focus(); }
+function openFolder(id) { aberta=id; render(); $('titulo-pasta').focus(); }
 function render() {
   pastaEstado();
   marcarSetorAtivo();
@@ -427,8 +426,8 @@ function cartaoDocumento(d) {
   row.append(pastaCapa(),title,acoes);
   return row;
 }
-const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', recentesChave='gp:recentes';
-let recentes=recentesLer(), nosArvore=new Map(), expandidos=new Set();
+const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6';
+let nosArvore=new Map(), expandidos=new Set();
 function svgIcone(d,classe) {
   const svg=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');
   svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
@@ -507,14 +506,6 @@ function aplicarSetor(fs,fg,fu) {
   if (applied.fg) expandir('g:'+applied.fg);
   render();
 }
-function recentesLer() {
-  try { const a=JSON.parse(localStorage.getItem(recentesChave)||'[]'); return Array.isArray(a)?a.filter(x=>x && (x.tipo==='pasta'||x.tipo==='documento') && x.id!=null).slice(0,6):[]; } catch { return []; }
-}
-function recenteAdicionar(tipo,id) {
-  const chave=String(id);
-  recentes=[{tipo,id:chave},...recentes.filter(x=>!(x.tipo===tipo && x.id===chave))].slice(0,6);
-  try { localStorage.setItem(recentesChave,JSON.stringify(recentes)); } catch {}
-}
 function cartaoRecente(item) {
   const row=node('li',''), title=node('div'); title.className='item-texto'; let open;
   if (item.pasta) {
@@ -530,12 +521,12 @@ function cartaoRecente(item) {
   return row;
 }
 function renderRecentes() {
-  const caixa=$('recentes'), lista=$('lista-recentes'), itens=[];
-  for (const r of recentes) {
-    if (r.tipo==='pasta') { const p=find(pastas,r.id); if (p) itens.push({pasta:p}); }
-    else { const d=find(docs,r.id); if (d && !d.arquivado) itens.push({documento:d}); }
-  }
-  const mostrar=itens.length>0 && !aberta && !$('q').value.trim() && !applied.fs && !applied.fg && !applied.fu;
+  const caixa=$('recentes'), lista=$('lista-recentes');
+  const itens=[
+    ...pastas.map(p=>({id:Number(p.id),cartao:{pasta:p}})),
+    ...docs.filter(d=>!d.arquivado).map(d=>({id:Number(d.id),cartao:{documento:d}}))
+  ].sort((a,b)=>b.id-a.id).slice(0,6).map(x=>x.cartao);
+  const mostrar=itens.length>0 && !aberta && !$('q').value.trim();
   caixa.hidden=!mostrar;
   lista.replaceChildren(...(mostrar?itens.map(cartaoRecente):[]));
 }

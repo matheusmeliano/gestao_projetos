@@ -32,8 +32,8 @@
 <form id="busca"><label for="q">Buscar por título</label><div class="campo-titulo"><input id="q" type="search" maxlength="240" placeholder="Buscar documentos por título"><button type="submit" aria-label="Buscar por título"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div></form>
 <dialog id="modal-filtros" aria-labelledby="titulo-filtros"><h2 id="titulo-filtros">Filtros da Biblioteca</h2>
 <form id="form-filtros"><label>Situação<select autofocus id="situacao"><option value="false">Ativos</option><option value="true">Arquivados</option></select></label><label>Setor<select id="fs"></select></label><label>Grupo<select id="fg"></select></label><label>Subgrupo<select id="fu"></select></label><div><button type="submit">Aplicar</button> <button id="cancelar-filtros" type="button">Cancelar</button></div></form></dialog>
-<div id="recentes" aria-label="Acessos recentes" hidden>
-<p class="banner-recentes"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><strong>Recentes</strong><small>Documentos e pastas acessados recentemente.</small></span></p>
+<div id="recentes" aria-label="Publicações recentes" hidden>
+<p class="banner-recentes"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><strong>Recentes</strong><small>Documentos e pastas publicados recentemente.</small></span></p>
 <ul id="lista-recentes"></ul>
 </div>
 <div id="cabecalho-pasta" hidden><svg class="pasta-desenho" viewBox="0 0 64 56" aria-hidden="true" focusable="false"><use href="#icone-pasta"></use></svg><div class="pasta-identificacao"><h2 id="titulo-pasta" tabindex="-1"></h2><p id="caminho-pasta"></p></div></div><ul id="lista"></ul>

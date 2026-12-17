@@ -177,7 +177,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 @media(min-width:721px){header{position:sticky;top:0;z-index:20}}
 #saudacao{flex:1 1 auto;min-width:0;margin:0;color:#075599;font-size:clamp(1rem,1.6vw,1.15rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 #portal:has(> #biblioteca[hidden]) #saudacao,#portal:has(> #biblioteca.pasta) #saudacao{display:none}
-#biblioteca{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;padding:1rem 0 0;background:transparent;border:0}
+#biblioteca{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;padding:0;background:transparent;border:0}
 @media(min-width:900px){#biblioteca{grid-template-columns:minmax(15rem,17rem) minmax(0,1fr);align-items:start}}
 .conteudo-biblioteca{min-width:0;background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:clamp(.9rem,2vw,1.5rem)}
 #biblioteca .intro-biblioteca{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
@@ -241,7 +241,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 .banner-recentes svg{flex:none;color:#1c5490}
 .banner-recentes strong{display:block;font-size:1.05rem}
 .banner-recentes small{margin:0;font-weight:400}
-#lista-recentes{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:1rem;margin:1rem 0 0;padding:0;list-style:none;--capa-pasta:min(7rem,60%)}
+#lista-recentes{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.6rem 1rem;margin:1rem 0 0;padding:0;list-style:none;--capa-pasta:min(9rem,68%)}
 #lista-recentes li{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;padding:1rem;background:#fffdf6;border:1px solid #f0e2b8;border-radius:.6rem;overflow-wrap:anywhere}
 #admin ul.hierarquia-lista{padding:0}
 .hierarquia-lista,.hierarquia-lista ul{list-style:none}
