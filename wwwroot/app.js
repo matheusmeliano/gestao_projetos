@@ -336,12 +336,36 @@ function documentAction(control) {
   icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false');
   const label=control.textContent;
   path.setAttribute('d',actionPaths[label]); icon.append(path);
-  control.textContent=''; control.setAttribute('aria-label',label); control.setAttribute('title',label);
-  control.append(icon); control.classList.add('acao-documento'); return control;
+  control.replaceChildren(icon,node('span',label));
+  control.setAttribute('aria-label',label); control.setAttribute('title',label);
+  control.classList.add('acao-documento'); return control;
 }
 const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
 function downloadLink(d) {
   const link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download=''; return link;
+}
+function fecharMenusAcoes() {
+  for (const li of document.querySelectorAll('#lista li.acoes-abertas')) {
+    li.classList.remove('acoes-abertas');
+    const menu=li.querySelector('.menu-acao');
+    if (menu) { menu.setAttribute('aria-expanded','false'); menu.setAttribute('aria-label','Abrir ações'); }
+  }
+}
+document.addEventListener('click',fecharMenusAcoes);
+document.addEventListener('keydown',e => { if (e.key==='Escape') fecharMenusAcoes(); });
+function menuAcoes(row,acoes) {
+  const menu=node('button'); menu.type='button'; menu.className='menu-acao';
+  menu.setAttribute('aria-label','Abrir ações'); menu.setAttribute('aria-expanded','false');
+  menu.append(svgIcone(iconeSetaBaixo));
+  menu.addEventListener('click',e => {
+    e.stopPropagation();
+    const abrir=!row.classList.contains('acoes-abertas');
+    fecharMenusAcoes();
+    row.classList.toggle('acoes-abertas',abrir);
+    menu.setAttribute('aria-expanded',String(abrir));
+    menu.setAttribute('aria-label',abrir?'Fechar ações':'Abrir ações');
+  });
+  return menu;
 }
 let previewRequest, previewUrl, previewId, adminTab;
 const stateKey='gp:navegacao';
@@ -466,7 +490,7 @@ function cartaoDocumento(d) {
     }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
-  row.append(pastaCapa(),title,acoes);
+  row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes);
   return row;
 }
 const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6';
