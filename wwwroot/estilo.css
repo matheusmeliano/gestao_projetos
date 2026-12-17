@@ -230,7 +230,7 @@ dialog h2:focus{outline:none}
 @media(min-width:721px){#biblioteca{--colunas-pastas:2}}
 @media(min-width:1024px){#biblioteca{--colunas-pastas:3}}
 @media(min-width:1440px){#biblioteca{--colunas-pastas:4}}
-#biblioteca #lista{--capa-pasta:min(9rem,68%)}
+#biblioteca #lista{--capa-pasta:min(5.5rem,50%)}
 #biblioteca #lista li:has(.pasta-capa){padding:1rem;border:1px solid #f0e2b8;border-radius:.6rem;background:#fffdf6}
 #biblioteca #lista li{padding-block:1.25rem}
 #biblioteca #lista li:last-child{padding-bottom:0}
@@ -252,7 +252,7 @@ dialog h2:focus{outline:none}
 .banner-recentes{display:flex;align-items:center;gap:.9rem;margin:0;padding:.85rem 1.1rem;background:#eaf2fb;border:1px solid #d3e3f4;border-radius:.6rem;color:#123e69}
 .banner-recentes strong{display:block;font-size:1.05rem;margin-bottom:.25rem}
 .banner-recentes small{margin:0;font-weight:400}
-#lista-recentes{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.6rem 1rem;margin:1rem 0 0;padding:0;list-style:none;--capa-pasta:min(9rem,68%)}
+#lista-recentes{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.6rem 1rem;margin:1rem 0 0;padding:0;list-style:none;--capa-pasta:min(5.5rem,50%)}
 #lista-recentes li{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;padding:1rem;background:#fffdf6;border:1px solid #f0e2b8;border-radius:.6rem;overflow-wrap:anywhere}
 #admin ul.hierarquia-lista{padding:0}
 .hierarquia-lista,.hierarquia-lista ul{list-style:none}

@@ -388,7 +388,12 @@ function pastaEstado() {
   const s=p&&find(subs,p.subgrupoId);
   $('caminho-pasta').textContent=s?subPath(s):'';
 }
-function openFolder(id) { aberta=id; render(); }
+function openFolder(id) {
+  aberta=id; render();
+  const p=find(pastas,id); if (!p) return;
+  p.dataUltimoAcesso=new Date().toISOString();
+  api('pastas/'+id+'/acesso','POST').catch(()=>{});
+}
 function render() {
   pastaEstado();
   marcarSetorAtivo();
@@ -512,26 +517,17 @@ function aplicarSetor(fs,fg,fu) {
   if (applied.fg) expandir('g:'+applied.fg);
   render();
 }
-function cartaoRecente(item) {
-  const row=node('li',''), title=node('div'); title.className='item-texto'; let open;
-  if (item.pasta) {
-    const p=item.pasta, s=find(subs,p.subgrupoId), total=p.totalDocumentos??0;
-    open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
-    title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)`),open);
-  } else {
-    const d=item.documento, s=find(subs,d.subgrupoId);
-    open=action('',()=>openPreview(d)); open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
-    title.append(node('strong',d.titulo),node('small',s?subPath(s):'Subgrupo não disponível'),open);
-  }
+function cartaoRecente(p) {
+  const row=node('li',''), title=node('div'), s=find(subs,p.subgrupoId), total=p.totalDocumentos??0;
+  title.className='item-texto';
+  const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
+  title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)`),open);
   row.append(pastaCapa(),title);
   return row;
 }
 function renderRecentes() {
   const caixa=$('recentes'), lista=$('lista-recentes');
-  const itens=[
-    ...pastas.map(p=>({id:Number(p.id),cartao:{pasta:p}})),
-    ...docs.filter(d=>!d.arquivado).map(d=>({id:Number(d.id),cartao:{documento:d}}))
-  ].sort((a,b)=>b.id-a.id).slice(0,6).map(x=>x.cartao);
+  const itens=pastas.filter(p=>p.dataUltimoAcesso).sort((a,b)=>new Date(b.dataUltimoAcesso)-new Date(a.dataUltimoAcesso)).slice(0,6);
   const mostrar=itens.length>0 && !aberta && !$('q').value.trim();
   caixa.hidden=!mostrar;
   lista.replaceChildren(...(mostrar?itens.map(cartaoRecente):[]));
