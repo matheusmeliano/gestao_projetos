@@ -195,7 +195,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #busca button:focus-visible{outline-offset:-4px}
 #modal-filtros{width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
 #modal-filtros::backdrop{background:rgba(13,53,96,.45)}
-#titulo-filtros:focus{outline:none}
+dialog h2:focus{outline:none}
 #form-filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-bottom:0}
 #form-filtros label{gap:.35rem}
 #form-filtros :is(input,select){border-radius:.75rem}
@@ -339,3 +339,13 @@ body:has(#envio-anexos:not([hidden]))::after{opacity:1}
 .remover-anexo{display:grid;place-items:center;flex:none;width:1.85rem;height:1.85rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#c62828;line-height:0;cursor:pointer}
 .remover-anexo svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .remover-anexo:hover:not(:disabled){background:#fbeaea;color:#8e1c1c}
+@supports (appearance: base-select){
+  select,::picker(select){appearance:base-select}
+  select{background-image:none;padding-right:.7rem}
+  select::picker-icon{content:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319344e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");width:1.05rem;height:1.05rem}
+  ::picker(select){margin-top:.35rem;padding:.25rem;border:1px solid #829ab2;border-radius:.75rem;background:white;box-shadow:0 8px 20px rgba(16,62,105,.18)}
+  option{padding:.45rem .7rem;border-radius:.5rem;font-weight:500}
+  option:hover,option:focus{background:#edf4fa;color:#19344e}
+  option:checked{background:#075599;color:white;font-weight:650}
+  option::checkmark{display:none}
+}
