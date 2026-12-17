@@ -571,7 +571,7 @@ function aplicarSetor(fs,fg,fu) {
   $('fu').value=applied.fu;
   if (applied.fs) expandir('s:'+applied.fs);
   if (applied.fg) expandir('g:'+applied.fg);
-  render();
+  if (view==='biblioteca') render(); else navigate('biblioteca');
 }
 function cartaoRecente(d) {
   const row=node('li',''), title=node('div'), s=find(subs,d.subgrupoId);
@@ -637,11 +637,11 @@ async function navigate(v,d=null,initialTab) {
   closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null; semAnexo=false; anexosFixados=false;
   if (v==='enviar') { $('editor').textContent=d?'Editar documento':'Enviar documento'; $('enviar').classList.toggle('editando',!!d); }
   showOnly(v); breadcrumb();
-  if (v==='biblioteca') { await hierarchy(); await search(); }
-  if (v==='criar') { await hierarchy(); options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
-  if (v==='excluir') { await hierarchy(); await search(); if (view===v) fillDeleteTargets(); }
+  await hierarchy();
+  if (v==='biblioteca') { await search(); }
+  if (v==='criar') { options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
+  if (v==='excluir') { await search(); if (view===v) fillDeleteTargets(); }
   if (v==='enviar') {
-    await hierarchy();
     editing=d; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
     fillBasesDestino($('bases-doc-opcoes'),!!d);
     options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();

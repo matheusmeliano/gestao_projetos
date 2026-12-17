@@ -14,8 +14,9 @@ main:has(#portal:not([hidden])) > #aviso[hidden]{margin:0}
 body:has(#portal:not([hidden])){height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 main:has(#portal:not([hidden])){flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;max-width:none;width:100%;margin:0;padding-bottom:2.5rem}
 #portal:not([hidden]){flex:1;display:flex;flex-direction:column;width:100%;max-width:96rem;margin-inline:auto}
-#portal:not([hidden]) > section:not(#enviar){margin-bottom:0}
-#portal:not([hidden]) > section:not(#enviar) > :last-child{margin-bottom:0}
+.coluna-portal > section{margin-top:0}
+.coluna-portal > section:not(#enviar){margin-bottom:0}
+.coluna-portal > section:not(#enviar) > :last-child{margin-bottom:0}
 #trilha{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;list-style:none;margin:0;padding:0;font-size:1rem;font-weight:600;color:#123e69;overflow-wrap:anywhere}
 #trilha li+li::before{content:'';display:inline-block;width:.42em;height:.42em;margin-right:.7em;border:solid #7d94aa;border-width:2px 2px 0 0;transform:rotate(45deg);vertical-align:.12em}
 #trilha button{font:inherit;font-weight:inherit;color:inherit;background:none;border:0;padding:.2em 0;cursor:pointer}
@@ -178,9 +179,11 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 }
 @media(min-width:721px){header{position:sticky;top:0;z-index:20}}
 #saudacao{flex:1 1 auto;min-width:0;margin:0;color:#075599;font-size:clamp(1rem,1.6vw,1.15rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-#portal:has(> #biblioteca[hidden]) #saudacao,#portal:has(> #biblioteca.pasta) #saudacao{display:none}
-#biblioteca{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1rem;padding:0;background:transparent;border:0}
-@media(min-width:900px){#biblioteca{grid-template-columns:minmax(20rem,22rem) minmax(0,1fr);align-items:start}}
+#portal:has(#biblioteca[hidden]) #saudacao,#portal:has(#biblioteca.pasta) #saudacao{display:none}
+.grade-portal{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1rem;align-items:start}
+.coluna-portal{min-width:0}
+#biblioteca{margin:0;padding:0;background:transparent;border:0}
+@media(min-width:900px){.grade-portal{grid-template-columns:minmax(20rem,22rem) minmax(0,1fr)}}
 .conteudo-biblioteca{min-width:0;background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:clamp(.9rem,2vw,1.5rem)}
 #biblioteca .intro-biblioteca{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
 #biblioteca .intro-biblioteca p{margin:0}
