@@ -249,7 +249,7 @@ dialog h2:focus{outline:none}
 #setores .arvore-seta svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
 #setores .arvore-seta[aria-expanded="true"] svg{transform:rotate(180deg)}
 .banner-recentes{display:flex;align-items:center;gap:.9rem;margin:0;padding:.85rem 1.1rem;background:#eaf2fb;border:1px solid #d3e3f4;border-radius:.6rem;color:#123e69}
-.banner-recentes strong{display:block;font-size:1.05rem}
+.banner-recentes strong{display:block;font-size:1.05rem;margin-bottom:.25rem}
 .banner-recentes small{margin:0;font-weight:400}
 #lista-recentes{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.6rem 1rem;margin:1rem 0 0;padding:0;list-style:none;--capa-pasta:min(9rem,68%)}
 #lista-recentes li{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;padding:1rem;background:#fffdf6;border:1px solid #f0e2b8;border-radius:.6rem;overflow-wrap:anywhere}
