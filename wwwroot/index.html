@@ -32,6 +32,10 @@
 <form id="busca"><label for="q">Buscar por título</label><div class="campo-titulo"><input id="q" type="search" maxlength="240" placeholder="Buscar documentos por título"><button type="submit" aria-label="Buscar por título"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div></form>
 <dialog id="modal-filtros" aria-labelledby="titulo-filtros"><button id="fechar-filtros" type="button" aria-label="Fechar filtros" title="Fechar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6 18 18M18 6 6 18"/></svg></button><h2 id="titulo-filtros" tabindex="-1" autofocus>Filtros da Biblioteca</h2>
 <form id="form-filtros"><label>Situação<select id="situacao"><option value="false">Ativos</option><option value="true">Arquivados</option></select></label><label>Setor<select id="fs"></select></label><label>Grupo<select id="fg"></select></label><label>Subgrupo<select id="fu"></select></label><div class="acoes-filtros"><button type="submit">Aplicar</button><button id="limpar-filtros" type="button">Limpar</button></div></form></dialog>
+<div id="recentes" aria-label="Documentos acessados recentemente" hidden>
+<p class="banner-recentes"><span><strong>Recentes</strong><small>Últimos documentos acessados.</small></span></p>
+<ul id="lista-recentes"></ul>
+</div>
 <div id="banner-pastas" hidden>
 <p class="banner-recentes"><span><strong>Pastas</strong><small>Últimas pastas criadas.</small></span></p>
 </div>
