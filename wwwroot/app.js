@@ -761,7 +761,7 @@ listen($('limpar-filtros'),'click',async()=>{
   $('fu').value=applied.fu='';
   await search();
 });
-listen($('cancelar-filtros'),'click',()=>filterDialog.close());
+listen($('fechar-filtros'),'click',()=>filterDialog.close());
 listen($('form-filtros'),'submit',async()=>{
   for (const key of Object.keys(applied)) applied[key]=$(key).value;
   filterDialog.close(); await search();

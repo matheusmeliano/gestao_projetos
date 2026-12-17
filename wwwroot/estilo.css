@@ -193,8 +193,11 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #busca #q{width:100%;padding-inline:.75rem;border:0;border-radius:.75rem;background:transparent;outline:none}
 #busca button{display:grid;place-items:center;min-height:2.75rem;border:0;border-radius:.75rem;background:transparent;color:#123e69}
 #busca button:focus-visible{outline-offset:-4px}
-#modal-filtros{width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
+#modal-filtros{position:relative;width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
 #modal-filtros::backdrop{background:rgba(13,53,96,.45)}
+#fechar-filtros{position:absolute;top:.9rem;right:.9rem;display:grid;place-items:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;line-height:0;cursor:pointer}
+#fechar-filtros svg{fill:none;stroke:currentColor}
+#fechar-filtros:hover:not(:disabled){background:#dbe7f3;color:#123e69}
 dialog h2:focus{outline:none}
 #form-filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-bottom:0}
 #form-filtros label{gap:.35rem}
