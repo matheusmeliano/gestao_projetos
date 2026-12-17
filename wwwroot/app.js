@@ -389,7 +389,7 @@ function render() {
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=$('q').value.trim();
   if (!aberta && !query) for (const p of pastas.filter(p=>matches(p.subgrupoId))) {
-    const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div','item-texto'), total=p.totalDocumentos??0;
+    const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div'), total=p.totalDocumentos??0; title.className='item-texto';
     const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
     title.append(node('strong',p.nome),node('small',`${s?subPath(s):''} · ${total} documento(s)${total?'':' · Pasta vazia'}`),open);
     row.append(pastaCapa(),title); list.append(row);
@@ -399,12 +399,12 @@ function render() {
     if (!matches(d.subgrupoId)) continue;
     if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
     if (query && !d.titulo.toLowerCase().includes(query.toLowerCase())) continue;
-    const row=node('li',''), title=node('div','item-texto'), open=action('',()=>openPreview(d,open));
+    const row=node('li',''), title=node('div'), open=action('',()=>openPreview(d,open)); title.className='item-texto';
     open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
     const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
     const metadados=d.temArquivo===false ? `${caminho} · Sem arquivo` : caminho;
     title.append(node('strong',d.titulo),node('small',metadados),open);
-    const acoes=node('div','item-acoes'); acoes.append(downloadLink(d));
+    const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
     if (writer()) {
       if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
       const verb=d.arquivado?'Restaurar':'Arquivar'; acoes.append(action(verb,async()=>{
