@@ -96,6 +96,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #enviar #doc{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
 #enviar #doc .acoes-envio{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:31;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;width:min(38rem,92vw);margin:0}
 body:has(#arquivos-escolhidos[hidden]) #enviar:not(.editando) #doc .acoes-envio{display:none}
+body:has(#arquivos-escolhidos:not([hidden])) main,body:has(#enviar.editando) main{padding-bottom:6rem}
 #enviar #doc .acoes-envio button{flex:1 1 auto;width:100%;min-width:0;border-radius:.75rem;transition:max-width .6s ease}
 #enviar #rotuloArquivo{border-radius:.75rem}
 #enviar #doc input,#enviar #doc select{border-radius:.75rem}
@@ -168,6 +169,9 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
   .barra-acoes #menu button,.barra-acoes #termo-topo{min-height:44px}
   .barra-acoes #menu button{min-width:44px}
   body:has(#menu:not([hidden])) main{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
+  body:has(#menu:not([hidden])) #enviar #doc .acoes-envio{bottom:calc(4.25rem + env(safe-area-inset-bottom))}
+  body:has(#menu:not([hidden])) #envio-anexos{bottom:calc(7.45rem + env(safe-area-inset-bottom));max-height:calc(100dvh - 8.95rem - env(safe-area-inset-bottom))}
+  body:has(#menu:not([hidden])):has(#arquivos-escolhidos:not([hidden])) main,body:has(#menu:not([hidden])):has(#enviar.editando) main{padding-bottom:calc(8rem + env(safe-area-inset-bottom))}
   header{justify-content:center;text-align:center}
 }
 @media(min-width:721px){header{position:sticky;top:0;z-index:20}}
