@@ -318,7 +318,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .auditoria-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem 1.25rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
 .auditoria-registro tbody td{padding:.65rem 1.25rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;overflow-wrap:anywhere}
 .auditoria-registro tbody tr:nth-child(even){background:#f7fbff}
-@media(max-width:720px){
+@media(max-width:1250px){
   .auditoria-registro{border:0;border-radius:0;background:none;overflow:visible}
   .auditoria-registro table,.auditoria-registro tbody,.auditoria-registro tbody tr{display:block}
   .auditoria-registro thead{display:none}
