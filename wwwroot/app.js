@@ -511,7 +511,7 @@ function noArvore(chave,texto,comFilhos) {
     lista.className='arvore-filhos'; seta.type='button'; seta.className='arvore-seta'; seta.append(svgIcone(iconeSetaBaixo));
     const abrir=v=>{ lista.hidden=!v; seta.setAttribute('aria-expanded',String(v)); seta.setAttribute('aria-label',`${v?'Recolher':'Expandir'} ${texto}`); v?expandidos.add(chave):expandidos.delete(chave); };
     seta.addEventListener('click',()=>abrir(lista.hidden));
-    linha.append(seta); li.append(lista); dado.lista=lista; dado.seta=seta;
+    linha.append(seta); li.append(lista); dado.lista=lista; dado.seta=seta; dado.abrir=abrir;
     abrir(expandidos.has(chave));
   }
   return dado;
@@ -525,11 +525,11 @@ function construirSetores() {
   for (const setor of setores) {
     const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
     const noS=noArvore('s:'+setor.id,setor.nome,gs.length>0);
-    noS.alvo.addEventListener('click',()=>aplicarSetor(setor.id,null,null));
+    noS.alvo.addEventListener('click',()=>noS.abrir?alternar('s:'+setor.id):aplicarSetor(setor.id,null,null));
     for (const g of gs) {
       const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
       const noG=noArvore('g:'+g.id,g.nome,ss.length>0);
-      noG.alvo.addEventListener('click',()=>aplicarSetor(setor.id,g.id,null));
+      noG.alvo.addEventListener('click',()=>noG.abrir?alternar('g:'+g.id):aplicarSetor(setor.id,g.id,null));
       for (const s of ss) {
         const noU=noArvore('u:'+s.id,s.nome,false);
         noU.alvo.addEventListener('click',()=>aplicarSetor(setor.id,g.id,s.id));
@@ -552,6 +552,10 @@ function expandir(chave) {
   const n=nosArvore.get(chave);
   if (!n?.lista || !n.lista.hidden) return;
   n.lista.hidden=false; n.seta.setAttribute('aria-expanded','true'); n.seta.setAttribute('aria-label',`Recolher ${n.alvo.querySelector('.arvore-rotulo').textContent}`); expandidos.add(chave);
+}
+function alternar(chave) {
+  const n=nosArvore.get(chave);
+  if (n?.abrir) n.abrir(n.lista.hidden);
 }
 function aplicarSetor(fs,fg,fu) {
   applied.fs=fs==null?'':String(fs); applied.fg=fg==null?'':String(fg); applied.fu=fu==null?'':String(fu);
