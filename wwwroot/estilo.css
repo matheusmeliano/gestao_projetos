@@ -349,30 +349,36 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .lixeira-registro{margin:1.25rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
 .lixeira-registro table{width:100%;border-collapse:collapse;font-size:.95rem}
 .lixeira-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem 1.25rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
-.lixeira-registro tbody td{padding:.65rem 1.25rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;vertical-align:middle;overflow-wrap:break-word}
+.lixeira-registro tbody td{padding:.75rem 1.25rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;vertical-align:middle;overflow-wrap:break-word}
 .lixeira-registro tbody td:nth-child(2),.lixeira-registro tbody td:nth-child(4),.lixeira-registro tbody td:nth-child(6){white-space:nowrap}
 .lixeira-registro tbody tr:nth-child(even){background:#f7fbff}
-.lixeira-contagem{display:block;color:#5a6b7d}
+.lixeira-registro tbody tr:hover{background:#eef5fc}
+.lixeira-registro tbody td:first-child{font-weight:650;color:#123e69}
+.lixeira-contagem{display:block;color:#5a6b7d;font-size:.85rem;font-weight:400}
 .lixeira-acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
-.lixeira-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.3rem;height:2.3rem;min-width:0;padding:0;border-radius:.6rem;background:white;color:#075599;border:1px solid #a3b9cd}
+.lixeira-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;min-width:0;padding:0;border-radius:.6rem;background:white;color:#075599;border:1px solid #a3b9cd;transition:background .15s ease,color .15s ease,border-color .15s ease}
 .lixeira-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lixeira-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
+.lixeira-acoes button:hover:not(:disabled){background:#e3eefa;color:#075599;border-color:#075599}
 .lixeira-acoes button.acao-permanente{background:#a52327;color:white;border-color:#a52327}
-.lixeira-acoes button.acao-permanente:hover:not(:disabled){background:#83191d;color:white}
-@media(max-width:720px){
-  .lixeira-registro{border:0;border-radius:0;background:none;overflow:visible}
+.lixeira-acoes button.acao-permanente:hover:not(:disabled){background:#83191d;color:white;border-color:#83191d}
+@media(max-width:1150px){
+  .lixeira-registro{border:0;border-radius:0;background:none;overflow:visible;margin:1.25rem 0 0}
   .lixeira-registro table,.lixeira-registro tbody,.lixeira-registro tbody tr{display:block}
   .lixeira-registro thead{display:none}
-  .lixeira-registro tbody tr{margin:0 0 .85rem;padding:.85rem 1rem;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
-  .lixeira-registro tbody tr:nth-child(even){background:white}
-  .lixeira-registro tbody td{display:grid;grid-template-columns:8rem minmax(0,1fr);align-items:baseline;gap:.6rem;padding:.3rem 0;border:0;text-align:left}
-  .lixeira-registro tbody td::before{color:#425d75;font-size:.9rem;font-weight:600}
+  .lixeira-registro tbody tr{margin:0 0 1rem;padding:1.15rem 1.25rem;border:1px solid #d4dfeb;border-radius:.9rem;background:white;box-shadow:0 1px 3px rgba(16,62,105,.06)}
+  .lixeira-registro tbody tr:last-child{margin-bottom:0}
+  .lixeira-registro tbody tr:nth-child(even),.lixeira-registro tbody tr:hover{background:white}
+  .lixeira-registro tbody td{display:grid;grid-template-columns:9.5rem minmax(0,1fr);align-items:baseline;gap:.75rem;padding:.45rem 0;border:0;text-align:left;white-space:normal;color:#1e3a56;font-weight:400}
+  .lixeira-registro tbody td+td{border-top:1px dashed #e6edf4}
+  .lixeira-registro tbody td::before{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6b8299}
   .lixeira-registro tbody td:nth-child(1)::before{content:'Item'}
   .lixeira-registro tbody td:nth-child(2)::before{content:'Tipo'}
   .lixeira-registro tbody td:nth-child(3)::before{content:'Caminho original'}
   .lixeira-registro tbody td:nth-child(4)::before{content:'Data e hora'}
   .lixeira-registro tbody td:nth-child(5)::before{content:'Usuário'}
   .lixeira-registro tbody td:nth-child(6)::before{content:'Ações'}
+  .lixeira-registro tbody td:first-child{font-size:1.05rem;font-weight:650;color:#123e69;padding-top:0}
+  .lixeira-registro tbody td:nth-child(6){align-items:center}
   .lixeira-acoes{justify-content:flex-start}
 }
 .campo-bases{min-width:0;margin:0;padding:.5rem 1rem 1rem;border:1px solid #c6d7e6;border-radius:.5rem}
