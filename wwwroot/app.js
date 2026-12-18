@@ -217,9 +217,10 @@ function enviarArquivo(path,method,body,arquivo,item) {
 }
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
-let pastas=[], aberta=null;
+let pastas=[], aberta=null, paginaNo=null;
 const paginasEnvio=['enviar','criar','excluir'];
-const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil'].includes(v));
+const secoes=['biblioteca','subgrupo','perfil','arquivos','criar','enviar','excluir','conta','admin'];
+const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil','subgrupo'].includes(v));
 function listen(el,event,fn) {
   el.addEventListener(event,async e => {
     e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
@@ -367,12 +368,12 @@ function menuAcoes(row,acoes) {
   });
   return menu;
 }
-let previewRequest, previewUrl, previewId, adminTab;
+let previewRequest, previewUrl, previewId, adminTab, viewAntesDetalhe='biblioteca';
 const stateKey='gp:navegacao';
 window.addEventListener('pagehide',()=>{
   if (me?.id == null || !view) return;
   try { sessionStorage.setItem(stateKey,JSON.stringify({user:me.id,view,adminTab,aberta,
-    documento:view==='detalhe'?previewId:editing?.id,q:$('q').value,applied})); } catch {}
+    documento:view==='detalhe'?previewId:editing?.id,q:$('q').value,applied,no:view==='subgrupo'?paginaNo:null})); } catch {}
 });
 function takeState() {
   try {
@@ -386,9 +387,10 @@ function closePreview() {
   $('detalhe').hidden=true; $('previa').replaceChildren();
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
-listen($('voltar'),'click',()=>{ closePreview(); view='biblioteca'; $('biblioteca').hidden=false; breadcrumb(); });
+listen($('voltar'),'click',()=>{ closePreview(); view=viewAntesDetalhe; $(view).hidden=false; breadcrumb(); });
 async function openPreview(d) {
-  closePreview(); previewId=d.id; view='detalhe'; notice(''); $('biblioteca').hidden=true; $('detalhe').hidden=false;
+  closePreview(); viewAntesDetalhe=view==='subgrupo'?'subgrupo':'biblioteca'; previewId=d.id; view='detalhe'; notice('');
+  for (const id of secoes) $(id).hidden=true; $('detalhe').hidden=false;
   $('titulo-detalhe').textContent=d.titulo; breadcrumb();
   d.dataUltimoAcesso=new Date().toISOString();
   api('documentos/'+d.id+'/acesso','POST').catch(()=>{});
@@ -465,11 +467,11 @@ function render() {
   $('banner-pastas').hidden=aberta!=null || !!query;
   renderRecentes();
 }
-function cartaoPasta(p) {
+function cartaoPasta(p,onOpen) {
   const row=node('li',''), s=find(subs,p.subgrupoId), title=node('div'), total=p.totalDocumentos??0;
   title.className='item-texto';
   const caminho=s?subPath(s):'Subgrupo não disponível';
-  const open=action('',()=>openFolder(p.id)); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`); open.dataset.nome=`${p.nome}\n${caminho}`;
+  const open=action('',onOpen ?? (()=>openFolder(p.id))); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`); open.dataset.nome=`${p.nome}\n${caminho}`;
   const contagem=node('span',total?`${total} documento${total===1?'':'s'}`:'Pasta vazia'); contagem.className='item-contagem';
   title.append(node('strong',p.nome),node('small',caminho),contagem,open);
   row.append(pastaCapa(),title);
@@ -526,15 +528,15 @@ function construirSetores() {
     const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
     const noS=noArvore('s:'+setor.id,setor.nome,gs.length>0);
     if (gs.length) noS.alvo.addEventListener('click',()=>alternar('s:'+setor.id));
-    else botaoAbrir(noS,setor.nome,()=>aplicarSetor(setor.id,null,null));
+    else botaoAbrir(noS,setor.nome,()=>abrirPaginaNo(setor.id,null,null));
     for (const g of gs) {
       const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
       const noG=noArvore('g:'+g.id,g.nome,ss.length>0);
       if (ss.length) noG.alvo.addEventListener('click',()=>alternar('g:'+g.id));
-      else botaoAbrir(noG,g.nome,()=>aplicarSetor(setor.id,g.id,null));
+      else botaoAbrir(noG,g.nome,()=>abrirPaginaNo(setor.id,g.id,null));
       for (const s of ss) {
         const noU=noArvore('u:'+s.id,s.nome,false);
-        botaoAbrir(noU,s.nome,()=>aplicarSetor(setor.id,g.id,s.id));
+        botaoAbrir(noU,s.nome,()=>abrirPaginaNo(setor.id,g.id,s.id));
         noG.lista.append(noU.li);
       }
       noS.lista.append(noG.li);
@@ -573,6 +575,21 @@ function aplicarSetor(fs,fg,fu) {
   if (applied.fg) expandir('g:'+applied.fg);
   if (view==='biblioteca') render(); else navigate('biblioteca');
 }
+function abrirPaginaNo(fs,fg,fu) {
+  paginaNo={fs:fs==null?'':String(fs),fg:fg==null?'':String(fg),fu:fu==null?'':String(fu)};
+  return navigate('subgrupo');
+}
+const matchPaginaNo=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!paginaNo?.[k] || paginaNo[k]===String(v)); };
+function renderPaginaNo() {
+  const {fs,fg,fu}=paginaNo ?? {};
+  const s=fu?find(subs,fu):null, g=fg?find(grupos,fg):(s?find(grupos,s.grupoId):null), st=find(setores,g?.setorId ?? fs);
+  $('titulo-subgrupo').textContent=(s??g??st)?.nome ?? '';
+  $('caminho-subgrupo').textContent=s?rotuloSub(s):g?groupPath(g):'';
+  const lista=$('lista-subgrupo'); lista.replaceChildren();
+  for (const p of pastas.filter(p=>matchPaginaNo(p.subgrupoId)).sort((a,b)=>b.id-a.id)) lista.append(cartaoPasta(p,()=>{ aberta=p.id; return navigate('biblioteca'); }));
+  for (const d of docs) { if (d.pastaId!=null || !matchPaginaNo(d.subgrupoId)) continue; lista.append(cartaoDocumento(d)); }
+  if (!lista.children.length) lista.append(node('li','Nenhum item encontrado.'));
+}
 function cartaoRecente(d) {
   const row=node('li',''), title=node('div'), s=find(subs,d.subgrupoId);
   title.className='item-texto';
@@ -606,6 +623,10 @@ function breadcrumb(tab) {
     const folder=find(pastas,aberta);
     if (folder) path.push([folder.nome,()=>$('voltar').click()]);
     if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
+  } else if (view==='subgrupo') {
+    if (paginaNo?.fs) { const st=find(setores,paginaNo.fs); if (st) path.push([st.nome,()=>abrirPaginaNo(paginaNo.fs,null,null)]); }
+    if (paginaNo?.fg) { const g=find(grupos,paginaNo.fg); if (g) path.push([g.nome,()=>abrirPaginaNo(paginaNo.fs,paginaNo.fg,null)]); }
+    if (paginaNo?.fu) { const s=find(subs,paginaNo.fu); if (s) path.push([s.nome]); }
   } else if (view==='perfil' || view==='arquivos') {
     page('conta'); page(view);
   } else if (view==='criar' || view==='excluir') {
@@ -628,7 +649,7 @@ function breadcrumb(tab) {
   }));
 }
 function showOnly(v) {
-  for (const id of ['biblioteca','perfil','arquivos','criar','enviar','excluir','conta','admin']) $(id).hidden=id!==v;
+  for (const id of secoes) $(id).hidden=id!==v;
   for (const b of buttons) { const active=b.dataset.view===v || (['perfil','arquivos','criar','excluir','admin'].includes(v) && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
 }
 async function navigate(v,d=null,initialTab) {
@@ -639,6 +660,7 @@ async function navigate(v,d=null,initialTab) {
   showOnly(v); breadcrumb();
   await hierarchy();
   if (v==='biblioteca') { await search(); }
+  if (v==='subgrupo') { docs=await api('documentos?'+new URLSearchParams({q:'',arquivados:applied.situacao})); if (view===v) renderPaginaNo(); }
   if (v==='criar') { options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
   if (v==='excluir') { await search(); if (view===v) fillDeleteTargets(); }
   if (v==='enviar') {
@@ -769,6 +791,7 @@ async function enterPortal() {
     $(key).value=s.applied?.[key]??''; applied[key]=$(key).value; filters();
   }
   aberta=find(pastas,s.aberta)?.id??null;
+  if (s.view==='subgrupo' && s.no) { paginaNo={fs:s.no.fs??'',fg:s.no.fg??'',fu:s.no.fu??''}; return navigate('subgrupo'); }
   if (s.view==='detalhe' || (s.view==='enviar' && s.documento!=null)) {
     await navigate('biblioteca');
     if (view!=='biblioteca') return;
