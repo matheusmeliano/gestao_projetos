@@ -361,7 +361,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .lixeira-acoes button:hover:not(:disabled){background:#e3eefa;color:#075599;border-color:#075599}
 .lixeira-acoes button.acao-permanente{background:#a52327;color:white;border-color:#a52327}
 .lixeira-acoes button.acao-permanente:hover:not(:disabled){background:#83191d;color:white;border-color:#83191d}
-@media(max-width:1150px){
+@media(max-width:1250px){
   .lixeira-registro{border:0;border-radius:0;background:none;overflow:visible;margin:1.25rem 0 0}
   .lixeira-registro table,.lixeira-registro tbody,.lixeira-registro tbody tr{display:block}
   .lixeira-registro thead{display:none}
