@@ -669,6 +669,7 @@ async function carregarLixeira() {
   const lista=$('lixeira-lista'), vazio=$('lixeira-vazio'), esvaziar=$('esvaziar-lixeira');
   lista.replaceChildren();
   vazio.hidden=itens.length>0;
+  lista.hidden=!itens.length;
   esvaziar.disabled=!itens.length;
   if (!itens.length) return;
   const table=node('table',''), head=table.createTHead().insertRow();
