@@ -624,8 +624,8 @@ function breadcrumb(tab) {
     if (folder) path.push([folder.nome,()=>$('voltar').click()]);
     if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
   } else if (view==='subgrupo') {
-    if (paginaNo?.fs) { const st=find(setores,paginaNo.fs); if (st) path.push([st.nome,()=>abrirPaginaNo(paginaNo.fs,null,null)]); }
-    if (paginaNo?.fg) { const g=find(grupos,paginaNo.fg); if (g) path.push([g.nome,()=>abrirPaginaNo(paginaNo.fs,paginaNo.fg,null)]); }
+    if (paginaNo?.fs) { const st=find(setores,paginaNo.fs); if (st) path.push([st.nome]); }
+    if (paginaNo?.fg) { const g=find(grupos,paginaNo.fg); if (g) path.push([g.nome]); }
     if (paginaNo?.fu) { const s=find(subs,paginaNo.fu); if (s) path.push([s.nome]); }
   } else if (view==='perfil' || view==='arquivos') {
     page('conta'); page(view);
@@ -643,7 +643,7 @@ function breadcrumb(tab) {
   $('trilha').parentElement.hidden=view==='biblioteca' && !find(pastas,aberta);
   $('trilha').replaceChildren(...path.map(([label,go],i)=>{
     const li=node('li','');
-    if (i===path.length-1) { li.textContent=label; li.setAttribute('aria-current','page'); }
+    if (i===path.length-1 || !go) { li.textContent=label; if (i===path.length-1) li.setAttribute('aria-current','page'); }
     else li.append(action(label,go));
     return li;
   }));
