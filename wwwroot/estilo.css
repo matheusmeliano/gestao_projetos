@@ -393,7 +393,7 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
   option:checked{background:#075599;color:white;font-weight:650}
   option::checkmark{display:none}
 }
-#menu-contexto{position:fixed;z-index:60;min-width:13rem;padding:.35rem;background:white;border:1px solid #d3e0ec;border-radius:.6rem;box-shadow:0 10px 30px rgba(16,62,105,.22)}
+#menu-contexto{position:fixed;z-index:60;min-width:13rem;padding:.35rem;background:white;border:1px solid #d3e0ec;border-radius:.6rem}
 #menu-contexto button{display:flex;align-items:center;gap:.65rem;width:100%;min-height:0;padding:.55rem .7rem;background:transparent;border:0;border-radius:.45rem;color:#19344e;font:inherit;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer}
 #menu-contexto button:hover:not(:disabled),#menu-contexto button:focus-visible{background:#eef3f9;color:#075599;outline:none}
 #menu-contexto button svg{flex:none;width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#1c5490}
