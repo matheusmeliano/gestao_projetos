@@ -809,7 +809,7 @@ async function navigate(v,d=null,initialTab) {
   }
   if (v==='admin') {
     const container=$('admin');
-    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me,initialTab,onTab:tab=>{adminTab=tab; breadcrumb(tab);}}); else notice('Módulo administrativo indisponível.');
+    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me,initialTab,onHierarquia:()=>hierarchy(),onTab:tab=>{adminTab=tab; breadcrumb(tab);}}); else notice('Módulo administrativo indisponível.');
   }
   anexosRender();
 }
@@ -982,24 +982,30 @@ listen($('nova-pasta'),'submit',async()=>{
   if (!nome) return notice('Informe o nome da pasta.');
   await api('pastas','POST',{nome,subgrupoId:+subgrupoId});
   $('nova-pasta').reset();
-  await navigate('arquivos'); notice('Pasta criada.');
+  const s=find(subs,subgrupoId), g=s && find(grupos,s.grupoId);
+  if (s) await abrirPaginaNo(g?.setorId ?? null,g?.id ?? null,s.id); else await navigate('biblioteca');
+  notice('Pasta criada.');
 });
 listen($('remocao'),'submit',async()=>{
   if (!writer() || view!=='excluir') return;
   const valor=$('alvo').value;
   if (!valor) return notice('Selecione um item para excluir.');
   const [tipo,id]=valor.split(':');
+  const item=tipo==='pasta'?find(pastas,id):find(docs,id);
   if (tipo==='pasta') {
-    const nome=find(pastas,id)?.nome ?? '', n=documentosDaPasta(id);
+    const nome=item?.nome ?? '', n=documentosDaPasta(id);
     const aviso=n?`\n\nA pasta contém ${n} documento(s) (incluindo subpastas), que também serão movidos para a Lixeira.`:'';
     if (!confirm(`Mover a pasta “${nome}” para a Lixeira?${aviso}\n\nO item poderá ser restaurado depois.`)) return;
   } else {
-    const titulo=find(docs,id)?.titulo ?? '';
+    const titulo=item?.titulo ?? '';
     if (!confirm(`Mover o documento “${titulo}” para a Lixeira?\n\nO item poderá ser restaurado depois.`)) return;
   }
+  const subgrupoId=item?.subgrupoId;
   await api((tipo==='pasta'?'pastas':'documentos')+'/'+id,'DELETE');
   if (String(aberta)===String(id)) aberta=null;
-  await navigate('arquivos'); notice('Item movido para a Lixeira.');
+  const s=subgrupoId!=null?find(subs,subgrupoId):null, g=s && find(grupos,s.grupoId);
+  if (s) await abrirPaginaNo(g?.setorId ?? null,g?.id ?? null,s.id); else await navigate('biblioteca');
+  notice('Item movido para a Lixeira.');
 });
 listen($('esvaziar-lixeira'),'click',async()=>{
   if (!writer() || view!=='lixeira' || $('esvaziar-lixeira').disabled) return;

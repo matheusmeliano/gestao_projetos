@@ -45,7 +45,7 @@
     form.append(label);
     return input;
   }
-  window.renderAdmin = function (container, {api, notice, report, sessao, onTab, initialTab}) {
+  window.renderAdmin = function (container, {api, notice, report, sessao, onTab, initialTab, onHierarquia}) {
     if (sessao?.perfil !== 'Administrador') {
       container.replaceChildren(el('p', 'Acesso restrito a administradores.'));
       return;
@@ -88,6 +88,7 @@
         try {
           await api(path, method, payload());
           if (version === revision && mounted()) {
+            if (['setores','grupos','subgrupos'].includes(path.split('/')[0])) onHierarquia?.();
             notice('Alterações salvas.');
             await load(active);
           }
@@ -190,7 +191,7 @@
             if (linked) destination.disabled = true;
             await api(`${path}/${encodeURIComponent(row.id)}${linked ? '?destinoId='+encodeURIComponent(destination.value) : ''}`, 'DELETE');
             expanded.delete(key);
-            if (version === revision && mounted()) { notice(`${alvo} excluído.`); await load(0); }
+            if (version === revision && mounted()) { onHierarquia?.(); notice(`${alvo} excluído.`); await load(0); }
           } catch (err) {
             if (version !== revision || !mounted()) return;
             if (err.status === 409) { notice(`Os vínculos de ${alvo} mudaram. Confira as contagens atualizadas.`); await load(0); }
