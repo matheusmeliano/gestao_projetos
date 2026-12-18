@@ -349,14 +349,13 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #lixeira-vazio{margin:1.25rem 0 0;padding:1.25rem;color:#495f75;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
 .lixeira-registro{margin:1.25rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
 .lixeira-registro table{width:100%;border-collapse:collapse;font-size:.95rem}
-.lixeira-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem 1.25rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
-.lixeira-registro tbody td{padding:.75rem 1.25rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;vertical-align:middle;overflow-wrap:break-word}
-.lixeira-registro tbody td:nth-child(2),.lixeira-registro tbody td:nth-child(4),.lixeira-registro tbody td:nth-child(6){white-space:nowrap}
+.lixeira-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem .85rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
+.lixeira-registro tbody td{padding:.75rem .85rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;vertical-align:middle;white-space:nowrap}
 .lixeira-registro tbody tr:nth-child(even){background:#f7fbff}
 .lixeira-registro tbody tr:hover{background:#eef5fc}
 .lixeira-registro tbody td:first-child{font-weight:650;color:#123e69}
 .lixeira-contagem{display:block;color:#5a6b7d;font-size:.85rem;font-weight:400}
-.lixeira-acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.lixeira-acoes{display:flex;flex-wrap:nowrap;justify-content:center;gap:.5rem}
 .lixeira-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
 .lixeira-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lixeira-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
