@@ -379,7 +379,7 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 .combo-lista{position:absolute;top:calc(100% + .35rem);left:0;right:0;z-index:26;max-height:15rem;overflow-y:auto;margin:0;padding:.25rem;list-style:none;background:white;border:1px solid #829ab2;border-radius:.75rem;box-shadow:0 10px 26px rgba(16,62,105,.18)}
 .combo-lista li{margin:0;padding:0}
 .combo-lista button{display:block;width:100%;min-height:0;padding:.5rem .7rem;border:0;border-radius:.5rem;background:none;color:#19344e;font:inherit;font-weight:500;text-align:left;cursor:pointer}
-.combo-lista button:hover,.combo-lista button:focus-visible{background:#edf4fa}
+.combo-lista button:hover,.combo-lista button:focus-visible{background:#edf4fa;color:#123e69}
 .combo-lista .combo-vazio{padding:.5rem .7rem;color:#5a7186;font-size:.9rem;font-weight:500}
 @supports (appearance: base-select){
   select,::picker(select){appearance:base-select}
