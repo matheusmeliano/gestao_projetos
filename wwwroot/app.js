@@ -574,7 +574,8 @@ function marcarSetorAtivo() {
   for (const n of nosArvore.values()) { n.alvo.classList.remove('ativo'); n.alvo.removeAttribute('aria-current'); }
   const item=view==='detalhe' ? find(docs,previewId) : view==='biblioteca' ? find(pastas,aberta) : null;
   const sItem=item && find(subs,item.subgrupoId);
-  const chave=sItem ? 'u:'+sItem.id : !applied.fs && !applied.fg && !applied.fu ? 'todos' : applied.fu ? 'u:'+applied.fu : applied.fg ? 'g:'+applied.fg : 's:'+applied.fs;
+  const escopo=view==='subgrupo' && paginaNo ? paginaNo : applied;
+  const chave=sItem ? 'u:'+sItem.id : !escopo.fs && !escopo.fg && !escopo.fu ? 'todos' : escopo.fu ? 'u:'+escopo.fu : escopo.fg ? 'g:'+escopo.fg : 's:'+escopo.fs;
   const n=nosArvore.get(chave);
   if (n) { n.alvo.classList.add('ativo'); n.alvo.setAttribute('aria-current','true'); }
 }
@@ -618,6 +619,9 @@ const matchPaginaNo=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); 
 function renderPaginaNo() {
   const {fs,fg,fu}=paginaNo ?? {};
   const s=fu?find(subs,fu):null, g=fg?find(grupos,fg):(s?find(grupos,s.grupoId):null), st=find(setores,g?.setorId ?? fs);
+  if (st) expandir('s:'+st.id);
+  if (g) expandir('g:'+g.id);
+  marcarSetorAtivo();
   $('titulo-subgrupo').textContent=(s??g??st)?.nome ?? '';
   $('caminho-subgrupo').textContent=s?rotuloSub(s):g?groupPath(g):'';
   const lista=$('lista-subgrupo'); lista.replaceChildren();
