@@ -392,8 +392,12 @@
       paginacao.className = 'auditoria-paginacao';
       prev.type = next.type = 'button';
       prev.className = next.className = 'paginacao-nav';
-      prev.append(svg('m15 18-6-6 6-6', 18), 'Anterior');
-      next.append('Próxima', svg('m9 18 6-6-6-6', 18));
+      prev.setAttribute('aria-label', 'Página anterior');
+      next.setAttribute('aria-label', 'Próxima página');
+      const rotuloPrev = el('span', 'Anterior'), rotuloNext = el('span', 'Próxima');
+      rotuloPrev.className = rotuloNext.className = 'paginacao-rotulo';
+      prev.append(svg('m15 18-6-6 6-6', 18), rotuloPrev);
+      next.append(rotuloNext, svg('m9 18 6-6-6-6', 18));
       prev.disabled = pagina === 1;
       next.disabled = temMais !== true;
       prev.addEventListener('click', () => load(2, pagina - 1));

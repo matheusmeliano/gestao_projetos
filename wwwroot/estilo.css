@@ -346,6 +346,12 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .auditoria-paginacao .paginacao-nav:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
 .auditoria-paginacao .paginacao-reticencias{color:#5b7189}
 .auditoria-paginacao svg{flex:none;fill:none;stroke:currentColor}
+@media(max-width:650px){
+  .auditoria-paginacao{flex-wrap:nowrap;gap:.3rem}
+  .auditoria-paginacao .paginacao-rotulo{display:none}
+  .auditoria-paginacao button{min-width:2.15rem;padding:.4rem .5rem}
+  .auditoria-paginacao .paginacao-nav{padding:.4rem .6rem}
+}
 #lixeira #esvaziar-lixeira{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:.75rem}
 #lixeira #esvaziar-lixeira svg{fill:none;stroke:currentColor;flex:none}
 #lixeira #esvaziar-lixeira:hover:not(:disabled){background:#edf4fa}
