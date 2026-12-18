@@ -84,7 +84,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 .cartoes-conta .icone-cartao svg{fill:none;stroke:currentColor}
 .cartoes-conta strong{font-size:1.05rem}
 .cartoes-conta small{color:#5a6b7d}
-.indicador-lixeira{position:absolute;top:.7rem;right:.7rem;display:inline-flex;align-items:center;justify-content:center;min-width:1.6rem;height:1.6rem;padding:0 .45rem;border-radius:.8rem;background:#a52327;color:white;font-size:.82rem;font-weight:700;line-height:1;box-shadow:0 1px 3px rgba(16,62,105,.3)}
+.indicador-lixeira{position:absolute;top:.85rem;right:.85rem;display:inline-flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;padding:0 .5rem;border-radius:999px;background:linear-gradient(180deg,#c9302f,#a52327);color:white;font-size:.8rem;font-weight:700;letter-spacing:.01em;line-height:1;border:2px solid white;box-shadow:0 2px 6px rgba(165,35,39,.35)}
 #cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1024px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:minmax(0,1fr)}}
