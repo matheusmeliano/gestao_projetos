@@ -638,7 +638,7 @@ function breadcrumb(tab) {
       const g=find(grupos,s.grupoId), st=g && find(setores,g.setorId);
       if (st) path.push([st.nome]);
       if (g) path.push([g.nome]);
-      path.push([s.nome]);
+      path.push([s.nome,()=>abrirPaginaNo(st?.id,g?.id,s.id)]);
     }
     if (view==='detalhe') {
       if (viewAntesDetalhe==='biblioteca' && folder) path.push([folder.nome,()=>$('voltar').click()]);
