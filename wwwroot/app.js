@@ -496,7 +496,7 @@ function cartaoDocumento(d) {
   return row;
 }
 const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', iconeSetaDiagonal='M7 7h10v10M7 17 17 7';
-let nosArvore=new Map(), expandidos=new Set();
+let nosArvore=new Map(), expandidos=new Set(), arvoreIniciada=false;
 function svgIcone(d,classe) {
   const svg=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');
   svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
@@ -512,8 +512,9 @@ function noArvore(chave,texto,comFilhos) {
     const lista=node('ul',''), seta=node('button','');
     lista.className='arvore-filhos'; seta.type='button'; seta.className='arvore-seta'; seta.append(svgIcone(iconeSetaBaixo));
     const abrir=v=>{ lista.hidden=!v; seta.setAttribute('aria-expanded',String(v)); seta.setAttribute('aria-label',`${v?'Recolher':'Expandir'} ${texto}`); v?expandidos.add(chave):expandidos.delete(chave); };
-    seta.addEventListener('click',()=>abrir(lista.hidden));
+    seta.addEventListener('click',()=>alternar(chave));
     linha.append(seta); li.append(lista); dado.lista=lista; dado.seta=seta; dado.abrir=abrir;
+    if (!arvoreIniciada) expandidos.add(chave);
     abrir(expandidos.has(chave));
   }
   return dado;
@@ -544,6 +545,7 @@ function construirSetores() {
     itens.push(noS.li);
   }
   $('arvore-setores').replaceChildren(...itens);
+  arvoreIniciada=true;
   marcarSetorAtivo();
 }
 function marcarSetorAtivo() {
@@ -557,9 +559,18 @@ function expandir(chave) {
   if (!n?.lista || !n.lista.hidden) return;
   n.lista.hidden=false; n.seta.setAttribute('aria-expanded','true'); n.seta.setAttribute('aria-label',`Recolher ${n.alvo.querySelector('.arvore-rotulo').textContent}`); expandidos.add(chave);
 }
+function chavesFilhas(chave) {
+  const [tipo,id]=chave.split(':');
+  if (tipo==='s') return grupos.filter(g=>String(g.setorId)===id).map(g=>'g:'+g.id);
+  if (tipo==='g') return subs.filter(s=>String(s.grupoId)===id).map(s=>'u:'+s.id);
+  return [];
+}
 function alternar(chave) {
   const n=nosArvore.get(chave);
-  if (n?.abrir) n.abrir(n.lista.hidden);
+  if (!n?.abrir) return;
+  if (n.lista.hidden) { n.abrir(true); return; }
+  const fechar=c=>{ const m=nosArvore.get(c); if (m?.abrir) m.abrir(false); for (const f of chavesFilhas(c)) fechar(f); };
+  fechar(chave);
 }
 function botaoAbrir(dado,rotulo,fn) {
   const b=node('button',''); b.type='button'; b.className='arvore-abrir'; b.setAttribute('aria-label',`Abrir ${rotulo}`);
