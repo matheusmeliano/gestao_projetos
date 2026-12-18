@@ -449,13 +449,15 @@ async function openPreview(d) {
     else throw Error();
   } catch (err) { if (!request.signal.aborted) box.replaceChildren(node('p',messages.get(err)??'Não foi possível carregar a prévia.'),link); }
 }
-function pastaCapa() {
+function capaSvg(icone,classe) {
   const svg=document.createElementNS(svgNS,'svg'), desenho=document.createElementNS(svgNS,'use');
-  svg.setAttribute('class','pasta-capa'); svg.setAttribute('viewBox','0 0 64 56'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
-  desenho.setAttribute('href','#icone-pasta');
+  svg.setAttribute('class',classe); svg.setAttribute('viewBox','0 0 64 56'); svg.setAttribute('aria-hidden','true'); svg.setAttribute('focusable','false');
+  desenho.setAttribute('href',icone);
   svg.append(desenho);
   return svg;
 }
+function pastaCapa() { return capaSvg('#icone-pasta','pasta-capa'); }
+function arquivoCapa() { return capaSvg('#icone-arquivo','arquivo-capa'); }
 function pastaEstado() {
   const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
   $('biblioteca').classList.toggle('pasta',!!p);
@@ -514,7 +516,7 @@ function cartaoDocumento(d) {
     }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
-  row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes);
+  row.append(menuAcoes(row,acoes),arquivoCapa(),title,acoes);
   return row;
 }
 const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', iconeSetaDiagonal='M7 7h10v10M7 17 17 7';
@@ -634,7 +636,7 @@ function cartaoRecente(d) {
   title.className='item-texto';
   const open=action('',()=>openPreview(d)); open.className='abrir-previa'; open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`); open.dataset.nome=`${d.titulo}\n${s?subPath(s):'Subgrupo não disponível'}`;
   title.append(node('strong',d.titulo),node('small',s?subPath(s):'Subgrupo não disponível'),open);
-  row.append(pastaCapa(),title);
+  row.append(arquivoCapa(),title);
   return row;
 }
 function renderRecentes() {

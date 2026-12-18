@@ -232,7 +232,7 @@ dialog h2:focus{outline:none}
 :is(#lista,#lista-subgrupo) .acao-documento{position:relative;z-index:1}
 #cabecalho-pasta{display:flex;align-items:center;gap:.9rem;margin:0}
 .pasta-identificacao{display:grid;gap:.3rem;min-width:0}
-.pasta-capa{width:var(--capa-pasta,clamp(4.25rem,15vw,6.5rem));height:auto;flex:none;align-self:center}
+.pasta-capa,.arquivo-capa{width:var(--capa-pasta,clamp(4.25rem,15vw,6.5rem));height:auto;flex:none;align-self:center}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:has(.abrir-previa),:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:has(.abrir-pasta){display:flex;flex-direction:column;align-items:stretch;gap:.75rem;padding:1.1rem 1.25rem;overflow-wrap:anywhere}
 :is(#lista,#lista-subgrupo,#lista-recentes) li .item-texto{display:grid;gap:.45rem;justify-items:center;text-align:center;min-width:0;flex:0 0 auto}
 :is(#lista,#lista-subgrupo,#lista-recentes) li .item-texto strong{font-size:1.05rem;line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -255,10 +255,10 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 @media(min-width:721px){#biblioteca,#subgrupo{--colunas-pastas:2}}
 @media(min-width:1150px){#biblioteca,#subgrupo{--colunas-pastas:4}}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo){--capa-pasta:3.25rem}
-:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:has(.pasta-capa){border:1px solid #f0e2b8;border-radius:.75rem}
-@media (hover:hover){:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:has(.pasta-capa):hover{background:#fffdf6}}
+:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:has(.pasta-capa,.arquivo-capa){border:1px solid #f0e2b8;border-radius:.75rem}
+@media (hover:hover){:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:has(.pasta-capa,.arquivo-capa):hover{background:#fffdf6}}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li{padding-block:1.1rem}
-:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:last-child:not(:has(.pasta-capa)){padding-bottom:0}
+:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:last-child:not(:has(.pasta-capa,.arquivo-capa)){padding-bottom:0}
 #setores{display:grid;gap:.15rem;align-self:start;padding:.75rem;background:white;border:1px solid #d4dfeb;border-radius:.7rem}
 @media(min-width:900px){#setores{position:sticky;top:-1.5rem}}
 #arvore-setores,.arvore-filhos{display:grid;gap:.4rem;margin:0;padding:0;list-style:none}
