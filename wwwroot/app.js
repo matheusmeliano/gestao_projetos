@@ -631,7 +631,13 @@ function breadcrumb(tab) {
   const path=[['Biblioteca',()=>{ aberta=null; return navigate('biblioteca'); }]];
   const page=id=>{const s=$(id); path.push([s.querySelector('h2')?.textContent ?? s.getAttribute('aria-label') ?? id,()=>navigate(id)]);};
   if (view==='biblioteca' || view==='detalhe') {
-    const folder=find(pastas,aberta);
+    if (view==='detalhe') {
+      const d=find(docs,previewId), s=d && find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId), st=g && find(setores,g.setorId);
+      if (st) path.push([st.nome]);
+      if (g) path.push([g.nome]);
+      if (s) path.push([s.nome]);
+    }
+    const folder=view==='detalhe' && viewAntesDetalhe!=='biblioteca' ? null : find(pastas,aberta);
     if (folder) path.push([folder.nome,()=>$('voltar').click()]);
     if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
   } else if (view==='subgrupo') {
