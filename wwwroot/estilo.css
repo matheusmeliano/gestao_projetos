@@ -260,7 +260,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 @media (hover:hover){:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:has(.pasta-capa,.arquivo-capa):hover{background:#fffdf6}}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li{padding-block:1.1rem}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo) li:last-child:not(:has(.pasta-capa,.arquivo-capa)){padding-bottom:0}
-#lista li:not(:has(.abrir-previa,.abrir-pasta)){grid-column:1/-1;border-top:0;color:#495f75}
+#biblioteca :is(#lista,#lista-recentes) .lista-vazio{grid-column:1/-1;padding:.35rem 0;border:0;border-radius:0;color:#495f75;background:transparent}
+#biblioteca :is(#lista,#lista-recentes) .lista-vazio:hover{background:transparent}
+#biblioteca :is(#lista,#lista-recentes):has(> .lista-vazio){margin-top:.4rem}
 #setores{display:grid;gap:.15rem;align-self:start;padding:.75rem;background:white;border:1px solid #d4dfeb;border-radius:.7rem}
 @media(min-width:900px){#setores{position:sticky;top:-1.5rem}}
 #arvore-setores,.arvore-filhos{display:grid;gap:.4rem;margin:0;padding:0;list-style:none}
@@ -285,7 +287,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #lista-recentes{display:grid;grid-template-columns:repeat(var(--colunas-pastas,1),minmax(0,1fr));gap:1.1rem 1rem;margin:1rem 0 0;padding:0;list-style:none;--capa-pasta:3.25rem}
 #lista-recentes li{display:flex;flex-direction:column;align-items:stretch;gap:.75rem;padding:1.1rem 1.25rem;border:1px solid #f0e2b8;border-radius:.75rem;overflow-wrap:anywhere}
 @media (hover:hover){#lista-recentes li:hover{background:#fffdf6}}
-#lista-recentes li:not(:has(.abrir-previa)){grid-column:1/-1;display:block;padding:.5rem 0;border:0;border-radius:0;color:#495f75}
+#lista-recentes .lista-vazio{display:block}
 #admin ul.hierarquia-lista{padding:0}
 .hierarquia-lista,.hierarquia-lista ul{list-style:none}
 .hierarquia-lista details{margin-block:.5rem;border-inline-start:3px solid #97b7d1;background:#f4f8fc}

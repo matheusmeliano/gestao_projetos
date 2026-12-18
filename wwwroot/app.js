@@ -495,7 +495,7 @@ function render() {
     list.append(cartaoDocumento(d));
   }
   if (aberta && !query && !list.children.length) { const linha=node('li',''); linha.append(node('small','Pasta vazia')); list.append(linha); }
-  if (!list.children.length) list.append(node('li',(!aberta && !query)?'Nenhuma pasta encontrada.':'Nenhum documento encontrado.'));
+  if (!list.children.length) { const vazio=node('li',(!aberta && !query)?'Nenhuma pasta encontrada.':'Nenhum documento encontrado.'); vazio.className='lista-vazio'; list.append(vazio); }
   $('banner-pastas').hidden=aberta!=null || !!query;
   renderRecentes();
 }
@@ -645,7 +645,8 @@ function renderRecentes() {
   const itens=docs.filter(d=>d.dataUltimoAcesso).sort((a,b)=>new Date(b.dataUltimoAcesso)-new Date(a.dataUltimoAcesso)).slice(0,8);
   const mostrar=!aberta && !q.trim();
   caixa.hidden=!mostrar;
-  lista.replaceChildren(...(itens.length?itens.map(cartaoDocumento):[node('li','Nenhum documento encontrado.')]));
+  const vazio=node('li','Nenhum documento encontrado.'); vazio.className='lista-vazio';
+  lista.replaceChildren(...(itens.length?itens.map(cartaoDocumento):[vazio]));
 }
 async function search() {
   const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:q.trim(),arquivados:applied.situacao}));
