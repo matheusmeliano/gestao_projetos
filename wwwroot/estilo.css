@@ -266,6 +266,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #setores .arvore-seta:hover{background:#eef3f9;color:#123e69}
 #setores .arvore-seta svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
 #setores .arvore-seta[aria-expanded="true"] svg{transform:rotate(180deg)}
+#setores .arvore-abrir{flex:none;display:grid;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;background:transparent;border:0;border-radius:.5rem;color:#425d75;cursor:pointer}
+#setores .arvore-abrir:hover{background:#eef3f9;color:#123e69}
+#setores .arvore-abrir svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .banner-recentes{display:flex;align-items:center;gap:.9rem;margin:0;padding:.85rem 1.1rem;background:#eaf2fb;border:1px solid #d3e3f4;border-radius:.6rem;color:#123e69}
 .banner-recentes strong{display:block;font-size:1.05rem;margin-bottom:.25rem}
 .banner-recentes small{margin:0;font-weight:400}

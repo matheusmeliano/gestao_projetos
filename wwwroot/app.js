@@ -493,7 +493,7 @@ function cartaoDocumento(d) {
   row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes);
   return row;
 }
-const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6';
+const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', iconeSetaDiagonal='M7 7h10v10M7 17 17 7';
 let nosArvore=new Map(), expandidos=new Set();
 function svgIcone(d,classe) {
   const svg=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');
@@ -505,7 +505,7 @@ function noArvore(chave,texto,comFilhos) {
   const li=node('li',''), linha=node('div',''), alvo=node('button',''), rotulo=node('span',texto);
   li.className='arvore-no'; linha.className='arvore-item'; alvo.type='button'; alvo.className='arvore-alvo'; rotulo.className='arvore-rotulo';
   alvo.append(svgIcone(iconePastaTraco,'arvore-icone'),rotulo); linha.append(alvo); li.append(linha);
-  const dado={li,alvo,lista:null,seta:null}; nosArvore.set(chave,dado);
+  const dado={li,linha,alvo,lista:null,seta:null}; nosArvore.set(chave,dado);
   if (comFilhos) {
     const lista=node('ul',''), seta=node('button','');
     lista.className='arvore-filhos'; seta.type='button'; seta.className='arvore-seta'; seta.append(svgIcone(iconeSetaBaixo));
@@ -525,14 +525,16 @@ function construirSetores() {
   for (const setor of setores) {
     const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
     const noS=noArvore('s:'+setor.id,setor.nome,gs.length>0);
-    noS.alvo.addEventListener('click',()=>noS.abrir?alternar('s:'+setor.id):aplicarSetor(setor.id,null,null));
+    if (gs.length) noS.alvo.addEventListener('click',()=>alternar('s:'+setor.id));
+    else botaoAbrir(noS,setor.nome,()=>aplicarSetor(setor.id,null,null));
     for (const g of gs) {
       const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
       const noG=noArvore('g:'+g.id,g.nome,ss.length>0);
-      noG.alvo.addEventListener('click',()=>noG.abrir?alternar('g:'+g.id):aplicarSetor(setor.id,g.id,null));
+      if (ss.length) noG.alvo.addEventListener('click',()=>alternar('g:'+g.id));
+      else botaoAbrir(noG,g.nome,()=>aplicarSetor(setor.id,g.id,null));
       for (const s of ss) {
         const noU=noArvore('u:'+s.id,s.nome,false);
-        noU.alvo.addEventListener('click',()=>aplicarSetor(setor.id,g.id,s.id));
+        botaoAbrir(noU,s.nome,()=>aplicarSetor(setor.id,g.id,s.id));
         noG.lista.append(noU.li);
       }
       noS.lista.append(noG.li);
@@ -557,8 +559,13 @@ function alternar(chave) {
   const n=nosArvore.get(chave);
   if (n?.abrir) n.abrir(n.lista.hidden);
 }
+function botaoAbrir(dado,rotulo,fn) {
+  const b=node('button',''); b.type='button'; b.className='arvore-abrir'; b.setAttribute('aria-label',`Abrir ${rotulo}`);
+  b.append(svgIcone(iconeSetaDiagonal)); b.addEventListener('click',fn); dado.linha.append(b);
+}
 function aplicarSetor(fs,fg,fu) {
   applied.fs=fs==null?'':String(fs); applied.fg=fg==null?'':String(fg); applied.fu=fu==null?'':String(fu);
+  aberta=null;
   $('fs').value=applied.fs; filters();
   $('fg').value=applied.fg; filters();
   $('fu').value=applied.fu;
