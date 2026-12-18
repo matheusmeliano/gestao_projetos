@@ -631,15 +631,19 @@ function breadcrumb(tab) {
   const path=[['Biblioteca',()=>{ aberta=null; return navigate('biblioteca'); }]];
   const page=id=>{const s=$(id); path.push([s.querySelector('h2')?.textContent ?? s.getAttribute('aria-label') ?? id,()=>navigate(id)]);};
   if (view==='biblioteca' || view==='detalhe') {
-    if (view==='detalhe') {
-      const d=find(docs,previewId), s=d && find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId), st=g && find(setores,g.setorId);
+    const folder=find(pastas,aberta);
+    const item=view==='detalhe' ? find(docs,previewId) : folder;
+    const s=item && find(subs,item.subgrupoId);
+    if (s) {
+      const g=find(grupos,s.grupoId), st=g && find(setores,g.setorId);
       if (st) path.push([st.nome]);
       if (g) path.push([g.nome]);
-      if (s) path.push([s.nome]);
+      path.push([s.nome]);
     }
-    const folder=view==='detalhe' && viewAntesDetalhe!=='biblioteca' ? null : find(pastas,aberta);
-    if (folder) path.push([folder.nome,()=>$('voltar').click()]);
-    if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
+    if (view==='detalhe') {
+      if (viewAntesDetalhe==='biblioteca' && folder) path.push([folder.nome,()=>$('voltar').click()]);
+      path.push([$('titulo-detalhe').textContent]);
+    } else if (folder) path.push([folder.nome,()=>$('voltar').click()]);
   } else if (view==='subgrupo') {
     if (paginaNo?.fs) { const st=find(setores,paginaNo.fs); if (st) path.push([st.nome]); }
     if (paginaNo?.fg) { const g=find(grupos,paginaNo.fg); if (g) path.push([g.nome]); }
