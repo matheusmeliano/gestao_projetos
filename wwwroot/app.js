@@ -361,6 +361,14 @@ function documentAction(control) {
   control.setAttribute('aria-label',label); control.setAttribute('title',label);
   control.classList.add('acao-documento'); return control;
 }
+function acaoIcone(label,fn) {
+  const b=node('button',''), icon=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');
+  b.type='button';
+  icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false');
+  path.setAttribute('d',actionPaths[label]); icon.append(path);
+  b.append(icon); b.setAttribute('aria-label',label); b.setAttribute('title',label);
+  listen(b,'click',fn); return b;
+}
 const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
 function downloadLink(d) {
   const link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download=''; return link;
@@ -671,8 +679,8 @@ async function carregarLixeira() {
     if (item.tipo==='pasta' && item.itens>0) { const extra=node('small',` (${item.itens} ${item.itens===1?'item':'itens'})`); extra.className='lixeira-contagem'; nome.append(extra); }
     const data=new Date(item.excluidoEm);
     const acoes=node('div'); acoes.className='lixeira-acoes';
-    const restaurar=documentAction(action('Restaurar',()=>restaurarItem(item)));
-    const apagar=documentAction(action('Excluir permanentemente',()=>excluirItem(item))); apagar.classList.add('acao-permanente');
+    const restaurar=acaoIcone('Restaurar',()=>restaurarItem(item));
+    const apagar=acaoIcone('Excluir permanentemente',()=>excluirItem(item)); apagar.classList.add('acao-permanente');
     acoes.append(restaurar,apagar);
     for (const valor of [nome,rotuloLixeira(item.tipo),item.caminho||'—',!Number.isNaN(data.getTime())?data.toLocaleString('pt-BR'):'—',item.usuario||'—',acoes]) {
       const td=linha.insertCell(); if (valor instanceof Node) td.append(valor); else td.textContent=valor;
