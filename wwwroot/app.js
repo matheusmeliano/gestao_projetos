@@ -339,10 +339,14 @@ const comboS=criarCombo('es','es-busca','es-opcoes',{
 });
 comboG.ativo(false); comboU.ativo(false); comboP.ativo(false);
 async function hierarchy() {
+  const antes={setores:new Set(setores.map(x=>x.id)),grupos:new Set(grupos.map(x=>x.id)),subgrupos:new Set(subs.map(x=>x.id))};
   [setores,grupos,subs]=await Promise.all(['setores','grupos','subgrupos'].map(p=>api(p)));
   pastas=await api('pastas').catch(()=>pastas);
   options($('fs'),setores,'Todos os setores'); filters();
   construirSetores();
+  for (const s of setores) if (!antes.setores.has(s.id)) expandirCaminho('s:'+s.id);
+  for (const g of grupos) if (!antes.grupos.has(g.id)) expandirCaminho('g:'+g.id);
+  for (const s of subs) if (!antes.subgrupos.has(s.id)) expandirCaminho('u:'+s.id);
 }
 function action(text,fn) { const b=node('button',text); b.type='button'; listen(b,'click',fn); return b; }
 const actionPaths={
@@ -594,6 +598,21 @@ function expandir(chave) {
   const n=nosArvore.get(chave);
   if (!n?.lista || !n.lista.hidden) return;
   n.lista.hidden=false; n.seta.setAttribute('aria-expanded','true'); n.seta.setAttribute('aria-label',`Recolher ${n.alvo.querySelector('.arvore-rotulo').textContent}`); expandidos.add(chave);
+}
+function expandirCaminho(chave) {
+  const [tipo,id]=chave.split(':');
+  if (tipo==='g') { const g=find(grupos,id); if (g) expandir('s:'+g.setorId); }
+  else if (tipo==='u') {
+    const s=find(subs,id);
+    if (s) {
+      const g=find(grupos,s.grupoId);
+      if (g) { expandir('s:'+g.setorId); expandir('g:'+g.id); }
+      const pais=[]; let p=s.paiId!=null?find(subs,s.paiId):null;
+      while (p) { pais.unshift('u:'+p.id); p=p.paiId!=null?find(subs,p.paiId):null; }
+      for (const k of pais) expandir(k);
+    }
+  }
+  expandir(chave);
 }
 function chavesFilhas(chave) {
   const [tipo,id]=chave.split(':');
