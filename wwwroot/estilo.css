@@ -78,12 +78,13 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #admin .acoes-conta button{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:.75rem}
 #admin .acoes-conta button:hover:not(:disabled){background:#edf4fa}
 .cartoes-conta{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.25rem;margin:1.75rem 0 0}
-.cartoes-conta button{display:grid;justify-items:center;gap:.3rem;text-align:center;min-height:0;padding:1.75rem 1.25rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.75rem}
+.cartoes-conta button{position:relative;display:grid;justify-items:center;gap:.3rem;text-align:center;min-height:0;padding:1.75rem 1.25rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.75rem}
 .cartoes-conta button:hover:not(:disabled){background:#f7fbff;color:#123e69}
 .cartoes-conta .icone-cartao{display:grid;place-items:center;width:3.25rem;height:3.25rem;margin-bottom:.35rem;border-radius:.85rem;background:#075599;color:white}
 .cartoes-conta .icone-cartao svg{fill:none;stroke:currentColor}
 .cartoes-conta strong{font-size:1.05rem}
 .cartoes-conta small{color:#5a6b7d}
+.indicador-lixeira{position:absolute;top:.7rem;right:.7rem;display:inline-flex;align-items:center;justify-content:center;min-width:1.6rem;height:1.6rem;padding:0 .45rem;border-radius:.8rem;background:#a52327;color:white;font-size:.82rem;font-weight:700;line-height:1;box-shadow:0 1px 3px rgba(16,62,105,.3)}
 #cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1024px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:minmax(0,1fr)}}

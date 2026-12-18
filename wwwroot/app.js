@@ -688,6 +688,16 @@ async function carregarLixeira() {
   }
   lista.append(table);
 }
+async function atualizarIndicadorLixeira() {
+  const indicador=$('lixeira-indicador');
+  if (!indicador || !allowed('lixeira')) { if (indicador) indicador.hidden=true; return; }
+  try {
+    const itens=await api('lixeira');
+    const total=itens.reduce((n,item)=>n+1+(item.itens||0),0);
+    indicador.textContent=String(total);
+    indicador.hidden=total===0;
+  } catch { indicador.hidden=true; }
+}
 async function restaurarItem(item) {
   if (!writer()) return;
   if (!confirm(`Restaurar “${item.nome}” para o local de origem?`)) return;
@@ -758,6 +768,7 @@ async function navigate(v,d=null,initialTab) {
   if (v==='criar') { options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
   if (v==='excluir') { await search(); if (view===v) fillDeleteTargets(); }
   if (v==='lixeira') { await carregarLixeira(); }
+  if (v==='conta') { await atualizarIndicadorLixeira(); }
   if (v==='enviar') {
     editing=d; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
     const alvo=!d ? envioTravado : null; envioTravado=null;
