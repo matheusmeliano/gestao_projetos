@@ -642,11 +642,14 @@ async function search() {
   const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:q.trim(),arquivados:applied.situacao}));
   if (seq===serial) { docs=rows; render(); }
 }
+function documentosDaPasta(id) {
+  return (find(pastas,id)?.totalDocumentos ?? 0) + pastas.filter(p=>String(p.paiId)===String(id)).reduce((n,p)=>n+documentosDaPasta(p.id),0);
+}
 function fillDeleteTargets() {
   const sel=$('alvo'); sel.replaceChildren(new Option('Selecione um item para excluir',''));
   for (const p of pastas) {
     if (p.nome.trim().toLowerCase()==='geral') continue;
-    const s=find(subs,p.subgrupoId); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${p.totalDocumentos?` (${p.totalDocumentos} documento(s) — serão excluídos junto)`:''}`,'pasta:'+p.id)); }
+    const s=find(subs,p.subgrupoId), n=documentosDaPasta(p.id); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${n?` (${n} documento(s) — serão perdidos ao excluir)`:''}`,'pasta:'+p.id)); }
   for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId); sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${p?' — Pasta: '+p.nome:''}`,'documento:'+d.id)); }
 }
 function breadcrumb(tab) {
@@ -924,8 +927,14 @@ listen($('remocao'),'submit',async()=>{
   const valor=$('alvo').value;
   if (!valor) return notice('Selecione um item para excluir.');
   const [tipo,id]=valor.split(':');
-  const rotulo=tipo==='pasta' ? `a pasta “${find(pastas,id)?.nome??''}” e todos os documentos dentro dela` : `o documento “${find(docs,id)?.titulo??''}”`;
-  if (!confirm(`Excluir ${rotulo}? Esta ação não pode ser desfeita.`)) return;
+  if (tipo==='pasta') {
+    const nome=find(pastas,id)?.nome ?? '', n=documentosDaPasta(id);
+    const aviso=n?`\n\nAtenção: todos os documentos dentro desta pasta (incluindo subpastas) serão perdidos. Total: ${n} documento(s).`:'';
+    if (!confirm(`Excluir a pasta “${nome}”?${aviso}\n\nEsta ação não pode ser desfeita.`)) return;
+  } else {
+    const titulo=find(docs,id)?.titulo ?? '';
+    if (!confirm(`Excluir o documento “${titulo}”? Esta ação não pode ser desfeita.`)) return;
+  }
   await api((tipo==='pasta'?'pastas':'documentos')+'/'+id,'DELETE');
   if (String(aberta)===String(id)) aberta=null;
   await navigate('arquivos'); notice('Item excluído.');
