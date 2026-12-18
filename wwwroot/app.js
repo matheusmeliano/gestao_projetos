@@ -280,45 +280,62 @@ const subPath=s=>[find(grupos,s.grupoId) && groupPath(find(grupos,s.grupoId)),s.
 const semAcento=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const caminhoSub=s=>{ const p=[]; for (let x=s; x; x=find(subs,x.paiId)) p.unshift(x.nome); return p.join(' / '); };
 const rotuloSub=s=>{ const g=find(grupos,s.grupoId); return [g && groupPath(g),caminhoSub(s)].filter(Boolean).join(' / '); };
-const campoSubgrupo=$('campo-subgrupo'), entradaSub=$('filtro-subgrupo'), listaSub=$('opcoes-subgrupo');
 const applied={situacao:'false',fs:'',fg:'',fu:''}, filterDialog=$('modal-filtros');
 function filters() {
   const s=$('fs').value, gs=grupos.filter(x=>!s || String(x.setorId)===s);
   options($('fg'),gs,'Todos os grupos',groupPath);
   const g=$('fg').value; options($('fu'),subs.filter(x=>g ? String(x.grupoId)===g : !s || find(gs,x.grupoId)),'Todos os subgrupos',subPath);
 }
-function destinations() {
-  options($('eg'),grupos.filter(x=>String(x.setorId)===$('es').value),'Selecione um grupo');
-  $('eg').disabled=!$('es').value;
-  entradaSub.value=''; doc.elements.subgrupoId.value=''; fecharSubgrupo();
-  folderOptions();
+const gruposDe=fs=>grupos.filter(x=>String(x.setorId)===String(fs));
+const subsDe=fg=>fg ? subs.filter(x=>String(x.grupoId)===String(fg)) : subs;
+function criarCombo(id,campoId,listaId,cfg) {
+  const valor=$(id), campo=$(campoId), lista=$(listaId);
+  const c={valor,campo,lista,itens:[],rotulo:cfg.rotulo ?? (x=>x.nome),vazio:cfg.vazio ?? 'Nenhum item encontrado.',onChange:cfg.onChange,origem:cfg.origem};
+  const abrir=v=>{ lista.hidden=!v; campo.setAttribute('aria-expanded',String(v)); };
+  const fonte=()=>c.origem ? c.origem() : c.itens;
+  const pintar=()=>{
+    const termo=semAcento(campo.value.trim());
+    const itens=fonte().filter(x=>!termo || semAcento(c.rotulo(x)).includes(termo));
+    const vazio=node('li',c.vazio); vazio.className='combo-vazio';
+    lista.replaceChildren(...(itens.length ? itens.slice(0,50).map(x=>{
+      const li=node('li',''), b=node('button',c.rotulo(x));
+      b.type='button'; b.setAttribute('role','option');
+      listen(b,'mousedown',e=>e.preventDefault()); listen(b,'click',()=>escolher(x));
+      li.append(b); return li;
+    }) : [vazio]));
+    abrir(true);
+  };
+  const escolher=x=>{ valor.value=x.id; campo.value=c.rotulo(x); abrir(false); c.onChange?.(x); };
+  c.pintar=pintar; c.fechar=()=>abrir(false);
+  c.item=()=>fonte().find(i=>String(i.id)===String(valor.value));
+  c.definir=x=>{ valor.value=x?String(x.id):''; campo.value=x?c.rotulo(x):''; abrir(false); };
+  c.trocar=(itens,rotulo)=>{ c.itens=itens; if (rotulo) c.rotulo=rotulo; c.definir(null); };
+  c.ativo=v=>{ campo.disabled=!v; if (!v) { c.itens=[]; c.definir(null); } };
+  listen(campo,'input',()=>{ valor.value=''; pintar(); });
+  listen(campo,'focus',pintar);
+  listen(campo,'click',()=>{ if (lista.hidden) pintar(); });
+  listen(campo,'keydown',e=>{ if (e.key==='Escape') abrir(false); });
+  const label=campo.closest('label');
+  listen(label,'focusout',e=>{ if (label.contains(e.relatedTarget)) return; const x=c.item(); campo.value=x?c.rotulo(x):''; abrir(false); });
+  return c;
 }
-function fecharSubgrupo() { listaSub.hidden=true; entradaSub.setAttribute('aria-expanded','false'); }
-function abrirSubgrupo() { listaSub.hidden=false; entradaSub.setAttribute('aria-expanded','true'); }
-function opcaoSubgrupo(s) {
-  const li=node('li',''), b=node('button',rotuloSub(s)); b.type='button'; b.setAttribute('role','option');
-  listen(b,'mousedown',e=>e.preventDefault()); listen(b,'click',()=>escolherSubgrupo(s));
-  li.append(b); return li;
-}
-function renderSubgrupo() {
-  const termo=semAcento(entradaSub.value.trim()), grupo=$('eg').value;
-  const itens=termo ? subs.filter(x=>semAcento(rotuloSub(x)).includes(termo)) : grupo ? subs.filter(x=>String(x.grupoId)===grupo) : subs;
-  const vazio=node('li','Nenhum subgrupo encontrado.'); vazio.className='subgrupo-vazio';
-  listaSub.replaceChildren(...(itens.length ? itens.slice(0,50).map(opcaoSubgrupo) : [vazio]));
-  abrirSubgrupo();
-}
-function escolherSubgrupo(s) {
-  const g=find(grupos,s.grupoId);
-  $('es').value=g ? g.setorId : '';
-  options($('eg'),grupos.filter(x=>String(x.setorId)===$('es').value),'Selecione um grupo');
-  $('eg').disabled=!$('es').value; $('eg').value=s.grupoId;
-  doc.elements.subgrupoId.value=s.id; entradaSub.value=rotuloSub(s);
-  fecharSubgrupo(); folderOptions();
-}
-function folderOptions() {
-  const items=pastas.filter(p=>String(p.subgrupoId)===doc.elements.subgrupoId.value);
-  options(doc.elements.pastaId,items,items.length?'Selecione uma pasta':'Nenhuma pasta neste subgrupo');
-}
+const comboP=criarCombo('pastaId','pasta-busca','pasta-opcoes',{vazio:'Nenhuma pasta neste subgrupo'});
+const comboU=criarCombo('subgrupoId','filtro-subgrupo','opcoes-subgrupo',{
+  rotulo:rotuloSub, vazio:'Nenhum subgrupo encontrado.', origem:()=>$('eg').value ? subsDe($('eg').value) : [],
+  onChange:s=>{
+    const g=find(grupos,s.grupoId), st=g && find(setores,g.setorId);
+    if (g) { comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g); }
+    comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id))); comboP.ativo(true);
+  }
+});
+const comboG=criarCombo('eg','eg-busca','eg-opcoes',{
+  rotulo:groupPath,
+  onChange:g=>{ comboU.trocar(subsDe(g.id)); comboU.ativo(true); comboP.ativo(false); }
+});
+const comboS=criarCombo('es','es-busca','es-opcoes',{
+  onChange:st=>{ comboG.trocar(gruposDe(st.id)); comboG.ativo(true); comboU.ativo(false); comboP.ativo(false); }
+});
+comboG.ativo(false); comboU.ativo(false); comboP.ativo(false);
 async function hierarchy() {
   [setores,grupos,subs]=await Promise.all(['setores','grupos','subgrupos'].map(p=>api(p)));
   pastas=await api('pastas').catch(()=>pastas);
@@ -687,8 +704,17 @@ async function navigate(v,d=null,initialTab) {
   if (v==='enviar') {
     editing=d; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
     fillBasesDestino($('bases-doc-opcoes'),!!d);
-    options($('es'),setores,'Selecione um setor'); $('es').value=''; destinations();
-    if (d) { const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId); doc.elements.titulo.value=d.titulo; if (g) { $('es').value=g.setorId; destinations(); $('eg').value=g.id; destinations(); doc.elements.subgrupoId.value=s.id; entradaSub.value=rotuloSub(s); folderOptions(); if (d.pastaId!=null) doc.elements.pastaId.value=String(d.pastaId); } }
+    comboS.trocar(setores); comboS.ativo(true); comboG.ativo(false); comboU.ativo(false); comboP.ativo(false);
+    if (d) {
+      const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId), st=g && find(setores,g.setorId);
+      doc.elements.titulo.value=d.titulo;
+      if (g) {
+        comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g);
+        comboU.trocar(subsDe(g.id)); comboU.ativo(true); comboU.definir(s);
+        comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id))); comboP.ativo(true);
+        if (d.pastaId!=null) comboP.definir(find(pastas,d.pastaId));
+      }
+    }
     anexosRender(); anexoRotuloRender();
   }
   if (v==='perfil') {
@@ -861,26 +887,6 @@ listen($('fechar-filtros'),'click',()=>filterDialog.close());
 listen($('form-filtros'),'submit',async()=>{
   for (const key of Object.keys(applied)) applied[key]=$(key).value;
   filterDialog.close(); await search();
-});
-for (const key of ['es','eg']) listen($(key),'change',destinations);
-listen(entradaSub,'input',renderSubgrupo);
-listen(entradaSub,'focus',renderSubgrupo);
-listen(campoSubgrupo,'focusout',e=>{
-  if (campoSubgrupo.contains(e.relatedTarget)) return;
-  const s=find(subs,doc.elements.subgrupoId.value);
-  entradaSub.value=s ? rotuloSub(s) : '';
-  fecharSubgrupo();
-});
-listen(entradaSub,'keydown',e=>{
-  if (e.key==='Escape') { const s=find(subs,doc.elements.subgrupoId.value); entradaSub.value=s ? rotuloSub(s) : ''; return fecharSubgrupo(); }
-  if (e.key==='ArrowDown') { e.preventDefault(); renderSubgrupo(); listaSub.querySelector('button')?.focus(); }
-});
-listen(listaSub,'keydown',e=>{
-  if (e.key==='Escape') { fecharSubgrupo(); return entradaSub.focus(); }
-  if (e.key!=='ArrowDown' && e.key!=='ArrowUp') return;
-  e.preventDefault();
-  const li=e.target.closest('li');
-  (e.key==='ArrowDown' ? li?.nextElementSibling ?? listaSub.firstElementChild : li?.previousElementSibling ?? listaSub.lastElementChild)?.querySelector('button')?.focus();
 });
 for (const b of document.querySelectorAll('[data-page]')) listen(b,'click',()=>navigate(b.dataset.page));
 listen($('nova-pasta'),'submit',async()=>{
