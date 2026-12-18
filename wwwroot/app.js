@@ -219,8 +219,8 @@ const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
 let pastas=[], aberta=null, paginaNo=null, envioTravado=null, q='', qf='q';
 const paginasEnvio=['enviar','criar','excluir'];
-const secoes=['biblioteca','subgrupo','perfil','arquivos','criar','enviar','excluir','conta','admin'];
-const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil','subgrupo'].includes(v));
+const secoes=['biblioteca','subgrupo','perfil','arquivos','lixeira','criar','enviar','excluir','conta','admin'];
+const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || v === 'lixeira' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil','subgrupo'].includes(v));
 function listen(el,event,fn) {
   el.addEventListener(event,async e => {
     e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
@@ -649,8 +649,47 @@ function fillDeleteTargets() {
   const sel=$('alvo'); sel.replaceChildren(new Option('Selecione um item para excluir',''));
   for (const p of pastas) {
     if (p.nome.trim().toLowerCase()==='geral') continue;
-    const s=find(subs,p.subgrupoId), n=documentosDaPasta(p.id); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${n?` (${n} documento(s) — serão perdidos ao excluir)`:''}`,'pasta:'+p.id)); }
+    const s=find(subs,p.subgrupoId), n=documentosDaPasta(p.id); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${n?` (${n} documento(s) — irão para a Lixeira)`:''}`,'pasta:'+p.id)); }
   for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId); sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${p?' — Pasta: '+p.nome:''}`,'documento:'+d.id)); }
+}
+const rotuloLixeira=t=>t==='pasta'?'Pasta':'Documento';
+async function carregarLixeira() {
+  const itens=await api('lixeira');
+  if (view!=='lixeira') return;
+  const lista=$('lixeira-lista'), vazio=$('lixeira-vazio'), esvaziar=$('esvaziar-lixeira');
+  lista.replaceChildren();
+  vazio.hidden=itens.length>0;
+  esvaziar.disabled=!itens.length;
+  if (!itens.length) return;
+  const table=node('table',''), head=table.createTHead().insertRow();
+  for (const titulo of ['Item','Tipo','Caminho original','Data e hora','Usuário','Ações']) head.append(node('th',titulo));
+  const body=table.createTBody();
+  for (const item of itens) {
+    const linha=body.insertRow();
+    const nome=node('span',item.nome);
+    if (item.tipo==='pasta' && item.itens>0) { const extra=node('small',` (${item.itens} ${item.itens===1?'item':'itens'})`); extra.className='lixeira-contagem'; nome.append(extra); }
+    const data=new Date(item.excluidoEm);
+    const acoes=node('div'); acoes.className='lixeira-acoes';
+    const restaurar=action('Restaurar',()=>restaurarItem(item));
+    const apagar=action('Excluir permanentemente',()=>excluirItem(item)); apagar.className='acao-permanente';
+    acoes.append(restaurar,apagar);
+    for (const valor of [nome,rotuloLixeira(item.tipo),item.caminho||'—',!Number.isNaN(data.getTime())?data.toLocaleString('pt-BR'):'—',item.usuario||'—',acoes]) {
+      const td=linha.insertCell(); if (valor instanceof Node) td.append(valor); else td.textContent=valor;
+    }
+  }
+  lista.append(table);
+}
+async function restaurarItem(item) {
+  if (!writer()) return;
+  if (!confirm(`Restaurar “${item.nome}” para o local de origem?`)) return;
+  await api('lixeira/'+item.id+'/restaurar','POST');
+  await carregarLixeira(); notice('Item restaurado.');
+}
+async function excluirItem(item) {
+  if (!writer()) return;
+  if (!confirm('Tem certeza de que deseja excluir permanentemente este item? Esta ação é irreversível e não será possível recuperar os dados excluídos.')) return;
+  await api('lixeira/'+item.id,'DELETE');
+  await carregarLixeira(); notice('Item excluído permanentemente.');
 }
 function breadcrumb(tab) {
   const path=[['Biblioteca',()=>{ aberta=null; return navigate('biblioteca'); }]];
@@ -672,7 +711,7 @@ function breadcrumb(tab) {
     if (paginaNo?.fs) { const st=find(setores,paginaNo.fs); if (st) path.push([st.nome]); }
     if (paginaNo?.fg) { const g=find(grupos,paginaNo.fg); if (g) path.push([g.nome]); }
     if (paginaNo?.fu) { const s=find(subs,paginaNo.fu); if (s) path.push([s.nome]); }
-  } else if (view==='perfil' || view==='arquivos') {
+  } else if (view==='perfil' || view==='arquivos' || view==='lixeira') {
     page('conta'); page(view);
   } else if (view==='criar' || view==='excluir') {
     page('conta'); page('arquivos'); page(view);
@@ -695,7 +734,7 @@ function breadcrumb(tab) {
 }
 function showOnly(v) {
   for (const id of secoes) $(id).hidden=id!==v;
-  for (const b of buttons) { const active=b.dataset.view===v || (['perfil','arquivos','criar','excluir','admin'].includes(v) && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
+  for (const b of buttons) { const active=b.dataset.view===v || (['perfil','arquivos','lixeira','criar','excluir','admin'].includes(v) && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
 }
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
@@ -709,6 +748,7 @@ async function navigate(v,d=null,initialTab) {
   if (v==='subgrupo') { docs=await api('documentos?'+new URLSearchParams({q:'',arquivados:applied.situacao})); if (view===v) renderPaginaNo(); }
   if (v==='criar') { options($('destino-pasta'),subs,'Selecione um subgrupo',subPath); }
   if (v==='excluir') { await search(); if (view===v) fillDeleteTargets(); }
+  if (v==='lixeira') { await carregarLixeira(); }
   if (v==='enviar') {
     editing=d; file.required=!d; $('legenda').textContent=d?'Substituir arquivo (opcional)':'Arquivo';
     const alvo=!d ? envioTravado : null; envioTravado=null;
@@ -929,15 +969,21 @@ listen($('remocao'),'submit',async()=>{
   const [tipo,id]=valor.split(':');
   if (tipo==='pasta') {
     const nome=find(pastas,id)?.nome ?? '', n=documentosDaPasta(id);
-    const aviso=n?`\n\nAtenção: todos os documentos dentro desta pasta (incluindo subpastas) serão perdidos. Total: ${n} documento(s).`:'';
-    if (!confirm(`Excluir a pasta “${nome}”?${aviso}\n\nEsta ação não pode ser desfeita.`)) return;
+    const aviso=n?`\n\nA pasta contém ${n} documento(s) (incluindo subpastas), que também serão movidos para a Lixeira.`:'';
+    if (!confirm(`Mover a pasta “${nome}” para a Lixeira?${aviso}\n\nO item poderá ser restaurado depois.`)) return;
   } else {
     const titulo=find(docs,id)?.titulo ?? '';
-    if (!confirm(`Excluir o documento “${titulo}”? Esta ação não pode ser desfeita.`)) return;
+    if (!confirm(`Mover o documento “${titulo}” para a Lixeira?\n\nO item poderá ser restaurado depois.`)) return;
   }
   await api((tipo==='pasta'?'pastas':'documentos')+'/'+id,'DELETE');
   if (String(aberta)===String(id)) aberta=null;
-  await navigate('arquivos'); notice('Item excluído.');
+  await navigate('arquivos'); notice('Item movido para a Lixeira.');
+});
+listen($('esvaziar-lixeira'),'click',async()=>{
+  if (!writer() || view!=='lixeira' || $('esvaziar-lixeira').disabled) return;
+  if (!confirm('Tem certeza de que deseja excluir permanentemente todos os itens da Lixeira? Esta ação é irreversível e não será possível recuperar os dados excluídos.')) return;
+  const r=await api('lixeira','DELETE');
+  await carregarLixeira(); notice(`${r?.excluidos ?? 0} item(ns) excluído(s) permanentemente.`);
 });
 const drop=$('rotuloArquivo'), pagina=document.querySelector('main');
 pagina.addEventListener('dragover',e=>{

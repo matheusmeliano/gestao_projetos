@@ -298,9 +298,24 @@ function application(secure){
  api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId,paiId=null}=r.body;if(!text(nome,160)||!positive(subgrupoId)||paiId!==null&&!positive(paiId))fail(400);
   const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId,paiId) OUTPUT inserted.id,inserted.nome,inserted.subgrupoId,inserted.paiId SELECT @n,@sub,@pai WHERE EXISTS('+dest+') AND (@pai IS NULL OR EXISTS(SELECT 1 FROM dbo.Pastas x JOIN dbo.Subgrupos sx ON sx.id=x.subgrupoId JOIN dbo.Grupos gx ON gx.id=sx.grupoId JOIN dbo.Setores tx ON tx.id=gx.setorId WHERE x.id=@pai AND x.subgrupoId=@sub AND tx.baseId=@base))',{n:nome.trim(),sub:+subgrupoId,pai:paiId,base:r.base});
   if(!row)fail(404);s.status(201).json(row);});
- api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id,base=r.base;
-  const arvore='WITH arvore AS (SELECT p.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base UNION ALL SELECT f.id FROM dbo.Pastas f JOIN arvore a ON f.paiId=a.id) ';
-  const [row]=await query(arvore+'DELETE d FROM dbo.Documentos d WHERE d.pastaId IN (SELECT id FROM arvore); '+arvore+'DELETE p OUTPUT deleted.id FROM dbo.Pastas p WHERE p.id IN (SELECT id FROM arvore)',{id,base});
+ // Exclusão de pasta passa a ser temporária: a pasta e todo o conteúdo vão para a Lixeira.
+ api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id;
+  const lixeira=`DECLARE @g uniqueidentifier=NEWID(),@caminho nvarchar(1024),@subcaminho nvarchar(1024),@setorNome nvarchar(160),@grupoNome nvarchar(160),@subNome nvarchar(160);
+   DECLARE @arvore TABLE(id int PRIMARY KEY);
+   ;WITH a AS (SELECT p.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base UNION ALL SELECT f.id FROM dbo.Pastas f JOIN a ON f.paiId=a.id)
+   INSERT @arvore(id) SELECT id FROM a;
+   SELECT @setorNome=t.nome,@grupoNome=g.nome,@subNome=s.nome FROM dbo.Pastas x JOIN dbo.Subgrupos s ON s.id=x.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE x.id=@id AND t.baseId=@base;
+   ;WITH c AS (SELECT p.id,p.paiId,CAST(p.nome AS nvarchar(1024)) AS caminho FROM dbo.Pastas p WHERE p.id=(SELECT paiId FROM dbo.Pastas WHERE id=@id) UNION ALL SELECT p.id,p.paiId,CAST(p.nome+N' / '+c.caminho AS nvarchar(1024)) FROM dbo.Pastas p JOIN c ON c.paiId=p.id)
+   SELECT @subcaminho=(SELECT TOP(1) caminho FROM c WHERE paiId IS NULL);
+   IF @setorNome IS NOT NULL SET @caminho=CONCAT(@setorNome,N' / ',@grupoNome,N' / ',@subNome,CASE WHEN @subcaminho IS NULL THEN N'' ELSE N' / '+@subcaminho END);
+   INSERT dbo.Lixeira(grupo,tipo,raiz,origemId,nome,caminho,subgrupoId,paiId,nomeArquivo,arquivo,baseId,excluidoPor)
+   OUTPUT inserted.id
+   SELECT @g,'pasta',CASE WHEN p.id=@id THEN 1 ELSE 0 END,p.id,p.nome,CASE WHEN p.id=@id THEN @caminho ELSE N'' END,p.subgrupoId,p.paiId,NULL,NULL,@base,@ator FROM dbo.Pastas p WHERE p.id IN (SELECT id FROM @arvore);
+   INSERT dbo.Lixeira(grupo,tipo,raiz,origemId,nome,caminho,subgrupoId,paiId,nomeArquivo,arquivo,baseId,excluidoPor)
+   SELECT @g,'documento',0,d.id,d.titulo,N'',d.subgrupoId,d.pastaId,d.nomeArquivo,d.arquivo,@base,@ator FROM dbo.Documentos d WHERE d.pastaId IN (SELECT id FROM @arvore);
+   DELETE d FROM dbo.Documentos d WHERE d.pastaId IN (SELECT id FROM @arvore);
+   DELETE p FROM dbo.Pastas p WHERE p.id IN (SELECT id FROM @arvore)`;
+  const [row]=await query(lixeira,{id,base:r.base,ator:r.actor});
   if(!row)fail(404);s.json(row);});
  api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+" AND d.arquivado=@a AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:arquivados.toLowerCase()==='true'}));});
  for(const inline of [false,true]) api.get('/documentos/:id/'+(inline?'pdf':'download'),async(r,s)=>{
@@ -382,7 +397,59 @@ function application(secure){
  }catch(err){await tx.rollback();throw err;}
 }];
  api.post('/documentos',...save);api.put('/documentos/:id',...save);
- api.delete('/documentos/:id',async(r,s)=>{const [row]=await query('DELETE d OUTPUT deleted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});if(!row)fail(404);s.json(row);});
+ // Exclusão de documento passa a ser temporária: o documento (e o arquivo) vão para a Lixeira.
+ api.delete('/documentos/:id',async(r,s)=>{const id=+r.params.id;
+  const lixeira=`DECLARE @caminho nvarchar(1024),@subcaminho nvarchar(1024),@setorNome nvarchar(160),@grupoNome nvarchar(160),@subNome nvarchar(160);
+   SELECT @setorNome=t.nome,@grupoNome=g.nome,@subNome=s.nome FROM dbo.Documentos d JOIN dbo.Subgrupos s ON s.id=d.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE d.id=@id AND t.baseId=@base;
+   ;WITH c AS (SELECT p.id,p.paiId,CAST(p.nome AS nvarchar(1024)) AS caminho FROM dbo.Pastas p JOIN dbo.Documentos d ON d.pastaId=p.id AND d.id=@id UNION ALL SELECT p.id,p.paiId,CAST(p.nome+N' / '+c.caminho AS nvarchar(1024)) FROM dbo.Pastas p JOIN c ON c.paiId=p.id)
+   SELECT @subcaminho=(SELECT TOP(1) caminho FROM c WHERE paiId IS NULL);
+   IF @setorNome IS NOT NULL SET @caminho=CONCAT(@setorNome,N' / ',@grupoNome,N' / ',@subNome,CASE WHEN @subcaminho IS NULL THEN N'' ELSE N' / '+@subcaminho END);
+   INSERT dbo.Lixeira(grupo,tipo,raiz,origemId,nome,caminho,subgrupoId,paiId,nomeArquivo,arquivo,baseId,excluidoPor)
+   OUTPUT inserted.id
+   SELECT NEWID(),'documento',1,d.id,d.titulo,@caminho,d.subgrupoId,d.pastaId,d.nomeArquivo,d.arquivo,@base,@ator FROM dbo.Documentos d JOIN dbo.Subgrupos s ON s.id=d.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE d.id=@id AND t.baseId=@base;
+   DELETE d FROM dbo.Documentos d JOIN dbo.Subgrupos s ON s.id=d.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE d.id=@id AND t.baseId=@base`;
+  const [row]=await query(lixeira,{id,base:r.base,ator:r.actor});
+  if(!row)fail(404);s.json(row);});
+ api.get('/lixeira',roles(admin,gestor),async(r,s)=>s.json(await query("SELECT l.id,l.tipo,l.nome,l.caminho,l.excluidoEm,(SELECT COUNT(*) FROM dbo.Lixeira x WHERE x.grupo=l.grupo AND x.raiz=0) AS itens,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),l.excluidoPor) AS usuario FROM dbo.Lixeira l LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(l.excluidoPor,CHARINDEX(' ',l.excluidoPor+' ')-1)) WHERE l.baseId=@base AND l.raiz=1 ORDER BY l.excluidoEm DESC,l.id DESC",{base:r.base})));
+ const pastaNaBase=(tx,sub,pastaId,base)=>txQuery(tx,'SELECT TOP(1) p.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@pastaId AND p.subgrupoId=@sub AND t.baseId=@base',{pastaId,sub,base});
+ const pastaDestino=async(tx,sub,pastaId,base)=>{
+  const [p]=await pastaNaBase(tx,sub,pastaId,base); if(p)return p.id;
+  const [g]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@sub AND '+geral+' ORDER BY id',{sub}); if(g)return g.id;
+  const [n]=await txQuery(tx,"INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(N'Geral',@sub)",{sub}); return n.id;
+ };
+ // Restaura o item ao local de origem. Pasta = item único (devolve a pasta e todo o conteúdo).
+ api.post('/lixeira/:id/restaurar',roles(admin,gestor),async(r,s)=>{
+  const id=+r.params.id,base=r.base;
+  const tx=(await connection()).transaction();await tx.begin();
+  try{
+   const [item]=await txQuery(tx,'SELECT tipo,grupo,subgrupoId,paiId,nome,nomeArquivo,arquivo FROM dbo.Lixeira WITH(UPDLOCK) WHERE id=@id AND raiz=1 AND baseId=@base',{id,base});
+   if(!item)fail(404);
+   if(!(await txQuery(tx,'SELECT 1 AS ok FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE s.id=@sub AND t.baseId=@base',{sub:item.subgrupoId,base})).length)fail(409);
+   if(item.tipo==='documento'){
+    const pastaId=await pastaDestino(tx,item.subgrupoId,item.paiId,base);
+    await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:item.nome,sub:item.subgrupoId,pastaId,n:item.nomeArquivo,file:item.arquivo});
+    await txQuery(tx,'DELETE dbo.Lixeira WHERE id=@id',{id});
+   }else{
+    const [paiRaiz]=item.paiId==null?[]:await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE id=@pai AND subgrupoId=@sub',{pai:item.paiId,sub:item.subgrupoId});
+    const map=new Map();
+    for(const p of await txQuery(tx,'SELECT raiz,origemId,paiId,nome,subgrupoId FROM dbo.Lixeira WITH(UPDLOCK) WHERE grupo=@grupo AND tipo=@tipo ORDER BY origemId',{grupo:item.grupo,tipo:'pasta'})){
+     const pai=p.raiz?(paiRaiz?.id??null):(map.get(p.paiId)??null);
+     const [nova]=await txQuery(tx,'INSERT dbo.Pastas(nome,subgrupoId,paiId) OUTPUT inserted.id VALUES(@n,@sub,@pai)',{n:p.nome,sub:p.subgrupoId,pai});
+     map.set(p.origemId,nova.id);
+    }
+    for(const d of await txQuery(tx,'SELECT paiId,nome,subgrupoId,nomeArquivo,arquivo FROM dbo.Lixeira WITH(UPDLOCK) WHERE grupo=@grupo AND tipo=@tipo ORDER BY origemId',{grupo:item.grupo,tipo:'documento'})){
+     const pastaId=map.get(d.paiId); if(pastaId==null)continue;
+     await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:d.nome,sub:d.subgrupoId,pastaId,n:d.nomeArquivo,file:d.arquivo});
+    }
+    await txQuery(tx,'DELETE dbo.Lixeira WHERE grupo=@grupo',{grupo:item.grupo});
+   }
+   await audit(r.actor,'POST /lixeira/:id/restaurar',`lixeira ${id}`,tx);
+   await tx.commit();
+   s.status(204).end();
+  }catch(err){await tx.rollback();throw err;}
+ });
+ api.delete('/lixeira/:id',roles(admin,gestor),async(r,s)=>{const rows=await query('DELETE l OUTPUT deleted.id FROM dbo.Lixeira l WHERE l.baseId=@base AND l.grupo=(SELECT x.grupo FROM dbo.Lixeira x WHERE x.id=@id AND x.raiz=1 AND x.baseId=@base)',{id:+r.params.id,base:r.base});if(!rows.length)fail(404);s.json({excluidos:rows.length});});
+ api.delete('/lixeira',roles(admin,gestor),async(r,s)=>{const rows=await query('DELETE dbo.Lixeira OUTPUT deleted.id WHERE baseId=@base',{base:r.base});s.json({excluidos:rows.length});});
  app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547,50001].includes(err.number)?409:err.status||500;s.status(code).end();});return app;
 }
 async function main(){if(process.argv[2]==='bootstrap-admin'){try{await bootstrap(...process.argv.slice(3));}finally{if(pool)await (await pool).close();}return;}
