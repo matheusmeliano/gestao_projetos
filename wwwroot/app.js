@@ -501,21 +501,10 @@ function svgIcone(d,classe) {
   if (classe) svg.setAttribute('class',classe);
   path.setAttribute('d',d); svg.append(path); return svg;
 }
-function contagensArvore() {
-  const cont=new Map(), soma=(k,n)=>{ if(k==null) return; const key=String(k); cont.set(key,(cont.get(key)??0)+n); };
-  let total=0;
-  for (const p of pastas) {
-    const n=p.totalDocumentos??0; if (!n) continue;
-    const s=find(subs,p.subgrupoId), g=s && find(grupos,s.grupoId);
-    total+=n; soma(s?.id,n); soma(g?.id,n); soma(g?.setorId,n);
-  }
-  cont.set('todos',total);
-  return cont;
-}
-function noArvore(chave,texto,contagem,comFilhos) {
-  const li=node('li',''), linha=node('div',''), alvo=node('button',''), rotulo=node('span',texto), cont=node('span',String(contagem));
-  li.className='arvore-no'; linha.className='arvore-item'; alvo.type='button'; alvo.className='arvore-alvo'; rotulo.className='arvore-rotulo'; cont.className='arvore-contagem';
-  alvo.append(svgIcone(iconePastaTraco,'arvore-icone'),rotulo,cont); linha.append(alvo); li.append(linha);
+function noArvore(chave,texto,comFilhos) {
+  const li=node('li',''), linha=node('div',''), alvo=node('button',''), rotulo=node('span',texto);
+  li.className='arvore-no'; linha.className='arvore-item'; alvo.type='button'; alvo.className='arvore-alvo'; rotulo.className='arvore-rotulo';
+  alvo.append(svgIcone(iconePastaTraco,'arvore-icone'),rotulo); linha.append(alvo); li.append(linha);
   const dado={li,alvo,lista:null,seta:null}; nosArvore.set(chave,dado);
   if (comFilhos) {
     const lista=node('ul',''), seta=node('button','');
@@ -529,20 +518,20 @@ function noArvore(chave,texto,contagem,comFilhos) {
 }
 function construirSetores() {
   nosArvore=new Map();
-  const cont=contagensArvore(), itens=[];
-  const todos=noArvore('todos','Todos os setores',cont.get('todos')??0,false);
+  const itens=[];
+  const todos=noArvore('todos','Todos os setores',false);
   todos.alvo.addEventListener('click',()=>aplicarSetor(null,null,null));
   itens.push(todos.li);
   for (const setor of setores) {
     const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
-    const noS=noArvore('s:'+setor.id,setor.nome,cont.get(String(setor.id))??0,gs.length>0);
+    const noS=noArvore('s:'+setor.id,setor.nome,gs.length>0);
     noS.alvo.addEventListener('click',()=>aplicarSetor(setor.id,null,null));
     for (const g of gs) {
       const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
-      const noG=noArvore('g:'+g.id,g.nome,cont.get(String(g.id))??0,ss.length>0);
+      const noG=noArvore('g:'+g.id,g.nome,ss.length>0);
       noG.alvo.addEventListener('click',()=>aplicarSetor(setor.id,g.id,null));
       for (const s of ss) {
-        const noU=noArvore('u:'+s.id,s.nome,cont.get(String(s.id))??0,false);
+        const noU=noArvore('u:'+s.id,s.nome,false);
         noU.alvo.addEventListener('click',()=>aplicarSetor(setor.id,g.id,s.id));
         noG.lista.append(noU.li);
       }
