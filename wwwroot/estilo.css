@@ -356,11 +356,11 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .lixeira-registro tbody td:first-child{font-weight:650;color:#123e69}
 .lixeira-contagem{display:block;color:#5a6b7d;font-size:.85rem;font-weight:400}
 .lixeira-acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
-.lixeira-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;min-width:0;padding:0;border-radius:.6rem;background:white;color:#075599;border:1px solid #a3b9cd;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.lixeira-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
 .lixeira-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lixeira-acoes button:hover:not(:disabled){background:#e3eefa;color:#075599;border-color:#075599}
+.lixeira-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
 .lixeira-acoes button.acao-permanente{background:#a52327;color:white;border-color:#a52327}
-.lixeira-acoes button.acao-permanente:hover:not(:disabled){background:#83191d;color:white;border-color:#83191d}
+.lixeira-acoes button.acao-permanente:hover:not(:disabled){background:#83191d;color:white}
 @media(max-width:1250px){
   .lixeira-registro{border:0;border-radius:0;background:none;overflow:visible;margin:1.25rem 0 0}
   .lixeira-registro table,.lixeira-registro tbody,.lixeira-registro tbody tr{display:block}
