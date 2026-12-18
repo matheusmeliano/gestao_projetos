@@ -432,6 +432,8 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 .combo-lista button{display:block;width:100%;min-height:0;padding:.5rem .7rem;border:0;border-radius:.5rem;background:none;color:#19344e;font:inherit;font-weight:500;text-align:left;cursor:pointer}
 .combo-lista button:hover,.combo-lista button:focus-visible{background:#edf4fa;color:#123e69}
 .combo-lista .combo-vazio{padding:.5rem .7rem;color:#5a7186;font-size:.9rem;font-weight:500}
+#destino-arquivo .atalho-criar-pasta{position:absolute;top:0;right:0;min-height:0;padding:0 .35rem;border:0;border-radius:.35rem;background:transparent;color:#5b7186;font-size:.75rem;font-weight:600;line-height:1.5rem;pointer-events:auto;cursor:pointer}
+#destino-arquivo .atalho-criar-pasta:hover:not(:disabled){background:#edf4fa;color:#075599}
 @supports (appearance: base-select){
   select,::picker(select){appearance:base-select}
   select,#base-seletor select{background-image:none;padding-right:.7rem}
