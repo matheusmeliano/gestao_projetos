@@ -300,7 +300,7 @@ function criarCombo(id,campoId,listaId,cfg) {
     lista.replaceChildren(...(itens.length ? itens.slice(0,50).map(x=>{
       const li=node('li',''), b=node('button',c.rotulo(x));
       b.type='button'; b.setAttribute('role','option');
-      listen(b,'mousedown',e=>e.preventDefault()); listen(b,'click',()=>escolher(x));
+      b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>escolher(x));
       li.append(b); return li;
     }) : [vazio]));
     abrir(true);
@@ -311,12 +311,12 @@ function criarCombo(id,campoId,listaId,cfg) {
   c.definir=x=>{ valor.value=x?String(x.id):''; campo.value=x?c.rotulo(x):''; abrir(false); };
   c.trocar=(itens,rotulo)=>{ c.itens=itens; if (rotulo) c.rotulo=rotulo; c.definir(null); };
   c.ativo=v=>{ campo.disabled=!v; if (!v) { c.itens=[]; c.definir(null); } };
-  listen(campo,'input',()=>{ valor.value=''; pintar(); });
-  listen(campo,'focus',pintar);
-  listen(campo,'click',()=>{ if (lista.hidden) pintar(); });
-  listen(campo,'keydown',e=>{ if (e.key==='Escape') abrir(false); });
+  campo.addEventListener('input',()=>{ valor.value=''; pintar(); });
+  campo.addEventListener('focus',()=>pintar());
+  campo.addEventListener('click',()=>{ if (lista.hidden) pintar(); });
+  campo.addEventListener('keydown',e=>{ if (e.key==='Escape') abrir(false); });
   const label=campo.closest('label');
-  listen(label,'focusout',e=>{ if (label.contains(e.relatedTarget)) return; const x=c.item(); campo.value=x?c.rotulo(x):''; abrir(false); });
+  label.addEventListener('focusout',e=>{ if (label.contains(e.relatedTarget)) return; const x=c.item(); campo.value=x?c.rotulo(x):''; abrir(false); });
   return c;
 }
 const comboP=criarCombo('pastaId','pasta-busca','pasta-opcoes',{vazio:'Nenhuma pasta neste subgrupo'});
