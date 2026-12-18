@@ -893,6 +893,10 @@ listen($('busca-topo'),'submit',async()=>{
   if (view==='biblioteca') await search(); else await navigate('biblioteca');
 });
 listen($('busca'),'submit',async()=>{ qf='q'; q=$('q').value.trim(); await search(); });
+for (const el of [$('q'),$('termo-topo')]) el.addEventListener('input',()=>{
+  if (el.value.trim() || qf!==el.id || !q) return;
+  q=''; if (view==='biblioteca') search();
+});
 listen($('abrir-filtros'),'click',()=>{
   $('situacao').value=applied.situacao;
   $('fs').value=applied.fs; filters();
