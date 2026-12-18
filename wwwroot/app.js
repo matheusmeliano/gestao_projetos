@@ -566,7 +566,9 @@ function construirSetores() {
 }
 function marcarSetorAtivo() {
   for (const n of nosArvore.values()) { n.alvo.classList.remove('ativo'); n.alvo.removeAttribute('aria-current'); }
-  const chave=!applied.fs && !applied.fg && !applied.fu ? 'todos' : applied.fu ? 'u:'+applied.fu : applied.fg ? 'g:'+applied.fg : 's:'+applied.fs;
+  const item=view==='detalhe' ? find(docs,previewId) : view==='biblioteca' ? find(pastas,aberta) : null;
+  const sItem=item && find(subs,item.subgrupoId);
+  const chave=sItem ? 'u:'+sItem.id : !applied.fs && !applied.fg && !applied.fu ? 'todos' : applied.fu ? 'u:'+applied.fu : applied.fg ? 'g:'+applied.fg : 's:'+applied.fs;
   const n=nosArvore.get(chave);
   if (n) { n.alvo.classList.add('ativo'); n.alvo.setAttribute('aria-current','true'); }
 }
