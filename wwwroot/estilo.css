@@ -341,9 +341,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .auditoria-paginacao .paginacao-nav:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
 .auditoria-paginacao .paginacao-reticencias{color:#5b7189}
 .auditoria-paginacao svg{flex:none;fill:none;stroke:currentColor}
-#lixeira #esvaziar-lixeira{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:#a52327;color:white;border:1px solid #a52327;border-radius:.75rem}
+#lixeira #esvaziar-lixeira{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:.75rem}
 #lixeira #esvaziar-lixeira svg{fill:none;stroke:currentColor;flex:none}
-#lixeira #esvaziar-lixeira:hover:not(:disabled){background:#83191d}
+#lixeira #esvaziar-lixeira:hover:not(:disabled){background:#edf4fa}
 #lixeira #esvaziar-lixeira:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
 #lixeira-vazio{margin:1.25rem 0 0;padding:1.25rem;color:#495f75;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
 .lixeira-registro{margin:1.25rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
