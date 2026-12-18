@@ -23,7 +23,7 @@ async function query(statement,params={},tx){
   return (await request.query(statement)).recordset;
 }
 const context=new (require('node:async_hooks').AsyncLocalStorage)();
-const audit=(ator,acao,alvo,tx)=>query('INSERT dbo.Auditoria(ator,acao,alvo) VALUES(@ator,@acao,@alvo)',{ator,acao,alvo},tx);
+const audit=(base,ator,acao,alvo,tx)=>query('INSERT dbo.Auditoria(baseId,ator,acao,alvo) VALUES(@base,@ator,@acao,@alvo)',{base,ator,acao,alvo},tx);
 async function portalQuery(statement,params={}){
  const r=context.getStore(), route=r.route?.path;
  // The audit trail records data changes only: reads, sign-in and the trail itself are not audited.
@@ -34,7 +34,7 @@ async function portalQuery(statement,params={}){
   if(rows.length){
    const id=params.id??rows[0].id, address=params.e??(route.startsWith('/usuarios')||route==='/conta'?rows.length===1?rows[0].email:null:null);
    const target=[route.split('/')[1],id,address].filter(x=>x!=null).join(' ');
-   await audit(r.actor,r.method+' '+route,target,tx);
+   await audit(r.base,r.actor,r.method+' '+route,target,tx);
   }
   await tx.commit();return rows;
  }catch(err){await tx.rollback();throw err;}
@@ -155,7 +155,7 @@ function application(secure){
    }
    for(const base of bases){if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@base',{base})).length){await tx.rollback();return s.status(400).json({erro:'Base não encontrada.'});}}
    for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@base)',{id:row.id,base});
-   await audit(r.actor,'POST /usuarios',`usuarios ${row.id} ${e.trim()}`,tx);await tx.commit();s.status(201).json(row);
+   await audit(r.base,r.actor,'POST /usuarios',`usuarios ${row.id} ${e.trim()}`,tx);await tx.commit();s.status(201).json(row);
   }catch(err){await tx.rollback();if([2601,2627].includes(err.number))return s.status(409).json({erro:'E-mail já cadastrado.'});return s.status(500).json({erro:'Não foi possível criar o usuário.'});}
  });
  const users='SELECT u.id,u.nome,u.nomePreferido,u.email,u.perfil,u.setorId,t.nome AS setorNome FROM dbo.Usuarios u LEFT JOIN dbo.Setores t ON t.id=u.setorId';
@@ -173,10 +173,10 @@ function application(secure){
   if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
   if(!Number.isInteger(tz)||tz<-840||tz>840)fail(400);
   if(typeof de!=='string'||typeof ate!=='string'||(de&&!isoData.test(de))||(ate&&!isoData.test(ate))||(de&&ate&&de>=ate))fail(400);
-  const termos=[],periodo={};
+  const termos=['a.baseId=@base'],periodo={base:r.base};
   if(de){termos.push('a.dataHora>=CONVERT(datetime2,@de,126)');periodo.de=de;}
   if(ate){termos.push('a.dataHora<CONVERT(datetime2,@ate,126)');periodo.ate=ate;}
-  const origem=`FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(a.ator,CHARINDEX(' ',a.ator+' ')-1))${termos.length?' WHERE '+termos.join(' AND '):''}`;
+  const origem=`FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(a.ator,CHARINDEX(' ',a.ator+' ')-1)) WHERE ${termos.join(' AND ')}`;
   const rows=await query(`SELECT a.dataHora,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),a.ator) AS ator,a.acao,a.alvo ${origem} ORDER BY a.id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
   const [{total}]=await query(`SELECT COUNT(*) AS total ${origem}`,periodo);
   const emails=[...new Set(rows.map(l=>(String(l.alvo).match(emailNoAlvo)||[])[0]?.toLowerCase()).filter(Boolean))];
@@ -184,13 +184,13 @@ function application(secure){
    const nomes=new Map((await query(`SELECT LOWER(email) AS conta,nome,nomePreferido FROM dbo.Usuarios WHERE LOWER(email) IN (${emails.map((_,i)=>'@e'+i).join(',')})`,Object.fromEntries(emails.map((e,i)=>['e'+i,e])))).map(n=>[n.conta,n.nomePreferido?.trim()||n.nome?.trim()||n.conta]));
    for(const linha of rows){const email=(String(linha.alvo).match(emailNoAlvo)||[])[0],nome=email&&nomes.get(email.toLowerCase());if(nome)linha.alvo=String(linha.alvo).replace(email,nome);}
   }
-  const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria ORDER BY dia DESC',{tz});
+  const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria WHERE baseId=@base ORDER BY dia DESC',{tz,base:r.base});
   s.json({registros:rows.slice(0,20),temMais:rows.length>20,total,dias:dias.map(d=>d.dia)});
  });
  api.delete('/auditoria',superOnly,...json,async(r,s)=>{
   const {de,ate}=r.body;
   if(typeof de!=='string'||typeof ate!=='string'||!isoData.test(de)||!isoData.test(ate)||de>=ate)fail(400);
-  const rows=await query('DELETE dbo.Auditoria OUTPUT deleted.id WHERE dataHora>=CONVERT(datetime2,@de,126) AND dataHora<CONVERT(datetime2,@ate,126)',{de,ate});
+  const rows=await query('DELETE dbo.Auditoria OUTPUT deleted.id WHERE baseId=@base AND dataHora>=CONVERT(datetime2,@de,126) AND dataHora<CONVERT(datetime2,@ate,126)',{de,ate,base:r.base});
   s.json({excluidos:rows.length});
  });
  api.get('/conta',(r,s)=>showUser(sessions.get(r.token).id,s));
@@ -211,7 +211,7 @@ function application(secure){
    for(const base of bases)if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@base',{base})).length)fail(400);
    await txQuery(tx,'DELETE dbo.UsuarioBases WHERE usuarioId=@id',{id});
    for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@base)',{id,base});
-   await audit(r.actor,'PUT /usuarios/:id/bases',`usuarios ${id} ${alvo.email} [${bases.join(',')}]`,tx);
+   await audit(r.base,r.actor,'PUT /usuarios/:id/bases',`usuarios ${id} ${alvo.email} [${bases.join(',')}]`,tx);
    await tx.commit();
   }catch(err){await tx.rollback();throw err;}
   s.status(204).end();
@@ -277,7 +277,7 @@ function application(secure){
    }
    // Sem destino, as FKs recusam qualquer vínculo, inclusive uma pasta sem documentos.
    [row]=await run(`DELETE ${table} OUTPUT deleted.id,deleted.nome WHERE id=@id`);
-   await audit(r.actor,`DELETE /${level}/:id`,`${level} ${id}${target?' -> '+sub:''}`,tx);
+   await audit(r.base,r.actor,`DELETE /${level}/:id`,`${level} ${id}${target?' -> '+sub:''}`,tx);
    await tx.commit();
   }catch(err){try{await tx.rollback();}catch(rollbackError){if(rollbackError.code!=='EABORT'&&rollbackError.code!=='ENOTBEGUN')throw rollbackError;}if(err.number===1205)fail(409);throw err;}
   if(level==='setores')for(const [token,v] of sessions)if(v.me.setorId===id)sessions.delete(token);
@@ -391,7 +391,7 @@ function application(secure){
    gravadas.push(baseName(r.me,alvo.base));
   }
   const ignoradas=criar==='0'?faltantes.map(b=>baseName(r.me,b)):[];
-  await audit(r.actor,'POST /documentos',`documentos ${gravadas.join(', ')}`,tx);
+  await audit(r.base,r.actor,'POST /documentos',`documentos ${gravadas.join(', ')}`,tx);
   await tx.commit();
   s.status(201).json({bases:gravadas,ignoradas});
  }catch(err){await tx.rollback();throw err;}
@@ -443,7 +443,7 @@ function application(secure){
     }
     await txQuery(tx,'DELETE dbo.Lixeira WHERE grupo=@grupo',{grupo:item.grupo});
    }
-   await audit(r.actor,'POST /lixeira/:id/restaurar',`lixeira ${id}`,tx);
+   await audit(r.base,r.actor,'POST /lixeira/:id/restaurar',`lixeira ${id}`,tx);
    await tx.commit();
    s.status(204).end();
   }catch(err){await tx.rollback();throw err;}

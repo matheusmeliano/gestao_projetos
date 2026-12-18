@@ -16,7 +16,8 @@ ALTER TABLE dbo.Documentos ADD pastaId int NOT NULL;
 ALTER TABLE dbo.Documentos ADD CONSTRAINT FK_Documentos_Pasta FOREIGN KEY(pastaId,subgrupoId) REFERENCES dbo.Pastas(id,subgrupoId);
 CREATE INDEX IX_Documentos_Pasta ON dbo.Documentos(pastaId,arquivado);
 CREATE INDEX IX_Documentos_Subgrupo ON dbo.Documentos(subgrupoId,arquivado);
-CREATE TABLE dbo.Auditoria(id bigint IDENTITY PRIMARY KEY,dataHora datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),ator nvarchar(320) NOT NULL,acao nvarchar(100) NOT NULL,alvo nvarchar(320) NOT NULL);
+CREATE TABLE dbo.Auditoria(id bigint IDENTITY PRIMARY KEY,baseId int NOT NULL REFERENCES dbo.Bases(id),dataHora datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),ator nvarchar(320) NOT NULL,acao nvarchar(100) NOT NULL,alvo nvarchar(320) NOT NULL);
+CREATE INDEX IX_Auditoria_Base_Hora ON dbo.Auditoria(baseId,dataHora DESC);
 ALTER TABLE dbo.Usuarios ADD CONSTRAINT CK_Usuarios_EmailReservado CHECK (LTRIM(RTRIM(email)) <> N'projetoswaybrasil@gmail.com' OR (perfil='Administrador' AND DATALENGTH(email)=DATALENGTH(N'projetoswaybrasil@gmail.com')));
 ALTER TABLE dbo.Usuarios ADD CONSTRAINT CK_Usuarios_Foto CHECK (foto IS NULL OR DATALENGTH(foto) BETWEEN 1 AND 2097152);
 CREATE TABLE dbo.UsuarioBases(
