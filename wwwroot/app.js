@@ -217,7 +217,7 @@ function enviarArquivo(path,method,body,arquivo,item) {
 }
 const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
-let pastas=[], aberta=null, paginaNo=null, envioTravado=null;
+let pastas=[], aberta=null, paginaNo=null, envioTravado=null, q='', qf='q';
 const paginasEnvio=['enviar','criar','excluir'];
 const secoes=['biblioteca','subgrupo','perfil','arquivos','criar','enviar','excluir','conta','admin'];
 const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil','subgrupo'].includes(v));
@@ -392,7 +392,7 @@ const stateKey='gp:navegacao';
 window.addEventListener('pagehide',()=>{
   if (me?.id == null || !view) return;
   try { sessionStorage.setItem(stateKey,JSON.stringify({user:me.id,view,adminTab,aberta,
-    documento:view==='detalhe'?previewId:editing?.id,q:$('q').value,applied,no:view==='subgrupo'?paginaNo:null})); } catch {}
+    documento:view==='detalhe'?previewId:editing?.id,q,qf,applied,no:view==='subgrupo'?paginaNo:null})); } catch {}
 });
 function takeState() {
   try {
@@ -475,7 +475,7 @@ function render() {
   if (view==='biblioteca') breadcrumb();
   const list=$('lista'); list.replaceChildren();
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
-  const query=$('q').value.trim();
+  const query=q.trim();
   if (aberta && !query) {
     for (const p of pastas.filter(p=>String(p.paiId)===String(aberta)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))) list.append(cartaoPasta(p));
   } else if (!aberta && !query) for (const p of [...pastas].filter(p=>p.paiId==null && matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
@@ -642,12 +642,12 @@ function cartaoRecente(d) {
 function renderRecentes() {
   const caixa=$('recentes'), lista=$('lista-recentes');
   const itens=docs.filter(d=>d.dataUltimoAcesso).sort((a,b)=>new Date(b.dataUltimoAcesso)-new Date(a.dataUltimoAcesso)).slice(0,8);
-  const mostrar=itens.length>0 && !aberta && !$('q').value.trim();
+  const mostrar=itens.length>0 && !aberta && !q.trim();
   caixa.hidden=!mostrar;
   lista.replaceChildren(...(mostrar?itens.map(cartaoRecente):[]));
 }
 async function search() {
-  const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:$('q').value.trim(),arquivados:applied.situacao}));
+  const seq=++serial, rows=await api('documentos?'+new URLSearchParams({q:q.trim(),arquivados:applied.situacao}));
   if (seq===serial) { docs=rows; render(); }
 }
 function fillDeleteTargets() {
@@ -856,7 +856,7 @@ async function enterPortal() {
   $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false;
   const s=takeState();
   if (!s) return navigate('biblioteca');
-  $('q').value=$('termo-topo').value=typeof s.q==='string'?s.q:'';
+  q=typeof s.q==='string'?s.q:''; qf=s.qf==='termo-topo'?'termo-topo':'q'; $(qf).value=q;
   applied.situacao=s.applied?.situacao==='true'?'true':'false';
   await hierarchy();
   for (const key of ['fs','fg','fu']) {
@@ -889,10 +889,10 @@ listen($('login'),'submit',async()=>{
 });
 listen($('sair'),'click',async()=>{ await api('logout','POST'); me=null; location.reload(); });
 listen($('busca-topo'),'submit',async()=>{
-  $('q').value=$('termo-topo').value.trim();
+  qf='termo-topo'; q=$('termo-topo').value.trim();
   if (view==='biblioteca') await search(); else await navigate('biblioteca');
 });
-listen($('busca'),'submit',async()=>{ $('termo-topo').value=$('q').value.trim(); await search(); });
+listen($('busca'),'submit',async()=>{ qf='q'; q=$('q').value.trim(); await search(); });
 listen($('abrir-filtros'),'click',()=>{
   $('situacao').value=applied.situacao;
   $('fs').value=applied.fs; filters();
