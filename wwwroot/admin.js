@@ -393,7 +393,7 @@
       prev.type = next.type = 'button';
       prev.className = next.className = 'paginacao-nav';
       prev.append(svg('m15 18-6-6 6-6', 18), 'Anterior');
-      next.append('Próxima', svg('m9 18 6-6-6 6', 18));
+      next.append('Próxima', svg('m9 18 6-6-6-6', 18));
       prev.disabled = pagina === 1;
       next.disabled = temMais !== true;
       prev.addEventListener('click', () => load(2, pagina - 1));
