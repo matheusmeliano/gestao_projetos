@@ -303,7 +303,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #admin form.form-usuario > h3{grid-column:1/-1;margin:0}
 #admin form.form-usuario > .campo-bases,#admin form.form-usuario > button{grid-column:1/-1}
 #admin form.form-usuario > button{justify-self:start;min-width:11rem}
-.auditoria-paineis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin:1.5rem 0;align-items:start}
+.auditoria-paineis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:1.25rem;margin:1.5rem 0;align-items:start}
 .auditoria-bloco{margin:0;padding:1rem 1.25rem 1.25rem;border:1px solid #d4dfeb;border-radius:.75rem;background:white;box-shadow:0 1px 2px rgba(16,62,105,.05)}
 .auditoria-bloco > strong{flex:0 0 100%;display:flex;align-items:center;gap:.55rem;margin:0 0 .35rem;color:#123e69;font-size:1.05rem}
 .auditoria-bloco > strong svg{flex:none}
@@ -341,7 +341,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .auditoria-paginacao .paginacao-nav:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
 .auditoria-paginacao .paginacao-reticencias{color:#5b7189}
 .auditoria-paginacao svg{flex:none;fill:none;stroke:currentColor}
-@media(max-width:900px){.auditoria-paineis{grid-template-columns:minmax(0,1fr)}}
 .campo-bases{min-width:0;margin:0;padding:.5rem 1rem 1rem;border:1px solid #c6d7e6;border-radius:.5rem}
 .campo-bases legend{padding:0 .45rem;font-size:.9rem;font-weight:650;color:#123e69}
 .bases-opcoes{display:flex;flex-wrap:wrap;gap:.5rem}
