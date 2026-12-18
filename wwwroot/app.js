@@ -312,7 +312,6 @@ function criarCombo(id,campoId,listaId,cfg) {
   c.trocar=(itens,rotulo)=>{ c.itens=itens; if (rotulo) c.rotulo=rotulo; c.definir(null); };
   c.ativo=v=>{ campo.disabled=!v; if (!v) { c.itens=[]; c.definir(null); } };
   campo.addEventListener('input',()=>{ valor.value=''; pintar(); });
-  campo.addEventListener('focus',()=>pintar());
   campo.addEventListener('click',()=>{ if (lista.hidden) pintar(); });
   campo.addEventListener('keydown',e=>{ if (e.key==='Escape') abrir(false); });
   const label=campo.closest('label');
