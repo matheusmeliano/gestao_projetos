@@ -349,7 +349,8 @@ const actionPaths={
   Baixar:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
   Editar:'m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4',
   Arquivar:'M3 4h18v5H3zM5 9v12h14V9m-10 4h6',
-  Restaurar:'M4 4v6h6M4 10a8 8 0 1 1 0 6'
+  Restaurar:'M4 4v6h6M4 10a8 8 0 1 1 0 6',
+  'Excluir permanentemente':'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
 };
 function documentAction(control) {
   const ns='http://www.w3.org/2000/svg', icon=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
@@ -670,8 +671,8 @@ async function carregarLixeira() {
     if (item.tipo==='pasta' && item.itens>0) { const extra=node('small',` (${item.itens} ${item.itens===1?'item':'itens'})`); extra.className='lixeira-contagem'; nome.append(extra); }
     const data=new Date(item.excluidoEm);
     const acoes=node('div'); acoes.className='lixeira-acoes';
-    const restaurar=action('Restaurar',()=>restaurarItem(item));
-    const apagar=action('Excluir permanentemente',()=>excluirItem(item)); apagar.className='acao-permanente';
+    const restaurar=documentAction(action('Restaurar',()=>restaurarItem(item)));
+    const apagar=documentAction(action('Excluir permanentemente',()=>excluirItem(item))); apagar.classList.add('acao-permanente');
     acoes.append(restaurar,apagar);
     for (const valor of [nome,rotuloLixeira(item.tipo),item.caminho||'—',!Number.isNaN(data.getTime())?data.toLocaleString('pt-BR'):'—',item.usuario||'—',acoes]) {
       const td=linha.insertCell(); if (valor instanceof Node) td.append(valor); else td.textContent=valor;
