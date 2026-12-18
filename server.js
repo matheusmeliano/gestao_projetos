@@ -19,7 +19,7 @@ async function connection(){
 }
 async function query(statement,params={},tx){
   const request=(tx||await connection()).request();
-  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['base','sub','parent','id','s','pastaId','tz'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
+  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['base','sub','parent','id','s','pai','pastaId','tz'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
   return (await request.query(statement)).recordset;
 }
 const context=new (require('node:async_hooks').AsyncLocalStorage)();
@@ -294,9 +294,14 @@ function application(secure){
   }
   if(!rows[0])fail(404);s.status(201).json(rows[0]);});}
  api.param('id',(r,s,next,id)=>/^-?\d+$/.test(id)&&Number(id)>=-2147483648&&Number(id)<=2147483647?next():s.sendStatus(404));
- api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.nome,p.id',{base:r.base})));
- api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId}=r.body;if(!text(nome,160)||!positive(subgrupoId))fail(400);const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id SELECT @n,@sub WHERE EXISTS('+dest+')',{n:nome.trim(),sub:+subgrupoId,base:r.base});if(!row)fail(404);s.status(201).json(row);});
- api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id,base=r.base;const [row]=await query('DELETE d FROM dbo.Documentos d JOIN dbo.Pastas p WITH (XLOCK,HOLDLOCK) ON p.id=d.pastaId JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base; DELETE p OUTPUT deleted.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base',{id,base});if(!row)fail(404);s.json(row);});
+ api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,p.paiId,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos,(SELECT COUNT(*) FROM dbo.Pastas f WHERE f.paiId=p.id) AS totalPastas FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.nome,p.id',{base:r.base})));
+ api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId,paiId=null}=r.body;if(!text(nome,160)||!positive(subgrupoId)||paiId!==null&&!positive(paiId))fail(400);
+  const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId,paiId) OUTPUT inserted.id,inserted.nome,inserted.subgrupoId,inserted.paiId SELECT @n,@sub,@pai WHERE EXISTS('+dest+') AND (@pai IS NULL OR EXISTS(SELECT 1 FROM dbo.Pastas x JOIN dbo.Subgrupos sx ON sx.id=x.subgrupoId JOIN dbo.Grupos gx ON gx.id=sx.grupoId JOIN dbo.Setores tx ON tx.id=gx.setorId WHERE x.id=@pai AND x.subgrupoId=@sub AND tx.baseId=@base))',{n:nome.trim(),sub:+subgrupoId,pai:paiId,base:r.base});
+  if(!row)fail(404);s.status(201).json(row);});
+ api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id,base=r.base;
+  const arvore='WITH arvore AS (SELECT p.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base UNION ALL SELECT f.id FROM dbo.Pastas f JOIN arvore a ON f.paiId=a.id) ';
+  const [row]=await query(arvore+'DELETE d FROM dbo.Documentos d WHERE d.pastaId IN (SELECT id FROM arvore); '+arvore+'DELETE p OUTPUT deleted.id FROM dbo.Pastas p WHERE p.id IN (SELECT id FROM arvore)',{id,base});
+  if(!row)fail(404);s.json(row);});
  api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+" AND d.arquivado=@a AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:arquivados.toLowerCase()==='true'}));});
  for(const inline of [false,true]) api.get('/documentos/:id/'+(inline?'pdf':'download'),async(r,s)=>{
  const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});
@@ -345,11 +350,16 @@ function application(secure){
  const permitidas=new Set((r.me.bases??[]).map(b=>b.id));
  if(bases.some(b=>!permitidas.has(b)))fail(403);
  const criar=form.get('criar'),nomes={setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pasta:pasta.trim()};
+ // Destino exato (IDs) quando o envio parte de um local conhecido (menu de contexto): a base atual usa os IDs
+ // informados; as demais bases continuam sendo resolvidas/criadas pelo caminho de nomes.
+ const idSub=form.get('subgrupoId'),idPasta=form.get('pastaId');
+ const usarIds=typeof idSub==='string'&&/^\d+$/.test(idSub.trim())&&positive(+idSub)&&typeof idPasta==='string'&&/^\d+$/.test(idPasta.trim())&&positive(+idPasta);
+ const exato=async base=>usarIds&&base===r.base?((await txQuery(tx,'SELECT TOP(1) s.id AS subgrupoId,p.id AS pastaId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base AND s.id=@sub AND p.id=@pastaId',{base,sub:+idSub,pastaId:+idPasta}))[0]??null):null;
  const tx=(await connection()).transaction();await tx.begin();
  try{
   const presentes=[],faltantes=[];
   for(const base of bases){
-   const [destino]=await txQuery(tx,pathResolve,{base,...nomes});
+   const destino=await exato(base)??((await txQuery(tx,pathResolve,{base,...nomes}))[0]??null);
    if(destino)presentes.push({base,...destino});else faltantes.push(base);
   }
   // Sem resposta do usuário: informa as bases faltantes e não grava nada (aguarda confirmação).

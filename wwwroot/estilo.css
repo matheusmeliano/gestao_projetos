@@ -393,3 +393,20 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
   option:checked{background:#075599;color:white;font-weight:650}
   option::checkmark{display:none}
 }
+#menu-contexto{position:fixed;z-index:60;min-width:13rem;padding:.35rem;background:white;border:1px solid #d3e0ec;border-radius:.6rem;box-shadow:0 10px 30px rgba(16,62,105,.22)}
+#menu-contexto button{display:flex;align-items:center;gap:.65rem;width:100%;min-height:0;padding:.55rem .7rem;background:transparent;border:0;border-radius:.45rem;color:#19344e;font:inherit;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer}
+#menu-contexto button:hover:not(:disabled),#menu-contexto button:focus-visible{background:#eef3f9;color:#075599;outline:none}
+#menu-contexto button svg{flex:none;width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#1c5490}
+#modal-pasta{width:min(28rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
+#modal-pasta::backdrop{background:rgba(13,53,96,.45)}
+#modal-pasta h2{margin:0 0 .35rem}
+#modal-pasta .local-pasta{margin:0;color:#495f75;font-size:.9rem;font-weight:400;overflow-wrap:anywhere}
+#form-pasta{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0}
+#form-pasta label{gap:.4rem}
+#form-pasta input{width:100%;border-radius:.75rem}
+#erro-pasta{color:#942121;margin:0;line-height:1.4}
+#erro-pasta:empty{display:none}
+#form-pasta .acoes-modal{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.75rem}
+#form-pasta .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
+#cancelar-pasta{background:white;color:#075599;border-color:#a3b9cd}
+#cancelar-pasta:hover:not(:disabled){background:#edf4fa}
