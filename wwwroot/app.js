@@ -574,8 +574,7 @@ function cartaoPasta(p,onOpen) {
     acoes.append(action(verb,async()=>{
       if (!writer() || !confirm(`${verb} a pasta “${p.nome}” e todo o seu conteúdo?`)) return;
       await api('pastas/'+encodeURIComponent(p.id)+'/'+verb.toLowerCase(),'POST');
-      pastas=await api('pastas').catch(()=>pastas);
-      await search(); notice('Situação da pasta atualizada.');
+      location.reload();
     }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
@@ -593,7 +592,7 @@ function cartaoDocumento(d) {
     if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
     const verb=d.arquivado?'Restaurar':'Arquivar'; acoes.append(action(verb,async()=>{
       if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
-      await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); await search(); notice('Situação do documento atualizada.');
+      await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); location.reload();
     }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
