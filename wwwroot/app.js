@@ -420,7 +420,6 @@ function closePreview() {
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
 const iconePastaNivel='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
-const iconeSetorNivel='M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 21V9h4a2 2 0 0 1 2 2v10M9 7h2M9 11h2M9 15h2';
 const iconeGrupoNivel='m12 3 9 5-9 5-9-5z m-9 10 9 5 9-5';
 const iconeSetaEsq='M15 6l-6 6 6 6';
 const irBiblioteca=()=>{ aberta=null; return navigate('biblioteca'); };
@@ -519,8 +518,7 @@ function pastaEstado() {
   const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
   $('biblioteca').classList.toggle('pasta',!!p);
   cabecalho.hidden=!p;
-  $('nivel-setores').hidden=!!p;
-  if (!p) { renderCartoes($('nivel-setores'),setores.map(s=>({nome:s.nome,descricao:'Setor',icone:iconeSetorNivel,go:()=>abrirPaginaNo(s.id,null,null)}))); return; }
+  if (!p) return;
   const pai=p.paiId!=null?find(pastas,p.paiId):null, s=find(subs,p.subgrupoId), g=s && find(grupos,s.grupoId);
   pintarVoltar($('voltar-pasta'),()=> pai ? openFolder(pai.id) : (s && g) ? abrirPaginaNo(g.setorId,g.id,s.id) : irBiblioteca());
   $('titulo-pasta').textContent=p.nome;
@@ -534,7 +532,6 @@ function render() {
   pastaEstado();
   marcarSetorAtivo();
   if (view==='biblioteca') breadcrumb();
-  if (q.trim()) $('nivel-setores').hidden=true;
   const list=$('lista'); list.replaceChildren();
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=q.trim();

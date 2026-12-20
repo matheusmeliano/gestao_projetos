@@ -90,9 +90,9 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 .botao-voltar:hover{background:#075599;color:white}
 .botao-voltar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .indicador-lixeira{position:absolute;top:.8rem;right:.8rem;display:inline-flex;align-items:center;justify-content:center;min-width:2rem;height:2rem;padding:0 .55rem;border-radius:999px;background:#d32f2f;color:white;font-size:.95rem;font-weight:700;line-height:1}
-#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-setores,#nivel-subgrupo{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:1024px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-setores,#nivel-subgrupo{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-setores,#nivel-subgrupo{grid-template-columns:minmax(0,1fr)}}
+#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-subgrupo{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1024px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-subgrupo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-subgrupo{grid-template-columns:minmax(0,1fr)}}
 #excluir:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:1rem}
 #excluir > h2{grid-column:1/-1;margin:0}
 #remocao{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;gap:1rem}
