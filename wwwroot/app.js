@@ -400,7 +400,7 @@ function menuAcoes(row,acoes) {
   });
   return menu;
 }
-let previewRequest, previewUrl, previewId, adminTab, viewAntesDetalhe='biblioteca';
+let previewRequest, previewUrl, previewId, adminTab;
 const stateKey='gp:navegacao';
 window.addEventListener('pagehide',()=>{
   if (me?.id == null || !view) return;
@@ -419,8 +419,8 @@ function closePreview() {
   $('detalhe').hidden=true; $('previa').replaceChildren();
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
-listen($('voltar'),'click',()=>{ closePreview(); view=viewAntesDetalhe; $(view).hidden=false; breadcrumb(); });
-listen($('voltar-pasta'),'click',()=>{ const p=find(pastas,aberta); if (p?.paiId!=null) openFolder(p.paiId); else { aberta=null; navigate('biblioteca'); } });
+listen($('voltar'),'click',()=>{ const d=find(docs,previewId), s=d && find(subs,d.subgrupoId); if (d?.pastaId!=null) irParaPasta(d.pastaId); else if (s) abrirPaginaNo(find(grupos,s.grupoId)?.setorId,s.grupoId,s.id); });
+listen($('voltar-pasta'),'click',()=>{ const p=find(pastas,aberta); if (p?.paiId!=null) openFolder(p.paiId); });
 listen($('voltar-subgrupo'),'click',()=>{ const {fs='',fg='',fu=''}=paginaNo ?? {}; if (fu) abrirPaginaNo(fs,fg,null); else if (fg) abrirPaginaNo(fs,null,null); else navigate('biblioteca'); });
 const iconeDocumento='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5';
 function previaEstado(titulo,texto,acao) {
@@ -434,6 +434,7 @@ function previaEstado(titulo,texto,acao) {
 }
 function renderDetalhe(d) {
   $('titulo-detalhe').textContent=d.titulo;
+  $('voltar').hidden=d.pastaId==null && d.subgrupoId==null;
   const pasta=d.pastaId!=null?find(pastas,d.pastaId):null, sub=d.subgrupoId!=null?find(subs,d.subgrupoId):null;
   const caminho=pasta?pastaCaminho(pasta):(sub?rotuloSub(sub):''), itens=[];
   if (caminho) { const p=node('span',caminho); p.className='detalhe-caminho'; itens.push(p); }
@@ -443,7 +444,7 @@ function renderDetalhe(d) {
   $('detalhe-acoes').replaceChildren(...(d.temArquivo===false?[]:[documentAction(downloadLink(d))]));
 }
 async function openPreview(d) {
-  closePreview(); viewAntesDetalhe=view==='subgrupo'?'subgrupo':'biblioteca'; previewId=d.id; view='detalhe'; notice('');
+  closePreview(); previewId=d.id; view='detalhe'; notice('');
   for (const id of secoes) $(id).hidden=true; $('detalhe').hidden=false;
   renderDetalhe(d); breadcrumb();
   d.dataUltimoAcesso=new Date().toISOString();
@@ -501,6 +502,7 @@ function pastaEstado() {
   const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
   $('biblioteca').classList.toggle('pasta',!!p);
   cabecalho.hidden=!p;
+  $('voltar-pasta').hidden=!p || p.paiId==null;
   $('titulo-pasta').textContent=p?.nome??'';
   $('caminho-pasta').textContent=p?pastaCaminho(p):'';
 }
@@ -678,6 +680,7 @@ function renderPaginaNo() {
   if (st) expandir('s:'+st.id);
   if (g) expandir('g:'+g.id);
   marcarSetorAtivo();
+  $('voltar-subgrupo').hidden=!(fg || fu);
   $('titulo-subgrupo').textContent=(s??g??st)?.nome ?? '';
   $('caminho-subgrupo').textContent=s?rotuloSub(s):g?groupPath(g):'';
   const lista=$('lista-subgrupo'); lista.replaceChildren();
