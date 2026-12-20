@@ -419,9 +419,19 @@ function closePreview() {
   $('detalhe').hidden=true; $('previa').replaceChildren();
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
-listen($('voltar'),'click',()=>{ const d=find(docs,previewId), s=d && find(subs,d.subgrupoId); if (d?.pastaId!=null) irParaPasta(d.pastaId); else if (s) abrirPaginaNo(find(grupos,s.grupoId)?.setorId,s.grupoId,s.id); });
-listen($('voltar-pasta'),'click',()=>{ const p=find(pastas,aberta); if (p?.paiId!=null) openFolder(p.paiId); });
-listen($('voltar-subgrupo'),'click',()=>{ const {fs='',fg='',fu=''}=paginaNo ?? {}; if (fu) abrirPaginaNo(fs,fg,null); else if (fg) abrirPaginaNo(fs,null,null); else navigate('biblioteca'); });
+const iconePastaNivel='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
+const iconeSetorNivel='M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 21V9h4a2 2 0 0 1 2 2v10M9 7h2M9 11h2M9 15h2';
+const iconeGrupoNivel='m12 3 9 5-9 5-9-5z m-9 10 9 5 9-5';
+const irBiblioteca=()=>{ aberta=null; return navigate('biblioteca'); };
+function mostrarNivel(box,rotulo,descricao,icone,go) {
+  if (!rotulo) { box.hidden=true; box.replaceChildren(); return; }
+  const card=node('button',''), marca=node('span','');
+  card.type='button'; marca.className='icone-cartao'; marca.setAttribute('aria-hidden','true');
+  marca.append(svgIcone(icone));
+  card.append(marca,node('strong',rotulo),node('small',descricao));
+  card.addEventListener('click',go);
+  box.hidden=false; box.replaceChildren(card);
+}
 const iconeDocumento='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5';
 function previaEstado(titulo,texto,acao) {
   const bloco=node('div',''), marca=node('span',''), cabeca=node('p',titulo);
@@ -434,8 +444,10 @@ function previaEstado(titulo,texto,acao) {
 }
 function renderDetalhe(d) {
   $('titulo-detalhe').textContent=d.titulo;
-  $('voltar').hidden=d.pastaId==null && d.subgrupoId==null;
   const pasta=d.pastaId!=null?find(pastas,d.pastaId):null, sub=d.subgrupoId!=null?find(subs,d.subgrupoId):null;
+  if (pasta) mostrarNivel($('nivel-detalhe'),pasta.nome,pastaCaminho(pasta),iconePastaNivel,()=>irParaPasta(pasta.id));
+  else if (sub) { const g=find(grupos,sub.grupoId); mostrarNivel($('nivel-detalhe'),sub.nome,rotuloSub(sub),iconePastaNivel,()=>abrirPaginaNo(g?.setorId,g?.id,sub.id)); }
+  else mostrarNivel($('nivel-detalhe'),'Arquivos','Pastas e documentos',iconePastaNivel,irBiblioteca);
   const caminho=pasta?pastaCaminho(pasta):(sub?rotuloSub(sub):''), itens=[];
   if (caminho) { const p=node('span',caminho); p.className='detalhe-caminho'; itens.push(p); }
   if (d.temArquivo===false) { const s=node('span','Sem arquivo'); s.className='selo sem-arquivo'; itens.push(s); }
@@ -502,7 +514,10 @@ function pastaEstado() {
   const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
   $('biblioteca').classList.toggle('pasta',!!p);
   cabecalho.hidden=!p;
-  $('voltar-pasta').hidden=!p || p.paiId==null;
+  const pai=p?.paiId!=null?find(pastas,p.paiId):null;
+  if (pai) mostrarNivel($('nivel-pasta'),pai.nome,pastaCaminho(pai),iconePastaNivel,()=>openFolder(pai.id));
+  else if (p) mostrarNivel($('nivel-pasta'),'Arquivos','Pastas e documentos',iconePastaNivel,irBiblioteca);
+  else mostrarNivel($('nivel-pasta'));
   $('titulo-pasta').textContent=p?.nome??'';
   $('caminho-pasta').textContent=p?pastaCaminho(p):'';
 }
@@ -680,7 +695,11 @@ function renderPaginaNo() {
   if (st) expandir('s:'+st.id);
   if (g) expandir('g:'+g.id);
   marcarSetorAtivo();
-  $('voltar-subgrupo').hidden=!(fg || fu);
+  const gi=s?find(grupos,s.grupoId):null, si=find(setores,(g ?? gi)?.setorId ?? fs);
+  if (s && gi) mostrarNivel($('nivel-subgrupo'),gi.nome,groupPath(gi),iconeGrupoNivel,()=>abrirPaginaNo(gi.setorId,gi.id,null));
+  else if ((g ?? gi) && si) mostrarNivel($('nivel-subgrupo'),si.nome,'Setor',iconeSetorNivel,()=>abrirPaginaNo(si.id,null,null));
+  else if (si) mostrarNivel($('nivel-subgrupo'),'Arquivos','Pastas e documentos',iconePastaNivel,irBiblioteca);
+  else mostrarNivel($('nivel-subgrupo'));
   $('titulo-subgrupo').textContent=(s??g??st)?.nome ?? '';
   $('caminho-subgrupo').textContent=s?rotuloSub(s):g?groupPath(g):'';
   const lista=$('lista-subgrupo'); lista.replaceChildren();
@@ -761,7 +780,7 @@ async function excluirItem(item) {
   await carregarLixeira(); notice('Item excluído permanentemente.');
 }
 function breadcrumb(tab) {
-  const path=[['Biblioteca',()=>{ aberta=null; return navigate('biblioteca'); }]];
+  const path=[['Biblioteca',irBiblioteca]];
   const page=id=>{const s=$(id); path.push([s.querySelector('h2')?.textContent ?? s.getAttribute('aria-label') ?? id,()=>navigate(id)]);};
   if (view==='biblioteca' || view==='detalhe') {
     const folder=find(pastas,aberta);
@@ -769,17 +788,18 @@ function breadcrumb(tab) {
     const s=item && find(subs,item.subgrupoId);
     if (s) {
       const g=find(grupos,s.grupoId), st=g && find(setores,g.setorId);
-      if (st) path.push([st.nome]);
-      if (g) path.push([g.nome]);
-      path.push([s.nome,()=>abrirPaginaNo(st?.id,g?.id,s.id)]);
+      if (st) path.push([st.nome,()=>abrirPaginaNo(st.id,null,null)]);
+      if (g) path.push([g.nome,()=>abrirPaginaNo(st?.id ?? g.setorId,g.id,null)]);
+      path.push([s.nome,()=>abrirPaginaNo(st?.id ?? g?.setorId,g?.id,s.id)]);
     }
     const atual=view==='detalhe' ? (item ? find(pastas,item.pastaId) : folder) : folder;
     for (const p of cadeiaPastas(atual)) path.push([p.nome,()=>irParaPasta(p.id)]);
     if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
   } else if (view==='subgrupo') {
-    if (paginaNo?.fs) { const st=find(setores,paginaNo.fs); if (st) path.push([st.nome]); }
-    if (paginaNo?.fg) { const g=find(grupos,paginaNo.fg); if (g) path.push([g.nome]); }
-    if (paginaNo?.fu) { const s=find(subs,paginaNo.fu); if (s) path.push([s.nome]); }
+    const {fs,fg,fu}=paginaNo ?? {};
+    if (fs) { const st=find(setores,fs); if (st) path.push([st.nome,()=>abrirPaginaNo(st.id,null,null)]); }
+    if (fg) { const g=find(grupos,fg); if (g) path.push([g.nome,()=>abrirPaginaNo(fs || g.setorId,g.id,null)]); }
+    if (fu) { const s=find(subs,fu); if (s) path.push([s.nome,()=>abrirPaginaNo(fs || find(grupos,s.grupoId)?.setorId,s.grupoId,s.id)]); }
   } else if (view==='perfil' || view==='arquivos' || view==='lixeira') {
     page('conta'); page(view);
   } else if (view==='criar' || view==='excluir') {
