@@ -518,6 +518,7 @@ function pastaEstado() {
   const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
   $('biblioteca').classList.toggle('pasta',!!p);
   cabecalho.hidden=!p;
+  marcarMenuAtivo();
   if (!p) return;
   const pai=p.paiId!=null?find(pastas,p.paiId):null, s=find(subs,p.subgrupoId), g=s && find(grupos,s.grupoId);
   pintarVoltar($('voltar-pasta'),()=> pai ? openFolder(pai.id) : (s && g) ? abrirPaginaNo(g.setorId,g.id,s.id) : irBiblioteca());
@@ -830,9 +831,15 @@ function breadcrumb(tab) {
     return li;
   }));
 }
+function marcarMenuAtivo() {
+  for (const b of buttons) {
+    const ativo=b.dataset.view==='biblioteca' ? view==='biblioteca' && aberta==null : b.dataset.view===view || (['perfil','arquivos','lixeira','criar','excluir','admin'].includes(view) && b.dataset.view==='conta');
+    b.setAttribute('aria-current',ativo?'page':'false');
+  }
+}
 function showOnly(v) {
   for (const id of secoes) $(id).hidden=id!==v;
-  for (const b of buttons) { const active=b.dataset.view===v || (['perfil','arquivos','lixeira','criar','excluir','admin'].includes(v) && b.dataset.view==='conta'); b.setAttribute('aria-current',active?'page':'false'); }
+  marcarMenuAtivo();
 }
 async function navigate(v,d=null,initialTab) {
   if (!allowed(v)) return;
