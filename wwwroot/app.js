@@ -461,7 +461,6 @@ function renderDetalhe(d) {
   const caminho=pasta?pastaCaminho(pasta):(sub?rotuloSub(sub):''), itens=[];
   if (caminho) { const p=node('span',caminho); p.className='detalhe-caminho'; itens.push(p); }
   if (d.temArquivo===false) { const s=node('span','Sem arquivo'); s.className='selo sem-arquivo'; itens.push(s); }
-  if (d.arquivado) { const s=node('span','Arquivado'); s.className='selo arquivado'; itens.push(s); }
   $('detalhe-meta').replaceChildren(...itens);
   $('detalhe-acoes').replaceChildren();
 }
