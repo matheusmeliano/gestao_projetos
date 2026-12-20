@@ -386,7 +386,7 @@ function pastaDownloadLink(p) {
   const link=node('a','Baixar'); link.href='/api/pastas/'+encodeURIComponent(p.id)+'/download'; link.download=''; return link;
 }
 function fecharMenusAcoes() {
-  for (const li of document.querySelectorAll('#lista li.acoes-abertas')) {
+  for (const li of document.querySelectorAll('#lista li.acoes-abertas, #lista-subgrupo li.acoes-abertas, #lista-recentes li.acoes-abertas')) {
     li.classList.remove('acoes-abertas');
     const menu=li.querySelector('.menu-acao');
     if (menu) { menu.setAttribute('aria-expanded','false'); menu.setAttribute('aria-label','Abrir ações'); }
