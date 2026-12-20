@@ -1151,7 +1151,9 @@ listen(doc,'submit',async()=>{
     data.set('setor',nomeOpcao($('es'),setores));
     data.set('grupo',nomeOpcao($('eg'),grupos));
     data.set('subgrupo',nomeOpcao(doc.elements.subgrupoId,subs));
-    data.set('pasta',nomeOpcao(doc.elements.pastaId,pastas));
+    const pastaDestino=find(pastas,doc.elements.pastaId.value);
+    data.set('pasta',pastaDestino?.nome ?? '');
+    data.set('caminhoPasta',JSON.stringify(pastaDestino?cadeiaPastas(pastaDestino).map(x=>x.nome):[]));
     data.delete('arquivo');
     return data;
   };

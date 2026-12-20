@@ -331,20 +331,47 @@ function application(secure){
  api.post('/documentos/:id/acesso',async(r,s)=>{if(!(await query('UPDATE d SET dataUltimoAcesso=SYSUTCDATETIME() OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id})).length)fail(404);s.status(204).end();});
  api.use('/documentos',roles(admin,gestor));
  for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/documentos/:id/'+action,async(r,s)=>{if(!(await query('UPDATE d SET arquivado=@a OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id,a})).length)fail(404);s.status(204).end();});
- const pathResolve='SELECT TOP(1) s.id AS subgrupoId,p.id AS pastaId FROM dbo.Setores t JOIN dbo.Grupos g ON g.setorId=t.id JOIN dbo.Subgrupos s ON s.grupoId=g.id JOIN dbo.Pastas p ON p.subgrupoId=s.id WHERE t.baseId=@base AND t.nome=@setor AND g.nome=@grupo AND s.nome=@subgrupo AND p.nome=@pasta ORDER BY s.id,p.id';
+ const pathSub='SELECT TOP(1) s.id AS subgrupoId FROM dbo.Setores t JOIN dbo.Grupos g ON g.setorId=t.id JOIN dbo.Subgrupos s ON s.grupoId=g.id WHERE t.baseId=@base AND t.nome=@setor AND g.nome=@grupo AND s.nome=@subgrupo AND s.paiId IS NULL ORDER BY s.id';
  const baseName=(me,id)=>(me.bases??[]).find(b=>b.id===id)?.nome??String(id);
  const first=async(tx,statement,params)=>(await txQuery(tx,statement,params))[0];
- // Cria apenas o que falta (aproveita setores, grupos, subgrupos e pastas existentes) na base de destino.
- async function ensurePath(tx,base,{setor,grupo,subgrupo,pasta}){
+ // A pasta é resolvida pelo caminho completo (cadeia de nomes a partir do subgrupo), para não confundir
+// pastas de mesmo nome em níveis diferentes.
+const pastaNoNivel=pai=>pai==null?'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@sub AND paiId IS NULL AND nome=@nome ORDER BY id':'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@sub AND paiId=@pai AND nome=@nome ORDER BY id';
+const paramsPasta=(sub,nome,pai)=>pai==null?{sub,nome}:{sub,nome,pai};
+async function resolverPasta(tx,subgrupoId,nomes){
+ let pai=null;
+ for(const nome of nomes){
+  const [p]=await txQuery(tx,pastaNoNivel(pai),paramsPasta(subgrupoId,nome,pai));
+  if(!p)return null;
+  pai=p.id;
+ }
+ return pai;
+}
+async function garantirPasta(tx,subgrupoId,nomes){
+ let pai=null;
+ for(const nome of nomes){
+  let [p]=await txQuery(tx,pastaNoNivel(pai),paramsPasta(subgrupoId,nome,pai));
+  if(!p)p=await first(tx,'INSERT dbo.Pastas(nome,subgrupoId,paiId) OUTPUT inserted.id VALUES(@nome,@sub,@pai)',{nome,sub:subgrupoId,pai});
+  pai=p.id;
+ }
+ return pai;
+}
+async function resolverDestino(tx,base,nomes){
+ const [u]=await txQuery(tx,pathSub,{base,setor:nomes.setor,grupo:nomes.grupo,subgrupo:nomes.subgrupo});
+ if(!u)return null;
+ const pastaId=await resolverPasta(tx,u.subgrupoId,nomes.pastaCaminho);
+ return pastaId==null?null:{subgrupoId:u.subgrupoId,pastaId};
+}
+// Cria apenas o que falta (aproveita setores, grupos, subgrupos e pastas existentes) na base de destino.
+ async function ensurePath(tx,base,{setor,grupo,subgrupo,pastaCaminho}){
   let [s]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Setores WHERE baseId=@base AND nome=@setor ORDER BY id',{base,setor});
   if(!s)s=await first(tx,'INSERT dbo.Setores(nome,baseId) OUTPUT inserted.id VALUES(@setor,@base)',{base,setor});
   let [g]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Grupos WHERE setorId=@parent AND nome=@grupo ORDER BY id',{parent:s.id,grupo});
   if(!g)g=await first(tx,'INSERT dbo.Grupos(nome,setorId) OUTPUT inserted.id VALUES(@grupo,@parent)',{parent:s.id,grupo});
   let [u]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Subgrupos WHERE grupoId=@parent AND nome=@subgrupo AND paiId IS NULL ORDER BY id',{parent:g.id,subgrupo});
   if(!u)u=await first(tx,'INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id VALUES(@subgrupo,@parent,NULL)',{parent:g.id,subgrupo});
-  let [p]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@parent AND nome=@pasta ORDER BY id',{parent:u.id,pasta});
-  if(!p)p=await first(tx,'INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(@pasta,@parent)',{parent:u.id,pasta});
-  return {subgrupoId:u.id,pastaId:p.id};
+  const pastaId=await garantirPasta(tx,u.id,pastaCaminho);
+  return {subgrupoId:u.id,pastaId};
  }
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:105*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
@@ -360,11 +387,14 @@ function application(secure){
  }
  const setor=form.get('setor'),grupo=form.get('grupo'),subgrupo=form.get('subgrupo'),pasta=form.get('pasta');
  if(!text(setor,160)||!text(grupo,160)||!text(subgrupo,160)||!text(pasta,160))fail(400);
+ // Cadeia de pastas (do subgrupo até a pasta escolhida): resolve o destino sem ambiguidade de nomes repetidos.
+ let pastaCaminho=null;try{pastaCaminho=JSON.parse(form.get('caminhoPasta')??'null');}catch{}
+ if(!Array.isArray(pastaCaminho)||!pastaCaminho.length||!pastaCaminho.every(n=>text(n,160)))pastaCaminho=[pasta.trim()];
  const bases=String(form.get('bases')??'').split(',').map(Number).filter(positive);
  if(!bases.length||new Set(bases).size!==bases.length)fail(400);
  const permitidas=new Set((r.me.bases??[]).map(b=>b.id));
  if(bases.some(b=>!permitidas.has(b)))fail(403);
- const criar=form.get('criar'),nomes={setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pasta:pasta.trim()};
+ const criar=form.get('criar'),nomes={setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pastaCaminho:pastaCaminho.map(n=>n.trim())};
  // Destino exato (IDs) quando o envio parte de um local conhecido (menu de contexto): a base atual usa os IDs
  // informados; as demais bases continuam sendo resolvidas/criadas pelo caminho de nomes.
  const idSub=form.get('subgrupoId'),idPasta=form.get('pastaId');
@@ -374,7 +404,7 @@ function application(secure){
  try{
   const presentes=[],faltantes=[];
   for(const base of bases){
-   const destino=await exato(base)??((await txQuery(tx,pathResolve,{base,...nomes}))[0]??null);
+   const destino=await exato(base)??await resolverDestino(tx,base,nomes);
    if(destino)presentes.push({base,...destino});else faltantes.push(base);
   }
   // Sem resposta do usuário: informa as bases faltantes e não grava nada (aguarda confirmação).
