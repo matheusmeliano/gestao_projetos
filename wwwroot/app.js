@@ -589,7 +589,6 @@ function cartaoDocumento(d) {
   title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
   if (writer()) {
-    if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
     const verb=d.arquivado?'Restaurar':'Arquivar'; acoes.append(action(verb,async()=>{
       if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
       await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); location.reload();
