@@ -283,6 +283,7 @@ const semAcento=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase
 const caminhoSub=s=>{ const p=[]; for (let x=s; x; x=find(subs,x.paiId)) p.unshift(x.nome); return p.join(' / '); };
 const rotuloSub=s=>{ const g=find(grupos,s.grupoId); return [g && groupPath(g),caminhoSub(s)].filter(Boolean).join(' / '); };
 const applied={situacao:'false',fs:'',fg:'',fu:''}, filterDialog=$('modal-filtros');
+const exibirArquivadas=()=>applied.situacao==='true';
 function filters() {
   const s=$('fs').value, gs=grupos.filter(x=>!s || String(x.setorId)===s);
   options($('fg'),gs,'Todos os grupos',groupPath);
@@ -542,8 +543,8 @@ function render() {
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=q.trim();
   if (aberta && !query) {
-    for (const p of pastas.filter(p=>String(p.paiId)===String(aberta)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))) list.append(cartaoPasta(p));
-  } else if (!aberta && !query) for (const p of [...pastas].filter(p=>p.paiId==null && matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
+    for (const p of pastas.filter(p=>String(p.paiId)===String(aberta) && !!p.arquivado===exibirArquivadas()).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))) list.append(cartaoPasta(p));
+  } else if (!aberta && !query) for (const p of [...pastas].filter(p=>p.paiId==null && !!p.arquivado===exibirArquivadas() && matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
   for (const d of docs) {
     if (!matches(d.subgrupoId)) continue;
     if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
@@ -563,7 +564,17 @@ function cartaoPasta(p,onOpen) {
   const resumo=[total?`${total} documento${total===1?'':'s'}`:null,subpastas?`${subpastas} subpasta${subpastas===1?'':'s'}`:null].filter(Boolean).join(' · ')||'Pasta vazia';
   const contagem=node('span',resumo); contagem.className='item-contagem';
   title.append(node('strong',p.nome),node('small',caminho),contagem,open);
-  row.append(pastaCapa(),title);
+  if (!writer()) { row.append(pastaCapa(),title); return row; }
+  const acoes=node('div'); acoes.className='item-acoes';
+  const verb=p.arquivado?'Restaurar':'Arquivar';
+  acoes.append(action(verb,async()=>{
+    if (!writer() || !confirm(`${verb} a pasta “${p.nome}” e todo o seu conteúdo?`)) return;
+    await api('pastas/'+encodeURIComponent(p.id)+'/'+verb.toLowerCase(),'POST');
+    pastas=await api('pastas').catch(()=>pastas);
+    await search(); notice('Situação da pasta atualizada.');
+  }));
+  for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
+  row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes);
   return row;
 }
 function cartaoDocumento(d) {
