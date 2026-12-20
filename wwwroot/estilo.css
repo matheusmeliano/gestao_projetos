@@ -497,11 +497,18 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #form-pasta .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
 #cancelar-pasta{background:white;color:#075599;border-color:#a3b9cd}
 #cancelar-pasta:hover:not(:disabled){background:#edf4fa}
+/* Textos longos não estouram o layout nem quebram a linha: são cortados com reticências. */
+#trilha{flex-wrap:nowrap;min-width:0;overflow:hidden}
+#trilha li{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#trilha li>button{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cabecalho-pasta h2,#cabecalho-subgrupo h2,#cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-titulos h2,.detalhe-caminho{min-width:0;overflow-wrap:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detalhe-meta .detalhe-caminho{flex:0 1 auto}
+.detalhe-meta .selo{flex:none}
 /* Mobile: título e caminho na mesma linha do botão, com fontes bem menores para caber. */
 @media(max-width:650px){
   #cabecalho-pasta,#cabecalho-subgrupo,.detalhe-topo{gap:.4rem .5rem}
   .botao-voltar{padding:.35rem .65rem;font-size:.85rem}
   .pasta-identificacao,.detalhe-identidade{flex:1 1 auto;margin-left:0;min-width:0}
-  #cabecalho-pasta h2,#cabecalho-subgrupo h2,.detalhe-titulos h2{font-size:.9rem;line-height:1.2;overflow-wrap:anywhere}
+  #cabecalho-pasta h2,#cabecalho-subgrupo h2,.detalhe-titulos h2{font-size:.9rem;line-height:1.2}
   #cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-meta{font-size:.7rem;line-height:1.3}
 }
