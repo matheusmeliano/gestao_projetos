@@ -614,21 +614,25 @@ function construirSetores() {
   const todos=noArvore('todos','Todos os setores',false);
   todos.alvo.addEventListener('click',()=>aplicarSetor(null,null,null));
   itens.push(todos.li);
+  const montarSub=(g,setor,s)=>{
+    const filhos=subFilhos(s.id);
+    const noU=noArvore('u:'+s.id,s.nome,filhos.length>0);
+    if (filhos.length) noU.alvo.addEventListener('click',()=>alternar('u:'+s.id));
+    botaoAbrir(noU,s.nome,()=>abrirPaginaNo(setor.id,g.id,s.id));
+    for (const f of filhos) noU.lista.append(montarSub(g,setor,f).li);
+    return noU;
+  };
   for (const setor of setores) {
     const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
     const noS=noArvore('s:'+setor.id,setor.nome,gs.length>0);
     if (gs.length) noS.alvo.addEventListener('click',()=>alternar('s:'+setor.id));
     botaoAbrir(noS,setor.nome,()=>abrirPaginaNo(setor.id,null,null));
     for (const g of gs) {
-      const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
+      const ss=subs.filter(s=>String(s.grupoId)===String(g.id) && s.paiId==null);
       const noG=noArvore('g:'+g.id,g.nome,ss.length>0);
       if (ss.length) noG.alvo.addEventListener('click',()=>alternar('g:'+g.id));
       botaoAbrir(noG,g.nome,()=>abrirPaginaNo(setor.id,g.id,null));
-      for (const s of ss) {
-        const noU=noArvore('u:'+s.id,s.nome,false);
-        botaoAbrir(noU,s.nome,()=>abrirPaginaNo(setor.id,g.id,s.id));
-        noG.lista.append(noU.li);
-      }
+      for (const s of ss) noG.lista.append(montarSub(g,setor,s).li);
       noS.lista.append(noG.li);
     }
     itens.push(noS.li);
@@ -669,7 +673,8 @@ function expandirCaminho(chave) {
 function chavesFilhas(chave) {
   const [tipo,id]=chave.split(':');
   if (tipo==='s') return grupos.filter(g=>String(g.setorId)===id).map(g=>'g:'+g.id);
-  if (tipo==='g') return subs.filter(s=>String(s.grupoId)===id).map(s=>'u:'+s.id);
+  if (tipo==='g') return subs.filter(s=>String(s.grupoId)===id && s.paiId==null).map(s=>'u:'+s.id);
+  if (tipo==='u') return subFilhos(id).map(s=>'u:'+s.id);
   return [];
 }
 function alternar(chave) {
