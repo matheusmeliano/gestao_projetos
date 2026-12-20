@@ -462,6 +462,9 @@ function renderDetalhe(d) {
 async function openPreview(d) {
   closePreview(); previewId=d.id; view='detalhe'; notice('');
   showOnly('detalhe'); $('detalhe').hidden=false;
+  const sItem=find(subs,d.subgrupoId);
+  if (sItem) expandirCaminho('u:'+sItem.id);
+  marcarSetorAtivo();
   renderDetalhe(d); breadcrumb();
   d.dataUltimoAcesso=new Date().toISOString();
   api('documentos/'+d.id+'/acesso','POST').catch(()=>{});
