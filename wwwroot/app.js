@@ -231,6 +231,7 @@ function erroResposta(path,method,status,corpo) {
   if (status === 409 && method === 'POST' && ['setores','grupos','subgrupos'].includes(path) && corpo?.codigo === 'NOME_DUPLICADO' && typeof corpo.mensagem === 'string') {
     return Object.assign(uiError(corpo.mensagem, 409), {mensagemNome:corpo.mensagem});
   }
+  if (status === 409 && corpo?.codigo === 'ITEM_RESTRITO' && typeof corpo.mensagem === 'string') return uiError(corpo.mensagem, 409);
   if (status === 401 && me) location.reload();
   if (status === 403 && path === 'conta/senha') return uiError('Senha atual incorreta.', status);
   const err = uiError(status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : path === 'conta/senha' ? 'Confira a senha atual e sua sessão.' : 'Entre novamente.') : status === 403 ? (path === 'login' && corpo?.erro ? corpo.erro : 'Seu perfil não tem permissão para esta ação.') : `Não foi possível concluir a solicitação (HTTP ${status}).`, status);
