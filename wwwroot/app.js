@@ -461,7 +461,7 @@ function renderDetalhe(d) {
 }
 async function openPreview(d) {
   closePreview(); previewId=d.id; view='detalhe'; notice('');
-  for (const id of secoes) $(id).hidden=true; $('detalhe').hidden=false;
+  showOnly('detalhe'); $('detalhe').hidden=false;
   renderDetalhe(d); breadcrumb();
   d.dataUltimoAcesso=new Date().toISOString();
   api('documentos/'+d.id+'/acesso','POST').catch(()=>{});
