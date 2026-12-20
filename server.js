@@ -377,12 +377,14 @@ api.get('/pastas/:id/download',async(r,s)=>{
    DELETE p FROM dbo.Pastas p WHERE p.id IN (SELECT id FROM @arvore)`;
   const [row]=await query(lixeira,{id,base:r.base,ator:r.actor});
   if(!row)fail(404);s.json(row);});
+ // Documentos guardados em pasta arquivada herdam a visibilidade da pasta, sem mudar o próprio status: somem para quem não pode arquivar (Colaborador) e permanecem para quem pode (Super Administrador, Administrador e Gestor).
+const herancaDePasta=podeArquivar=>podeArquivar?'':" AND NOT EXISTS(SELECT 1 FROM dbo.Pastas pf WHERE pf.id=d.pastaId AND pf.arquivado=1)";
  api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);
   // Quem tem permissão de arquivar recebe também os documentos arquivados na visão de ativos; a visão de arquivados lista apenas os arquivados.
-  const visaoArquivados=arquivados.toLowerCase()==='true', ocultos=!visaoArquivados&&[admin,gestor].includes(r.me?.perfil);
-  s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+(ocultos?'':' AND d.arquivado=@a')+" AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:visaoArquivados}));});
+  const visaoArquivados=arquivados.toLowerCase()==='true', podeArquivar=[admin,gestor].includes(r.me?.perfil), ocultos=!visaoArquivados&&podeArquivar;
+  s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+(ocultos?'':' AND d.arquivado=@a')+(visaoArquivados?'':herancaDePasta(podeArquivar))+" AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:visaoArquivados}));});
  for(const inline of [false,true]) api.get('/documentos/:id/'+(inline?'pdf':'download'),async(r,s)=>{
- const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id});
+ const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+herancaDePasta([admin,gestor].includes(r.me?.perfil))+' AND d.id=@id',{base:r.base,id:+r.params.id});
  if(!row)fail(404);
  if(!row.arquivo?.length)return s.status(204).end();
  const ext=path.extname(row.nomeArquivo??'').toLowerCase();
