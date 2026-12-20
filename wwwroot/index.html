@@ -79,4 +79,12 @@
     <div class="acoes-modal"><button type="submit">Criar pasta</button><button type="button" id="cancelar-pasta">Cancelar</button></div>
   </form>
 </dialog>
+<dialog id="modal-renomear" aria-labelledby="titulo-renomear">
+  <h2 id="titulo-renomear" tabindex="-1" autofocus>Renomear</h2>
+  <form id="form-renomear" novalidate>
+    <label><span id="rotulo-renomear">Nome</span><input name="nome" maxlength="240" aria-describedby="erro-renomear" required></label>
+    <p id="erro-renomear" role="alert"></p>
+    <div class="acoes-modal"><button type="submit">Salvar</button><button type="button" id="cancelar-renomear">Cancelar</button></div>
+  </form>
+</dialog>
 </body></html>

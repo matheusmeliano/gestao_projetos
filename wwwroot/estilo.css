@@ -501,6 +501,18 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #form-pasta .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
 #cancelar-pasta{background:white;color:#075599;border-color:#a3b9cd}
 #cancelar-pasta:hover:not(:disabled){background:#edf4fa}
+#modal-renomear{width:min(28rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
+#modal-renomear::backdrop{background:rgba(13,53,96,.45)}
+#modal-renomear h2{margin:0 0 .35rem}
+#form-renomear{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0}
+#form-renomear label{gap:.4rem}
+#form-renomear input{width:100%;border-radius:.75rem}
+#erro-renomear{color:#942121;margin:0;line-height:1.4}
+#erro-renomear:empty{display:none}
+#form-renomear .acoes-modal{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.75rem}
+#form-renomear .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
+#cancelar-renomear{background:white;color:#075599;border-color:#a3b9cd}
+#cancelar-renomear:hover:not(:disabled){background:#edf4fa}
 /* Textos longos não estouram o layout nem quebram a linha: são cortados com reticências. */
 #cabecalho-pasta h2,#cabecalho-subgrupo h2,#cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-titulos h2,.detalhe-caminho{min-width:0;overflow-wrap:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .detalhe-meta .detalhe-caminho{flex:0 1 auto}

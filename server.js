@@ -374,6 +374,10 @@ api.get('/pastas/:id/download',async(r,s)=>{
  api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId,paiId=null}=r.body;if(!text(nome,160)||!positive(subgrupoId)||paiId!==null&&!positive(paiId))fail(400);
   const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId,paiId) OUTPUT inserted.id,inserted.nome,inserted.subgrupoId,inserted.paiId SELECT @n,@sub,@pai WHERE EXISTS('+dest+') AND (@pai IS NULL OR EXISTS(SELECT 1 FROM dbo.Pastas x JOIN dbo.Subgrupos sx ON sx.id=x.subgrupoId JOIN dbo.Grupos gx ON gx.id=sx.grupoId JOIN dbo.Setores tx ON tx.id=gx.setorId WHERE x.id=@pai AND x.subgrupoId=@sub AND tx.baseId=@base))',{n:nome.trim(),sub:+subgrupoId,pai:paiId,base:r.base});
   if(!row)fail(404);s.status(201).json(row);});
+ // Renomear pasta: altera apenas o nome; a posição na hierarquia e o conteúdo permanecem.
+ api.put('/pastas/:id/nome',roles(admin,gestor),...json,async(r,s)=>{const {nome}=r.body;if(!text(nome,160))fail(400);
+  const rows=await query('UPDATE p SET nome=@n OUTPUT inserted.id,inserted.nome,inserted.subgrupoId,inserted.paiId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base'+foraDoCadeado('p.id'),{n:nome.trim(),id:+r.params.id,base:r.base,me:r.me.id});
+  if(!rows.length)fail(404);s.json(rows[0]);});
  // Exclusão de pasta passa a ser temporária: a pasta e todo o conteúdo vão para a Lixeira.
  api.delete('/pastas/:id',roles(admin,gestor),async(r,s)=>{const id=+r.params.id;
   const lixeira=`DECLARE @g uniqueidentifier=NEWID(),@caminho nvarchar(1024),@subcaminho nvarchar(1024),@setorNome nvarchar(160),@grupoNome nvarchar(160),@subNome nvarchar(160);
@@ -421,7 +425,11 @@ const foraDoCadeado=coluna=>' AND '+coluna+' NOT IN (SELECT id FROM dbo.PastasBl
  // Cadeado de documento: trancar exige documento visível para quem tranca; destrancar exige ser o autor do trancamento. Trancar remove o oculto (são exclusivos).
  api.post('/documentos/:id/trancar',async(r,s)=>{const id=+r.params.id;const [d]=await pastaDoDocumento(id,r.base);if(!d)fail(404);if(await restricaoAcima(d.pastaId,'arquivado',r.base))return s.status(409).json({codigo:'ITEM_RESTRITO',mensagem:PAI_OCULTO});const rows=await query('UPDATE d SET trancado=1,trancadoPor=@me,arquivado=0 OUTPUT inserted.id'+docs+' AND d.id=@id'+foraDoCadeado('d.pastaId')+' AND (d.trancado=0 OR d.trancadoPor=@me)',{base:r.base,id,me:r.me.id});if(!rows.length)fail(404);s.status(204).end();});
  api.post('/documentos/:id/destrancar',async(r,s)=>{const id=+r.params.id;const [d]=await pastaDoDocumento(id,r.base);if(!d)fail(404);if(await restricaoAcima(d.pastaId,'trancado',r.base))return s.status(409).json({codigo:'ITEM_RESTRITO',mensagem:PAI_TRANCADO});if(!(await query('UPDATE d SET trancado=0,trancadoPor=NULL OUTPUT inserted.id'+docs+' AND d.id=@id AND d.trancado=1 AND d.trancadoPor=@me',{base:r.base,id,me:r.me.id})).length)fail(404);s.status(204).end();});
- const pathSub='SELECT TOP(1) s.id AS subgrupoId FROM dbo.Setores t JOIN dbo.Grupos g ON g.setorId=t.id JOIN dbo.Subgrupos s ON s.grupoId=g.id WHERE t.baseId=@base AND t.nome=@setor AND g.nome=@grupo AND s.nome=@subgrupo AND s.paiId IS NULL ORDER BY s.id';
+  // Renomear documento: altera apenas o título; pasta, subgrupo e arquivo permanecem.
+ api.put('/documentos/:id/nome',...json,async(r,s)=>{const {nome}=r.body;if(!text(nome,240))fail(400);
+  const rows=await query('UPDATE d SET titulo=@t OUTPUT inserted.id,inserted.titulo,inserted.pastaId'+docs+' AND d.id=@id'+foraDoCadeado('d.pastaId'),{t:nome.trim(),id:+r.params.id,base:r.base,me:r.me.id});
+  if(!rows.length)fail(404);s.json(rows[0]);});
+const pathSub='SELECT TOP(1) s.id AS subgrupoId FROM dbo.Setores t JOIN dbo.Grupos g ON g.setorId=t.id JOIN dbo.Subgrupos s ON s.grupoId=g.id WHERE t.baseId=@base AND t.nome=@setor AND g.nome=@grupo AND s.nome=@subgrupo AND s.paiId IS NULL ORDER BY s.id';
  const baseName=(me,id)=>(me.bases??[]).find(b=>b.id===id)?.nome??String(id);
  const first=async(tx,statement,params)=>(await txQuery(tx,statement,params))[0];
  // A pasta é resolvida pelo caminho completo (cadeia de nomes a partir do subgrupo), para não confundir

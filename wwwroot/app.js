@@ -355,6 +355,7 @@ async function hierarchy() {
 function action(text,fn) { const b=node('button',text); b.type='button'; listen(b,'click',fn); return b; }
 const actionPaths={
   Baixar:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  Renomear:'m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4',
   Editar:'m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4',
   Arquivar:'M3 4h18v5H3zM5 9v12h14V9m-10 4h6',
   Restaurar:'M4 4v6h6M4 10a8 8 0 1 1 0 6',
@@ -573,6 +574,7 @@ function cartaoPasta(p,onOpen) {
   title.append(node('strong',p.nome),node('small',caminho),contagem,open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(pastaDownloadLink(p));
   if (writer()) {
+    acoes.append(action('Renomear',()=>{ if(!writer()) return; abrirRenomear({titulo:'Renomear pasta',rotulo:'Nome da pasta',valor:p.nome,maxlength:160,rota:'pastas/'+encodeURIComponent(p.id)+'/nome'}); }));
     const verb=p.arquivado?'Restaurar':'Arquivar';
     acoes.append(action(verb,async()=>{
       if (!writer() || !confirm(`${verb} a pasta “${p.nome}” e todo o seu conteúdo?`)) return;
@@ -599,6 +601,7 @@ function cartaoDocumento(d) {
   title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
   if (writer()) {
+    acoes.append(action('Renomear',()=>{ if(!writer()) return; abrirRenomear({titulo:'Renomear documento',rotulo:'Título do documento',valor:d.titulo,maxlength:240,rota:pathFor(d)+'/nome'}); }));
     const verb=d.arquivado?'Restaurar':'Arquivar'; acoes.append(action(verb,async()=>{
       if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
       await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); location.reload();
@@ -1283,6 +1286,28 @@ listen(formPasta,'submit',async()=>{
   await hierarchy();
   if (view==='subgrupo') renderPaginaNo(); else if (view==='biblioteca') render();
   notice('Pasta criada.');
+});
+const modalRenomear=$('modal-renomear'), formRenomear=$('form-renomear'), tituloRenomear=$('titulo-renomear'), rotuloRenomear=$('rotulo-renomear'), erroRenomear=$('erro-renomear'), campoRenomear=formRenomear.elements.nome;
+let renomearRota=null;
+function abrirRenomear(cfg) {
+  renomearRota=cfg.rota;
+  tituloRenomear.textContent=cfg.titulo; rotuloRenomear.textContent=cfg.rotulo;
+  campoRenomear.maxLength=cfg.maxlength; campoRenomear.value=cfg.valor;
+  erroRenomear.textContent=''; campoRenomear.removeAttribute('aria-invalid');
+  if (!modalRenomear.open) modalRenomear.showModal();
+  campoRenomear.focus(); campoRenomear.select();
+}
+$('cancelar-renomear').addEventListener('click',()=>modalRenomear.close());
+modalRenomear.addEventListener('close',()=>{ renomearRota=null; erroRenomear.textContent=''; campoRenomear.removeAttribute('aria-invalid'); });
+campoRenomear.addEventListener('input',()=>{ campoRenomear.removeAttribute('aria-invalid'); erroRenomear.textContent=''; });
+listen(formRenomear,'submit',async()=>{
+  if (!modalRenomear.open || !renomearRota || !writer()) return;
+  const nome=campoRenomear.value.trim();
+  if (!nome) { campoRenomear.setAttribute('aria-invalid','true'); erroRenomear.textContent='Informe um nome.'; campoRenomear.focus(); return; }
+  try { await api(renomearRota,'PUT',{nome}); }
+  catch (err) { erroRenomear.textContent=messages.get(err) ?? 'Não foi possível renomear. Tente novamente.'; campoRenomear.focus(); return; }
+  modalRenomear.close();
+  location.reload();
 });
 const fotoMax=2*1024*1024;
 listen($('foto-acao'),'click',()=>$('foto-arquivo').click());
