@@ -284,6 +284,8 @@ const caminhoSub=s=>{ const p=[]; for (let x=s; x; x=find(subs,x.paiId)) p.unshi
 const rotuloSub=s=>{ const g=find(grupos,s.grupoId); return [g && groupPath(g),caminhoSub(s)].filter(Boolean).join(' / '); };
 const applied={situacao:'false',fs:'',fg:'',fu:''}, filterDialog=$('modal-filtros');
 const exibirArquivadas=()=>applied.situacao==='true';
+// Perfis com permissão de arquivar (Super Administrador, Administrador e Gestor) enxergam também os itens arquivados na visão de ativos.
+const incluirArquivados=()=>writer() && !exibirArquivadas();
 function filters() {
   const s=$('fs').value, gs=grupos.filter(x=>!s || String(x.setorId)===s);
   options($('fg'),gs,'Todos os grupos',groupPath);
@@ -546,8 +548,8 @@ function render() {
   const matches=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!applied[k] || applied[k]===String(v)); };
   const query=q.trim();
   if (aberta && !query) {
-    for (const p of pastas.filter(p=>String(p.paiId)===String(aberta) && !!p.arquivado===exibirArquivadas()).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))) list.append(cartaoPasta(p));
-  } else if (!aberta && !query) for (const p of [...pastas].filter(p=>p.paiId==null && !!p.arquivado===exibirArquivadas() && matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
+    for (const p of pastas.filter(p=>String(p.paiId)===String(aberta) && (incluirArquivados() || !!p.arquivado===exibirArquivadas())).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))) list.append(cartaoPasta(p));
+  } else if (!aberta && !query) for (const p of [...pastas].filter(p=>p.paiId==null && (incluirArquivados() || !!p.arquivado===exibirArquivadas()) && matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
   for (const d of docs) {
     if (!matches(d.subgrupoId)) continue;
     if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
@@ -566,7 +568,8 @@ function cartaoPasta(p,onOpen) {
   const open=action('',onOpen ?? (()=>openFolder(p.id))); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`); open.dataset.nome=`${p.nome}\n${caminho}`;
   const resumo=[total?`${total} documento${total===1?'':'s'}`:null,subpastas?`${subpastas} subpasta${subpastas===1?'':'s'}`:null].filter(Boolean).join(' · ')||'Pasta vazia';
   const contagem=node('span',resumo); contagem.className='item-contagem';
-  title.append(node('strong',p.nome),node('small',caminho),contagem,open);
+  const seloArquivado=node('span','Arquivado'); seloArquivado.className='selo arquivado';
+  title.append(node('strong',p.nome),...(p.arquivado?[seloArquivado]:[]),node('small',caminho),contagem,open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(pastaDownloadLink(p));
   if (writer()) {
     const verb=p.arquivado?'Restaurar':'Arquivar';
@@ -586,7 +589,8 @@ function cartaoDocumento(d) {
   title.className='item-texto'; open.className='abrir-previa';
   const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
   open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`); open.dataset.nome=`${d.titulo}\n${caminho}`;
-  title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
+  const seloArquivado=node('span','Arquivado'); seloArquivado.className='selo arquivado';
+  title.append(node('strong',d.titulo),...(d.arquivado?[seloArquivado]:[]),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
   if (writer()) {
     if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
