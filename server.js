@@ -337,9 +337,9 @@ api.get('/pastas/:id/download',async(r,s)=>{
   itens.push({nome:rel+'/',dir:true});
   for(const f of (filhos.get(p.id)||[]).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')))visitar(f,rel);
  })(raiz,'');
- const docs=await query('SELECT d.nomeArquivo,d.titulo,d.arquivo,d.pastaId'+docs+' AND d.arquivado=0',{base:r.base});
+ const arquivos=await query('SELECT d.nomeArquivo,d.titulo,d.arquivo,d.pastaId'+docs+' AND d.arquivado=0',{base:r.base});
  const usados=new Map();
- for(const d of docs){
+ for(const d of arquivos){
   if(!d.arquivo?.length)continue;
   const rel=caminhos.get(d.pastaId);if(rel===undefined)continue;
   let nome=path.win32.basename(limpa(d.nomeArquivo||d.titulo||'arquivo'));
