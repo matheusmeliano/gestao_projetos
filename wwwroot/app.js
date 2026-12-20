@@ -699,24 +699,33 @@ function abrirPaginaNo(fs,fg,fu) {
 }
 const matchPaginaNo=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!paginaNo?.[k] || paginaNo[k]===String(v)); };
 const subFilhos=id=>subs.filter(s=>String(s.paiId)===String(id));
-function renderPaginaNo() {
+function paginaNoCtx() {
   const {fs,fg,fu}=paginaNo ?? {};
-  const st=find(setores,fs); if (!fs || !st) return void navigate('biblioteca');
+  const st=find(setores,fs);
+  if (!fs || !st) return null;
   const s=fu?find(subs,fu):null, g=fg?find(grupos,fg):(s?find(grupos,s.grupoId):null);
-  if (st) expandir('s:'+st.id);
+  return {fs,fg,st,s,g,filhos:s?subFilhos(s.id):[]};
+}
+function renderPaginaNoCapa() {
+  const {fs,fg,st,s,g,filhos}=paginaNoCtx();
+  expandir('s:'+st.id);
   if (g) expandir('g:'+g.id);
   marcarSetorAtivo();
-  const filhos=s?subFilhos(s.id):[];
   $('titulo-subgrupo').textContent=(s??g??st).nome;
   $('caminho-subgrupo').textContent=s?rotuloSub(s):g?groupPath(g):'Setor';
-  pintarVoltar($('voltar-subgrupo'),()=> fu ? abrirPaginaNo(fs,fg,null) : fg ? abrirPaginaNo(fs,null,null) : aplicarSetor(null,null,null));
+  pintarVoltar($('voltar-subgrupo'),()=> s ? abrirPaginaNo(fs,fg,null) : g ? abrirPaginaNo(fs,null,null) : aplicarSetor(null,null,null));
   const itens=[];
   if (!g) for (const x of gruposDe(st.id)) itens.push({nome:x.nome,descricao:st.nome,icone:iconeGrupoNivel,go:()=>abrirPaginaNo(st.id,x.id,null)});
   else if (!s) for (const x of subs.filter(u=>String(u.grupoId)===String(g.id) && u.paiId==null)) itens.push({nome:x.nome,descricao:groupPath(g),icone:iconePastaNivel,go:()=>abrirPaginaNo(st.id,g.id,x.id)});
   else for (const x of filhos) itens.push({nome:x.nome,descricao:rotuloSub(x),icone:iconePastaNivel,go:()=>abrirPaginaNo(st.id,g.id,x.id)});
   renderCartoes($('nivel-subgrupo'),itens);
+}
+function renderPaginaNo() {
+  const ctx=paginaNoCtx();
+  if (!ctx) return void navigate('biblioteca');
+  renderPaginaNoCapa();
   const lista=$('lista-subgrupo'); lista.replaceChildren();
-  if (!s || filhos.length) return;
+  if (!ctx.s || ctx.filhos.length) return;
   // Nível de conteúdo: pastas e documentos deste subgrupo.
   for (const p of pastas.filter(p=>p.paiId==null && matchPaginaNo(p.subgrupoId)).sort((a,b)=>b.id-a.id)) lista.append(cartaoPasta(p,()=>irParaPasta(p.id)));
   for (const d of docs) { if (d.pastaId!=null || !matchPaginaNo(d.subgrupoId)) continue; lista.append(cartaoDocumento(d)); }
@@ -852,6 +861,8 @@ async function navigate(v,d=null,initialTab) {
   if (view==='admin') $('admin').replaceChildren();
   closePreview(); view=v; notice(''); $('senha').reset(); doc.reset(); editing=null; semAnexo=false; anexosFixados=false;
   if (v==='enviar') { $('editor').textContent=d?'Editar documento':'Enviar documento'; $('enviar').classList.toggle('editando',!!d); }
+  if (v==='subgrupo' && paginaNoCtx()) { renderPaginaNoCapa(); $('lista-subgrupo').replaceChildren(); }
+  if (v==='biblioteca') { pastaEstado(); $('lista').replaceChildren(); }
   showOnly(v); breadcrumb();
   await hierarchy();
   if (v==='biblioteca') { await search(); }
