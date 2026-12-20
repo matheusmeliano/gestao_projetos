@@ -922,9 +922,13 @@ const nomeOpcao=(el,lista)=>lista.find(x=>String(x.id)===el.value)?.nome ?? '';
 async function switchBase(id) {
   const r=await api('sessao/base','POST',{baseId:id});
   me.baseId=r.baseId; me.baseNome=r.baseNome;
-  aberta=null; closePreview();
+  // Troca de base: nada é herdado da unidade anterior (navegação, filtros, busca e prévia).
+  aberta=null; paginaNo=null; closePreview();
+  applied.situacao='false'; applied.fs=applied.fg=applied.fu='';
+  q=''; qf='q'; $('q').value=''; $('termo-topo').value='';
+  $('situacao').value=applied.situacao; $('fs').value=''; $('fg').value=''; $('fu').value='';
   fillBases($('base-topo'));
-  const destino=(view && view!=='detalhe') ? view : 'biblioteca';
+  const destino=(view && view!=='detalhe' && view!=='subgrupo') ? view : 'biblioteca';
   await navigate(destino);
   return r;
 }
