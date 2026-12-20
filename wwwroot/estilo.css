@@ -204,15 +204,6 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #subgrupo .cartoes-nivel{margin:1rem 0 0}
 #cabecalho-pasta h2,#cabecalho-subgrupo h2{margin:0;font-size:clamp(1.05rem,1.9vw,1.25rem);line-height:1.25;color:#123e69}
 #cabecalho-pasta p,#cabecalho-subgrupo p{margin:0;color:#495f75;font-size:.85rem}
-/* No mobile, o título e o caminho ficam na mesma linha do botão, encolhendo para caber. */
-@media(max-width:650px){
-  #cabecalho-pasta,#cabecalho-subgrupo,.detalhe-topo{gap:.5rem}
-  .botao-voltar{padding:.4rem .7rem;font-size:.9rem}
-  .pasta-identificacao,.detalhe-identidade{flex:1 1 auto;margin-left:0}
-  #cabecalho-pasta h2,#cabecalho-subgrupo h2{overflow-wrap:anywhere}
-  #cabecalho-pasta h2,#cabecalho-subgrupo h2,.detalhe-titulos h2{font-size:1.05rem}
-  #cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-meta{font-size:.8rem}
-}
 .conteudo-biblioteca > #busca{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin:1.25rem 0 1.5rem;border-bottom:1px solid #dce2e8;padding-bottom:1.5rem}
 #busca label{pointer-events:none}
 #busca .campo-titulo{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem;border:1px solid #123e69;border-radius:.75rem;background:white}
@@ -506,3 +497,11 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #form-pasta .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
 #cancelar-pasta{background:white;color:#075599;border-color:#a3b9cd}
 #cancelar-pasta:hover:not(:disabled){background:#edf4fa}
+/* Mobile: título e caminho na mesma linha do botão, com fontes bem menores para caber. */
+@media(max-width:650px){
+  #cabecalho-pasta,#cabecalho-subgrupo,.detalhe-topo{gap:.4rem .5rem}
+  .botao-voltar{padding:.35rem .65rem;font-size:.85rem}
+  .pasta-identificacao,.detalhe-identidade{flex:1 1 auto;margin-left:0;min-width:0}
+  #cabecalho-pasta h2,#cabecalho-subgrupo h2,.detalhe-titulos h2{font-size:.9rem;line-height:1.2;overflow-wrap:anywhere}
+  #cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-meta{font-size:.7rem;line-height:1.3}
+}
