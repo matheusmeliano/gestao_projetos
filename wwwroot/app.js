@@ -613,12 +613,12 @@ function construirSetores() {
     const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
     const noS=noArvore('s:'+setor.id,setor.nome,gs.length>0);
     if (gs.length) noS.alvo.addEventListener('click',()=>alternar('s:'+setor.id));
-    else botaoAbrir(noS,setor.nome,()=>abrirPaginaNo(setor.id,null,null));
+    botaoAbrir(noS,setor.nome,()=>abrirPaginaNo(setor.id,null,null));
     for (const g of gs) {
       const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
       const noG=noArvore('g:'+g.id,g.nome,ss.length>0);
       if (ss.length) noG.alvo.addEventListener('click',()=>alternar('g:'+g.id));
-      else botaoAbrir(noG,g.nome,()=>abrirPaginaNo(setor.id,g.id,null));
+      botaoAbrir(noG,g.nome,()=>abrirPaginaNo(setor.id,g.id,null));
       for (const s of ss) {
         const noU=noArvore('u:'+s.id,s.nome,false);
         botaoAbrir(noU,s.nome,()=>abrirPaginaNo(setor.id,g.id,s.id));
@@ -676,7 +676,7 @@ function alternar(chave) {
 }
 function botaoAbrir(dado,rotulo,fn) {
   const b=node('button',''); b.type='button'; b.className='arvore-abrir'; b.setAttribute('aria-label',`Abrir ${rotulo}`);
-  b.append(svgIcone(iconeSetaDiagonal)); b.addEventListener('click',fn); dado.linha.append(b);
+  b.append(svgIcone(iconeSetaDiagonal)); b.addEventListener('click',fn); dado.seta ? dado.linha.insertBefore(b,dado.seta) : dado.linha.append(b);
 }
 function aplicarSetor(fs,fg,fu) {
   applied.fs=fs==null?'':String(fs); applied.fg=fg==null?'':String(fg); applied.fu=fu==null?'':String(fu);
