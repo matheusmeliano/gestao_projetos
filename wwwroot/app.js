@@ -567,8 +567,7 @@ function cartaoPasta(p,onOpen) {
   const open=action('',onOpen ?? (()=>openFolder(p.id))); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`); open.dataset.nome=`${p.nome}\n${caminho}`;
   const resumo=[total?`${total} documento${total===1?'':'s'}`:null,subpastas?`${subpastas} subpasta${subpastas===1?'':'s'}`:null].filter(Boolean).join(' · ')||'Pasta vazia';
   const contagem=node('span',resumo); contagem.className='item-contagem';
-  const seloArquivado=node('span','Arquivado'); seloArquivado.className='selo arquivado';
-  title.append(node('strong',p.nome),...(p.arquivado?[seloArquivado]:[]),node('small',caminho),contagem,open);
+  title.append(node('strong',p.nome),node('small',caminho),contagem,open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(pastaDownloadLink(p));
   if (writer()) {
     const verb=p.arquivado?'Restaurar':'Arquivar';
@@ -580,7 +579,7 @@ function cartaoPasta(p,onOpen) {
     }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
-  row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes);
+  row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes,...(p.arquivado?[marcaArquivado()]:[]));
   return row;
 }
 function cartaoDocumento(d) {
@@ -588,8 +587,7 @@ function cartaoDocumento(d) {
   title.className='item-texto'; open.className='abrir-previa';
   const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
   open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`); open.dataset.nome=`${d.titulo}\n${caminho}`;
-  const seloArquivado=node('span','Arquivado'); seloArquivado.className='selo arquivado';
-  title.append(node('strong',d.titulo),...(d.arquivado?[seloArquivado]:[]),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
+  title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
   if (writer()) {
     if (!d.arquivado) acoes.append(action('Editar',()=>navigate('enviar',d)));
@@ -599,10 +597,13 @@ function cartaoDocumento(d) {
     }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
-  row.append(menuAcoes(row,acoes),arquivoCapa(),title,acoes);
+  row.append(menuAcoes(row,acoes),arquivoCapa(),title,acoes,...(d.arquivado?[marcaArquivado()]:[]));
   return row;
 }
 const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', iconeSetaDiagonal='M7 7h10v10M7 17 17 7';
+const iconeOlhoRiscado='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143m2 2 20 20';
+// Marca de item arquivado: ícone de olho riscado no canto superior esquerdo do cartão.
+const marcaArquivado=()=>{const s=node('span','');s.className='marca-arquivado';s.title='Arquivado';s.setAttribute('aria-label','Arquivado');s.append(svgIcone(iconeOlhoRiscado));return s;};
 let nosArvore=new Map(), expandidos=new Set(), arvoreIniciada=false;
 function svgIcone(d,classe) {
   const svg=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');

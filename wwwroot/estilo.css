@@ -249,6 +249,8 @@ dialog h2:focus{outline:none}
 :is(#lista,#lista-subgrupo,#lista-recentes) .menu-acao:hover{background:#eef3f9;color:#075599}
 .menu-acao svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
+.marca-arquivado{position:absolute;top:.55rem;left:.55rem;z-index:4;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:.5rem;background:#f6e6e7;color:#a52327;pointer-events:none}
+.marca-arquivado svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #biblioteca.pasta #lista{margin-top:1.5rem}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .acao-documento{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:transparent;color:#075599;font:inherit;text-decoration:none;cursor:pointer}
 @media (hover:hover){:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .acao-documento:hover{background:#eef3f9;color:#075599}}
@@ -368,7 +370,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .detalhe-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.3rem .6rem;margin:0;color:#495f75;font-size:.85rem}
 .detalhe-meta .detalhe-caminho{font-weight:500}
 .selo{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .55rem;border-radius:999px;background:#e2eef9;color:#0d4fa0;font-size:.76rem;font-weight:650;letter-spacing:.01em;white-space:nowrap}
-.selo.arquivado{background:#f6e6e7;color:#a52327}
 .selo.sem-arquivo{background:#fdf0d8;color:#8a5b00}
 .detalhe-acoes{display:flex;flex:none;align-items:center;gap:.6rem}
 #detalhe-acoes:empty{display:none}
