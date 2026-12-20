@@ -51,7 +51,7 @@ const subs=' FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.S
 const docs=' FROM dbo.Documentos d JOIN dbo.Subgrupos s ON s.id=d.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base';
 // Restrição herdada: devolve true quando a pasta informada (ou qualquer ancestral dela) carrega a restrição indicada. Impede desocultar/destrancar um item preso dentro de uma pasta ainda restrita.
 const restricaoAcima=async(pastaId,coluna,base)=>pastaId!=null&&(await query('DECLARE @arvore TABLE(id int PRIMARY KEY);WITH a AS (SELECT @pastaId AS id UNION ALL SELECT p.paiId FROM dbo.Pastas p JOIN a ON p.id=a.id WHERE p.paiId IS NOT NULL) INSERT @arvore SELECT id FROM a;SELECT TOP(1) 1 AS r FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId JOIN @arvore a ON a.id=p.id WHERE t.baseId=@base AND p.'+coluna+'=1',{pastaId,base})).length>0;
-const PAI_OCULTO='É necessário desocultar a pasta superior primeiro.', PAI_TRANCADO='É necessário destrancar a pasta superior primeiro.';
+const PAI_OCULTO='É necessário desarquivar a pasta superior primeiro.', PAI_TRANCADO='É necessário destrancar a pasta superior primeiro.';
 const dest='SELECT s.id'+subs+' WHERE s.id=@sub AND t.baseId=@base';
 const levels={
  setores:['SELECT id,nome FROM dbo.Setores WHERE baseId=@base','INSERT dbo.Setores(nome,baseId) OUTPUT inserted.id SELECT @n,@base WHERE EXISTS(SELECT 1 FROM dbo.Bases WHERE id=@base)'],
