@@ -378,6 +378,9 @@ const pathFor=d=>'documentos/'+encodeURIComponent(d.id);
 function downloadLink(d) {
   const link=node('a','Baixar'); link.href='/api/'+pathFor(d)+'/download'; link.download=''; return link;
 }
+function pastaDownloadLink(p) {
+  const link=node('a','Baixar'); link.href='/api/pastas/'+encodeURIComponent(p.id)+'/download'; link.download=''; return link;
+}
 function fecharMenusAcoes() {
   for (const li of document.querySelectorAll('#lista li.acoes-abertas')) {
     li.classList.remove('acoes-abertas');
@@ -564,15 +567,16 @@ function cartaoPasta(p,onOpen) {
   const resumo=[total?`${total} documento${total===1?'':'s'}`:null,subpastas?`${subpastas} subpasta${subpastas===1?'':'s'}`:null].filter(Boolean).join(' · ')||'Pasta vazia';
   const contagem=node('span',resumo); contagem.className='item-contagem';
   title.append(node('strong',p.nome),node('small',caminho),contagem,open);
-  if (!writer()) { row.append(pastaCapa(),title); return row; }
-  const acoes=node('div'); acoes.className='item-acoes';
-  const verb=p.arquivado?'Restaurar':'Arquivar';
-  acoes.append(action(verb,async()=>{
-    if (!writer() || !confirm(`${verb} a pasta “${p.nome}” e todo o seu conteúdo?`)) return;
-    await api('pastas/'+encodeURIComponent(p.id)+'/'+verb.toLowerCase(),'POST');
-    pastas=await api('pastas').catch(()=>pastas);
-    await search(); notice('Situação da pasta atualizada.');
-  }));
+  const acoes=node('div'); acoes.className='item-acoes'; acoes.append(pastaDownloadLink(p));
+  if (writer()) {
+    const verb=p.arquivado?'Restaurar':'Arquivar';
+    acoes.append(action(verb,async()=>{
+      if (!writer() || !confirm(`${verb} a pasta “${p.nome}” e todo o seu conteúdo?`)) return;
+      await api('pastas/'+encodeURIComponent(p.id)+'/'+verb.toLowerCase(),'POST');
+      pastas=await api('pastas').catch(()=>pastas);
+      await search(); notice('Situação da pasta atualizada.');
+    }));
+  }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
   row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes);
   return row;

@@ -1,6 +1,6 @@
 'use strict';
 const express=require('express'), sql=require('mssql'), path=require('node:path');
-const {randomBytes}=require('node:crypto'), {readFileSync}=require('node:fs');
+const {randomBytes}=require('node:crypto'), {readFileSync}=require('node:fs'), {deflateRawSync}=require('node:zlib');
 const {hash,verify,readPassword}=require('./identity');
 const disposition=require('content-disposition'), isEmail=require('validator/lib/isEmail');
 const env=process.env, admin='Administrador', gestor='Gestor';
@@ -54,6 +54,32 @@ const levels={
  subgrupos:['SELECT s.id,s.nome,s.grupoId,s.paiId'+subs+' WHERE t.baseId=@base','INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id SELECT @n,g.id,@sub FROM dbo.Grupos g JOIN dbo.Setores t ON t.id=g.setorId WHERE g.id=@parent AND t.baseId=@base AND (@sub IS NULL OR EXISTS(SELECT 1 FROM dbo.Subgrupos p WHERE p.id=@sub AND p.grupoId=g.id))']
 };
 const rawQuery=query;
+// Empacotamento ZIP sem dependências: as pastas entram como diretórios e os arquivos são comprimidos com deflate.
+const zipTabela=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xffffffff;for(const x of b)c=zipTabela[(c^x)&0xff]^(c>>>8);return (c^0xffffffff)>>>0;};
+function zip(itens){
+ const partes=[],centro=[];let offset=0;
+ for(const it of itens){
+  const nome=Buffer.from(it.nome,'utf8'),dados=it.dir?Buffer.alloc(0):it.dados;
+  const crc=it.dir?0:crc32(dados),comp=it.dir?Buffer.alloc(0):deflateRawSync(dados),metodo=it.dir?0:8;
+  const cab=Buffer.alloc(30);
+  cab.writeUInt32LE(0x04034b50,0);cab.writeUInt16LE(20,4);cab.writeUInt16LE(0x0800,6);cab.writeUInt16LE(metodo,8);
+  cab.writeUInt32LE(crc,14);cab.writeUInt32LE(comp.length,18);cab.writeUInt32LE(dados.length,22);cab.writeUInt16LE(nome.length,26);
+  partes.push(cab,nome,comp);centro.push({nome,crc,comp:comp.length,tam:dados.length,metodo,offset});
+  offset+=cab.length+nome.length+comp.length;
+ }
+ const inicio=offset;
+ for(const c of centro){
+  const h=Buffer.alloc(46);
+  h.writeUInt32LE(0x02014b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(20,6);h.writeUInt16LE(0x0800,8);h.writeUInt16LE(c.metodo,10);
+  h.writeUInt32LE(c.crc,16);h.writeUInt32LE(c.comp,20);h.writeUInt32LE(c.tam,24);h.writeUInt16LE(c.nome.length,28);h.writeUInt32LE(c.offset,42);
+  partes.push(h,c.nome);offset+=h.length+c.nome.length;
+ }
+ const fim=Buffer.alloc(22);
+ fim.writeUInt32LE(0x06054b50,0);fim.writeUInt16LE(centro.length,8);fim.writeUInt16LE(centro.length,10);fim.writeUInt32LE(offset-inicio,12);fim.writeUInt32LE(inicio,16);
+ partes.push(fim);
+ return Buffer.concat(partes);
+}
 function application(secure){
  const app=express(), api=express.Router(), sessions=new Map(), ttl=4*3600000;
  const cookie=secure?'__Host-gp':'gp-dev', options={httpOnly:true,sameSite:'strict',secure,path:'/'};
@@ -295,6 +321,34 @@ function application(secure){
   if(!rows[0])fail(404);s.status(201).json(rows[0]);});}
  api.param('id',(r,s,next,id)=>/^-?\d+$/.test(id)&&Number(id)>=-2147483648&&Number(id)<=2147483647?next():s.sendStatus(404));
  api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,p.paiId,p.arquivado,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos,(SELECT COUNT(*) FROM dbo.Pastas f WHERE f.paiId=p.id) AS totalPastas FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.nome,p.id',{base:r.base})));
+// Baixa a pasta e todo o conteúdo em um ZIP, preservando a estrutura de subpastas (apenas documentos ativos).
+api.get('/pastas/:id/download',async(r,s)=>{
+ const id=+r.params.id;
+ const pastas=await query('SELECT p.id,p.nome,p.paiId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base',{base:r.base});
+ const raiz=pastas.find(p=>p.id===id);
+ if(!raiz)fail(404);
+ const filhos=new Map();
+ for(const p of pastas){const k=p.paiId??null;if(!filhos.has(k))filhos.set(k,[]);filhos.get(k).push(p);}
+ const limpa=t=>t.replace(/[\\/:*?"<>|\x00-\x1f]+/g,'_').trim()||'Pasta';
+ const caminhos=new Map(),itens=[];
+ (function visitar(p,caminho){
+  const rel=caminho?caminho+'/'+limpa(p.nome):limpa(p.nome);
+  caminhos.set(p.id,rel);
+  itens.push({nome:rel+'/',dir:true});
+  for(const f of (filhos.get(p.id)||[]).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')))visitar(f,rel);
+ })(raiz,'');
+ const docs=await query('SELECT d.nomeArquivo,d.titulo,d.arquivo,d.pastaId'+docs+' AND d.arquivado=0',{base:r.base});
+ const usados=new Map();
+ for(const d of docs){
+  if(!d.arquivo?.length)continue;
+  const rel=caminhos.get(d.pastaId);if(rel===undefined)continue;
+  let nome=path.win32.basename(limpa(d.nomeArquivo||d.titulo||'arquivo'));
+  const chave=rel+'/'+nome,n=usados.get(chave)||0;usados.set(chave,n+1);
+  if(n){const e=path.extname(nome);nome=nome.slice(0,nome.length-e.length)+` (${n})`+e;}
+  itens.push({nome:rel+'/'+nome,dados:d.arquivo});
+ }
+ s.set({'Content-Type':'application/zip','X-Content-Type-Options':'nosniff','Content-Disposition':disposition(limpa(raiz.nome)+'.zip',{type:'attachment'})}).send(zip(itens));
+});
  // Arquivamento de pasta: aplica em cascata na pasta, nas subpastas e nos documentos contidos nelas.
  const arquivarPasta='DECLARE @arvore TABLE(id int PRIMARY KEY);WITH a AS (SELECT p.id,p.subgrupoId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base UNION ALL SELECT f.id,f.subgrupoId FROM dbo.Pastas f JOIN a ON f.paiId=a.id AND f.subgrupoId=a.subgrupoId) INSERT @arvore SELECT id FROM a;UPDATE d SET arquivado=@a'+docs+' AND d.pastaId IN (SELECT id FROM @arvore);UPDATE dbo.Pastas SET arquivado=@a OUTPUT inserted.id WHERE id IN (SELECT id FROM @arvore);';
  for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/pastas/:id/'+action,roles(admin,gestor),async(r,s)=>{const rows=await query(arquivarPasta,{id:+r.params.id,base:r.base,a});if(!rows.length)fail(404);s.status(204).end();});
