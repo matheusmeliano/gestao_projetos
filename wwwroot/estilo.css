@@ -194,16 +194,16 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #lista-subgrupo li{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:1rem 0;border-top:1px solid #d4dfeb}
 #lista-subgrupo li div{flex:1;min-width:12rem}
 @media(min-width:900px){.grade-portal{grid-template-columns:minmax(20rem,22rem) minmax(0,1fr)}}
-.conteudo-biblioteca{min-width:0;background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:clamp(.9rem,2vw,1.5rem)}
+.conteudo-biblioteca{--recuo-cartao:clamp(.9rem,2vw,1.5rem);min-width:0;background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:var(--recuo-cartao)}
 #biblioteca .intro-biblioteca{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
 #biblioteca .intro-biblioteca p{margin:0}
 #abrir-filtros{display:inline-flex;align-items:center;gap:.5rem;min-height:0;padding:.45rem .85rem;border:1px solid #c6d7e6;border-radius:.75rem;background:white;color:#19344e;font-weight:500}
 #abrir-filtros:hover:not(:disabled){background:#edf4fa;color:#19344e}
 #biblioteca.pasta .intro-biblioteca,#biblioteca.pasta #busca{display:none}
-#cabecalho-pasta,#cabecalho-subgrupo{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:0;padding:.6rem .75rem;background:linear-gradient(100deg,#f4f8fc,#e9f1f9);border:1px solid #dce7f2;border-radius:.55rem}
-#cabecalho-subgrupo{margin:0 0 .85rem}
-#cabecalho-pasta h2,#cabecalho-subgrupo h2{margin:0;font-size:1.15rem;line-height:1.2;color:#123e69}
-#cabecalho-pasta p,#cabecalho-subgrupo p{margin:0;color:#495f75;font-size:.83rem}
+#cabecalho-pasta,#cabecalho-subgrupo{display:flex;align-items:center;flex-wrap:wrap;gap:.7rem 1rem;margin:calc(-1 * var(--recuo-cartao)) calc(-1 * var(--recuo-cartao)) 0;padding:.75rem clamp(.9rem,2.5vw,1.25rem);background:linear-gradient(100deg,#f4f8fc,#e9f1f9);border-bottom:1px solid #dce7f2;border-radius:.6rem .6rem 0 0}
+#subgrupo .cartoes-nivel{margin:1rem 0 0}
+#cabecalho-pasta h2,#cabecalho-subgrupo h2{margin:0;font-size:clamp(1.05rem,1.9vw,1.25rem);line-height:1.25;color:#123e69}
+#cabecalho-pasta p,#cabecalho-subgrupo p{margin:0;color:#495f75;font-size:.85rem}
 .conteudo-biblioteca > #busca{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin:1.25rem 0 1.5rem;border-bottom:1px solid #dce2e8;padding-bottom:1.5rem}
 #busca label{pointer-events:none}
 #busca .campo-titulo{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem;border:1px solid #123e69;border-radius:.75rem;background:white}
@@ -361,11 +361,11 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #lixeira #esvaziar-lixeira:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
 #lixeira-vazio{margin:1.25rem 0 0;padding:1.25rem;color:#495f75;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
 #detalhe{padding:0;overflow:hidden}
-.detalhe-topo{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:.85rem clamp(.9rem,2.5vw,1.25rem) 0;padding:.6rem .75rem;background:linear-gradient(100deg,#f4f8fc,#e9f1f9);border:1px solid #dce7f2;border-radius:.55rem}
+.detalhe-topo{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1rem;padding:.75rem clamp(.9rem,2.5vw,1.25rem);background:linear-gradient(100deg,#f4f8fc,#e9f1f9);border-bottom:1px solid #dce7f2}
 .detalhe-identidade{display:flex;flex:1 1 18rem;align-items:center;justify-content:flex-end;gap:.7rem;min-width:0}
 .detalhe-titulos{display:grid;gap:.2rem;min-width:0;text-align:right}
-.detalhe-titulos h2{margin:0;color:#123e69;font-size:1.15rem;line-height:1.2;overflow-wrap:anywhere}
-.detalhe-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.3rem .6rem;margin:0;color:#495f75;font-size:.83rem}
+.detalhe-titulos h2{margin:0;color:#123e69;font-size:clamp(1.05rem,1.9vw,1.25rem);line-height:1.25;overflow-wrap:anywhere}
+.detalhe-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.3rem .6rem;margin:0;color:#495f75;font-size:.85rem}
 .detalhe-meta .detalhe-caminho{font-weight:500}
 .selo{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .55rem;border-radius:999px;background:#e2eef9;color:#0d4fa0;font-size:.76rem;font-weight:650;letter-spacing:.01em;white-space:nowrap}
 .selo.arquivado{background:#f6e6e7;color:#a52327}
