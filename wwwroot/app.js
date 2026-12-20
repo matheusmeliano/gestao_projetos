@@ -420,47 +420,69 @@ function closePreview() {
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
 listen($('voltar'),'click',()=>{ closePreview(); view=viewAntesDetalhe; $(view).hidden=false; breadcrumb(); });
+const iconeDocumento='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5';
+function previaEstado(titulo,texto) {
+  const bloco=node('div',''), marca=node('span',''), cabeca=node('p',titulo);
+  bloco.className='previa-estado'; marca.className='previa-estado-icone'; cabeca.className='previa-estado-titulo';
+  marca.setAttribute('aria-hidden','true'); marca.append(svgIcone(iconeDocumento,'previa-estado-svg'));
+  bloco.append(marca,cabeca);
+  if (texto) { const t=node('p',texto); t.className='previa-estado-texto'; bloco.append(t); }
+  return bloco;
+}
+function renderDetalhe(d) {
+  $('titulo-detalhe').textContent=d.titulo;
+  const pasta=d.pastaId!=null?find(pastas,d.pastaId):null, sub=d.subgrupoId!=null?find(subs,d.subgrupoId):null;
+  const caminho=pasta?pastaCaminho(pasta):(sub?rotuloSub(sub):''), itens=[];
+  if (caminho) { const p=node('span',caminho); p.className='detalhe-caminho'; itens.push(p); }
+  if (d.temArquivo===false) { const s=node('span','Sem arquivo'); s.className='selo sem-arquivo'; itens.push(s); }
+  if (d.arquivado) { const s=node('span','Arquivado'); s.className='selo arquivado'; itens.push(s); }
+  $('detalhe-meta').replaceChildren(...itens);
+  $('detalhe-acoes').replaceChildren(...(d.temArquivo===false?[]:[documentAction(downloadLink(d))]));
+}
 async function openPreview(d) {
   closePreview(); viewAntesDetalhe=view==='subgrupo'?'subgrupo':'biblioteca'; previewId=d.id; view='detalhe'; notice('');
   for (const id of secoes) $(id).hidden=true; $('detalhe').hidden=false;
-  $('titulo-detalhe').textContent=d.titulo; breadcrumb();
+  renderDetalhe(d); breadcrumb();
   d.dataUltimoAcesso=new Date().toISOString();
   api('documentos/'+d.id+'/acesso','POST').catch(()=>{});
   renderRecentes();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
-  box.textContent='Carregando prévia…';
+  box.replaceChildren(previaEstado('Carregando prévia…','Aguarde enquanto o arquivo é preparado.'));
   try {
     const r=await fetch(link.href,{credentials:'same-origin',signal:request.signal,redirect:'error'});
     if (request.signal.aborted) return;
     if (r.status===204) {
-      const aviso=document.createElement('small');
-      aviso.textContent='Pasta vazia';
-      box.replaceChildren(aviso);
+      box.replaceChildren(previaEstado('Pasta vazia','Não há arquivo associado a este item.'));
       return;
     }
     if (r.status!==200) throw uiError(`Não foi possível carregar o arquivo (HTTP ${r.status}).`);
     const type=r.headers.get('X-Preview-Type');
     if (type==='application/pdf') {
       request.abort();
-      const ajuda=node('p','Se o navegador não exibir o PDF, use Baixar.');
-      if (navigator.pdfViewerEnabled===false) { box.replaceChildren(ajuda,link); return; }
+      if (navigator.pdfViewerEnabled===false) {
+        box.replaceChildren(previaEstado('Prévia de PDF indisponível','Seu navegador não exibe PDFs incorporados. Use o botão Baixar para abrir o arquivo.'));
+        return;
+      }
       const frame=document.createElement('iframe'); frame.title='Prévia PDF: '+d.titulo;
       frame.setAttribute('sandbox','');
       frame.src='/api/'+pathFor(d)+'/pdf'; frame.referrerPolicy='no-referrer';
-      frame.style.width='100%'; frame.style.height='70vh';
-      box.replaceChildren(ajuda,link,frame);
+      box.replaceChildren(frame);
     } else if (type==='text/plain') {
-      const text=await r.text(); if (!request.signal.aborted) box.replaceChildren(node('pre',text),link);
+      const text=await r.text(); if (!request.signal.aborted) box.replaceChildren(node('pre',text));
     } else if (type==='image/png' || type==='image/jpeg') {
       const data=await r.arrayBuffer(); if (request.signal.aborted) return;
       const bytes=new Uint8Array(data), signature=type==='image/png'?[137,80,78,71,13,10,26,10]:[255,216,255];
       if (!signature.every((v,i)=>bytes[i]===v)) throw Error();
-      const img=document.createElement('img'); img.alt=d.titulo; img.style.maxWidth='100%';
+      const img=document.createElement('img'); img.alt=d.titulo;
       img.src=previewUrl=URL.createObjectURL(new Blob([data],{type})); await img.decode();
-      if (!request.signal.aborted) box.replaceChildren(img,link);
-    } else if (type==='none') { box.replaceChildren(node('p','Prévia indisponível para este formato.'),link); request.abort(); }
-    else throw Error();
-  } catch (err) { if (!request.signal.aborted) box.replaceChildren(node('p',messages.get(err)??'Não foi possível carregar a prévia.'),link); }
+      if (!request.signal.aborted) box.replaceChildren(img);
+    } else if (type==='none') {
+      box.replaceChildren(previaEstado('Prévia indisponível para este formato','Baixe o arquivo para visualizá-lo no aplicativo adequado.'));
+      request.abort();
+    } else throw Error();
+  } catch (err) {
+    if (!request.signal.aborted) box.replaceChildren(previaEstado('Não foi possível carregar a prévia',messages.get(err)??'Tente novamente ou baixe o arquivo.'));
+  }
 }
 function capaSvg(icone,classe) {
   const svg=document.createElementNS(svgNS,'svg'), desenho=document.createElementNS(svgNS,'use');
