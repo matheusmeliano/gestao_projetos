@@ -81,12 +81,14 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 .cartoes-conta button,.cartoes-nivel button{position:relative;display:grid;justify-items:center;gap:.3rem;text-align:center;min-height:0;padding:1.75rem 1.25rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.75rem}
 .cartoes-conta button:hover:not(:disabled),.cartoes-nivel button:hover:not(:disabled){background:#f7fbff;color:#123e69}
 .cartoes-conta .icone-cartao,.cartoes-nivel .icone-cartao{display:grid;place-items:center;width:3.25rem;height:3.25rem;margin-bottom:.35rem;border-radius:.85rem;background:#075599;color:white}
-.cartoes-conta .icone-cartao svg,.cartoes-nivel .icone-cartao svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cartoes-conta .icone-cartao svg,.cartoes-nivel .icone-cartao svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cartoes-conta strong,.cartoes-nivel strong{font-size:1.05rem}
 .cartoes-conta small,.cartoes-nivel small{color:#5a6b7d}
-.cartoes-nivel{grid-template-columns:minmax(0,15rem);gap:0;margin:0 0 1rem}
+.cartoes-nivel{margin:0 0 1.5rem}
 .cartoes-nivel strong,.cartoes-nivel small{max-width:100%;overflow-wrap:anywhere}
-#detalhe > .cartoes-nivel{margin:0;padding:1rem clamp(.9rem,2.5vw,1.25rem) 0}
+.botao-voltar{display:inline-flex;align-items:center;gap:.4rem;flex:0 0 auto;padding:.45rem .85rem;background:white;color:#075599;font-weight:600;border:1px solid #c6d7e6;border-radius:.6rem}
+.botao-voltar:hover{background:#075599;color:white}
+.botao-voltar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .indicador-lixeira{position:absolute;top:.8rem;right:.8rem;display:inline-flex;align-items:center;justify-content:center;min-width:2rem;height:2rem;padding:0 .55rem;border-radius:999px;background:#d32f2f;color:white;font-size:.95rem;font-weight:700;line-height:1}
 #cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1024px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin{grid-template-columns:repeat(2,minmax(0,1fr))}}
