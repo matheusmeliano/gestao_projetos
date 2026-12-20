@@ -423,12 +423,13 @@ listen($('voltar'),'click',()=>{ closePreview(); view=viewAntesDetalhe; $(view).
 listen($('voltar-pasta'),'click',()=>{ const p=find(pastas,aberta); if (p?.paiId!=null) openFolder(p.paiId); else { aberta=null; navigate('biblioteca'); } });
 listen($('voltar-subgrupo'),'click',()=>{ const {fs='',fg='',fu=''}=paginaNo ?? {}; if (fu) abrirPaginaNo(fs,fg,null); else if (fg) abrirPaginaNo(fs,null,null); else navigate('biblioteca'); });
 const iconeDocumento='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5';
-function previaEstado(titulo,texto) {
+function previaEstado(titulo,texto,acao) {
   const bloco=node('div',''), marca=node('span',''), cabeca=node('p',titulo);
   bloco.className='previa-estado'; marca.className='previa-estado-icone'; cabeca.className='previa-estado-titulo';
   marca.setAttribute('aria-hidden','true'); marca.append(svgIcone(iconeDocumento,'previa-estado-svg'));
   bloco.append(marca,cabeca);
   if (texto) { const t=node('p',texto); t.className='previa-estado-texto'; bloco.append(t); }
+  if (acao) bloco.append(acao);
   return bloco;
 }
 function renderDetalhe(d) {
@@ -449,6 +450,7 @@ async function openPreview(d) {
   api('documentos/'+d.id+'/acesso','POST').catch(()=>{});
   renderRecentes();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
+  const avisoBaixar=(titulo,texto)=>{ $('detalhe-acoes').replaceChildren(); return previaEstado(titulo,texto,d.temArquivo===false?null:documentAction(downloadLink(d))); };
   box.replaceChildren(previaEstado('Carregando prévia…','Aguarde enquanto o arquivo é preparado.'));
   try {
     const r=await fetch(link.href,{credentials:'same-origin',signal:request.signal,redirect:'error'});
@@ -462,7 +464,7 @@ async function openPreview(d) {
     if (type==='application/pdf') {
       request.abort();
       if (navigator.pdfViewerEnabled===false) {
-        box.replaceChildren(previaEstado('Prévia de PDF indisponível','Seu navegador não exibe PDFs incorporados. Use o botão Baixar para abrir o arquivo.'));
+        box.replaceChildren(avisoBaixar('Prévia de PDF indisponível','Seu navegador não exibe PDFs incorporados. Use o botão Baixar para abrir o arquivo.'));
         return;
       }
       const frame=document.createElement('iframe'); frame.title='Prévia PDF: '+d.titulo;
@@ -479,11 +481,11 @@ async function openPreview(d) {
       img.src=previewUrl=URL.createObjectURL(new Blob([data],{type})); await img.decode();
       if (!request.signal.aborted) box.replaceChildren(img);
     } else if (type==='none') {
-      box.replaceChildren(previaEstado('Prévia indisponível para este formato','Baixe o arquivo para visualizá-lo no aplicativo adequado.'));
+      box.replaceChildren(avisoBaixar('Prévia indisponível para este formato','Baixe o arquivo para visualizá-lo no aplicativo adequado.'));
       request.abort();
     } else throw Error();
   } catch (err) {
-    if (!request.signal.aborted) box.replaceChildren(previaEstado('Não foi possível carregar a prévia',messages.get(err)??'Tente novamente ou baixe o arquivo.'));
+    if (!request.signal.aborted) box.replaceChildren(avisoBaixar('Não foi possível carregar a prévia',messages.get(err)??'Tente novamente ou baixe o arquivo.'));
   }
 }
 function capaSvg(icone,classe) {
