@@ -2,7 +2,7 @@
 const express=require('express'), sql=require('mssql'), path=require('node:path');
 const {randomBytes}=require('node:crypto'), {readFileSync}=require('node:fs'), {deflateRawSync}=require('node:zlib');
 const {hash,verify,readPassword}=require('./identity');
-const disposition=require('content-disposition'), isEmail=require('validator/lib/isEmail');
+const isEmail=require('validator/lib/isEmail');
 const env=process.env, admin='Administrador', gestor='Gestor';
 const text=(s,n)=>typeof s==='string' && s.trim().length>0 && s.trim().length<=n;
 const email=s=>text(s,254)&&isEmail(s.trim(),{require_tld:false});
@@ -10,6 +10,8 @@ const protectedEmail='projetoswaybrasil@gmail.com';
 const password=s=>typeof s==='string' && s.length>=12 && s.length<=256;
 const positive=n=>Number.isInteger(n)&&n>0&&n<=2147483647;
 function fail(status){throw Object.assign(new Error(),{status});}
+// Cabeçalho de nome de arquivo preservando acentos: valor ASCII para compatibilidade e filename* (RFC 5987) em UTF-8.
+const anexo=(nome,tipo='attachment')=>{const limpo=String(nome).replace(/["\\\r\n]/g,'_');const ascii=limpo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'_');return tipo+'; filename="'+ascii+'"; filename*=UTF-8\'\''+encodeURIComponent(limpo).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());};
 let pool;
 const reserved=e=>e.trim().toLowerCase()===protectedEmail;
 async function connection(){
@@ -348,7 +350,7 @@ api.get('/pastas/:id/download',async(r,s)=>{
   if(n){const e=path.extname(nome);nome=nome.slice(0,nome.length-e.length)+` (${n})`+e;}
   itens.push({nome:rel+'/'+nome,dados:d.arquivo});
  }
- s.set({'Content-Type':'application/zip','X-Content-Type-Options':'nosniff','Content-Disposition':disposition(limpa(raiz.nome)+'.zip',{type:'attachment'})}).send(zip(itens));
+ s.set({'Content-Type':'application/zip','X-Content-Type-Options':'nosniff','Content-Disposition':anexo(limpa(raiz.nome)+'.zip')}).send(zip(itens));
 });
  // Arquivamento de pasta: aplica em cascata na pasta, nas subpastas e nos documentos contidos nelas.
  const arquivarPasta='DECLARE @arvore TABLE(id int PRIMARY KEY);WITH a AS (SELECT p.id,p.subgrupoId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base UNION ALL SELECT f.id,f.subgrupoId FROM dbo.Pastas f JOIN a ON f.paiId=a.id AND f.subgrupoId=a.subgrupoId) INSERT @arvore SELECT id FROM a;UPDATE d SET arquivado=@a'+docs+' AND d.pastaId IN (SELECT id FROM @arvore);UPDATE dbo.Pastas SET arquivado=@a OUTPUT inserted.id WHERE id IN (SELECT id FROM @arvore);';
@@ -384,7 +386,7 @@ api.get('/pastas/:id/download',async(r,s)=>{
  const pdf=ext==='.pdf'&&row.arquivo.subarray(0,5).equals(Buffer.from('%PDF-'));
  if(inline&&!pdf)fail(415);
  if(inline)s.set({'Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",'X-Frame-Options':'SAMEORIGIN','Cross-Origin-Resource-Policy':'same-origin'});
- s.set({'X-Preview-Type':pdf?'application/pdf':({'.txt':'text/plain','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'})[ext]??'none','X-Content-Type-Options':'nosniff','Content-Disposition':disposition(row.nomeArquivo||'arquivo',{type:inline?'inline':'attachment'}),'Content-Type':inline?'application/pdf':'application/octet-stream'}).send(row.arquivo);
+ s.set({'X-Preview-Type':pdf?'application/pdf':({'.txt':'text/plain','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'})[ext]??'none','X-Content-Type-Options':'nosniff','Content-Disposition':anexo(row.nomeArquivo||'arquivo',inline?'inline':'attachment'),'Content-Type':inline?'application/pdf':'application/octet-stream'}).send(row.arquivo);
 });
  api.post('/documentos/:id/acesso',async(r,s)=>{if(!(await query('UPDATE d SET dataUltimoAcesso=SYSUTCDATETIME() OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id})).length)fail(404);s.status(204).end();});
  api.use('/documentos',roles(admin,gestor));
