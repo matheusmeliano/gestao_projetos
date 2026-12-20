@@ -357,6 +357,8 @@ const actionPaths={
   Editar:'m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4',
   Arquivar:'M3 4h18v5H3zM5 9v12h14V9m-10 4h6',
   Restaurar:'M4 4v6h6M4 10a8 8 0 1 1 0 6',
+  Trancar:'M8 10V7a4 4 0 0 1 8 0v3M5 10h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm7 3v3',
+  Destrancar:'M8 10V7a4 4 0 0 1 7-1.7M5 10h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm7 3v3',
   'Excluir permanentemente':'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
 };
 function documentAction(control) {
@@ -576,9 +578,16 @@ function cartaoPasta(p,onOpen) {
       await api('pastas/'+encodeURIComponent(p.id)+'/'+verb.toLowerCase(),'POST');
       location.reload();
     }));
+    const trancar=p.trancado?'Destrancar':'Trancar';
+    acoes.append(action(trancar,async()=>{
+      if (!writer() || !confirm(`${trancar} a pasta “${p.nome}” e todo o seu conteúdo?`)) return;
+      await api('pastas/'+encodeURIComponent(p.id)+'/'+trancar.toLowerCase(),'POST');
+      location.reload();
+    }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
-  row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes,...(p.arquivado?[marcaArquivado()]:[]));
+  const marcas=marcasItem(p);
+  row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes,...(marcas?[marcas]:[]));
   return row;
 }
 function cartaoDocumento(d) {
@@ -593,15 +602,23 @@ function cartaoDocumento(d) {
       if (!writer() || !confirm(`${verb} o documento “${d.titulo}”?`)) return;
       await api(pathFor(d)+'/'+verb.toLowerCase(),'POST'); location.reload();
     }));
+    const trancar=d.trancado?'Destrancar':'Trancar'; acoes.append(action(trancar,async()=>{
+      if (!writer() || !confirm(`${trancar} o documento “${d.titulo}”?`)) return;
+      await api(pathFor(d)+'/'+trancar.toLowerCase(),'POST'); location.reload();
+    }));
   }
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
-  row.append(menuAcoes(row,acoes),arquivoCapa(),title,acoes,...(d.arquivado?[marcaArquivado()]:[]));
+  const marcas=marcasItem(d);
+  row.append(menuAcoes(row,acoes),arquivoCapa(),title,acoes,...(marcas?[marcas]:[]));
   return row;
 }
 const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', iconeSetaDiagonal='M7 7h10v10M7 17 17 7';
 const iconeOlhoRiscado='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143m2 2 20 20';
-// Marca de item arquivado: ícone de olho riscado no canto superior esquerdo do cartão.
-const marcaArquivado=()=>{const s=node('span','');s.className='marca-arquivado';s.title='Arquivado';s.setAttribute('aria-label','Arquivado');s.append(svgIcone(iconeOlhoRiscado));return s;};
+// Marcas no canto superior esquerdo do cartão: olho riscado (arquivado/oculto) e cadeado (trancado). São independentes e podem coexistir.
+const marcaItem=(classe,rotulo,desenho)=>{const s=node('span','');s.className='marca-item '+classe;s.title=rotulo;s.setAttribute('aria-label',rotulo);s.append(svgIcone(desenho));return s;};
+const marcaArquivado=()=>marcaItem('marca-arquivado','Arquivado',iconeOlhoRiscado);
+const marcaTrancado=()=>marcaItem('marca-trancado','Trancado',actionPaths.Trancar);
+const marcasItem=item=>{const ms=[];if(item.arquivado)ms.push(marcaArquivado());if(item.trancado)ms.push(marcaTrancado());if(!ms.length)return null;const c=node('div','');c.className='marcas-item';c.append(...ms);return c;};
 let nosArvore=new Map(), expandidos=new Set(), arvoreIniciada=false;
 function svgIcone(d,classe) {
   const svg=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');

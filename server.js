@@ -21,7 +21,7 @@ async function connection(){
 }
 async function query(statement,params={},tx){
   const request=(tx||await connection()).request();
-  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['base','sub','parent','id','s','pai','pastaId','tz'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
+  for(const [k,v] of Object.entries(params)) request.input(k,k==='file'?sql.VarBinary(sql.MAX):['base','sub','parent','id','s','pai','pastaId','tz','me'].includes(k)?sql.Int:k==='a'?sql.Bit:sql.NVarChar(sql.MAX),v);
   return (await request.query(statement)).recordset;
 }
 const context=new (require('node:async_hooks').AsyncLocalStorage)();
@@ -322,12 +322,12 @@ function application(secure){
   }
   if(!rows[0])fail(404);s.status(201).json(rows[0]);});}
  api.param('id',(r,s,next,id)=>/^-?\d+$/.test(id)&&Number(id)>=-2147483648&&Number(id)<=2147483647?next():s.sendStatus(404));
- api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,p.paiId,p.arquivado,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos,(SELECT COUNT(*) FROM dbo.Pastas f WHERE f.paiId=p.id) AS totalPastas FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.nome,p.id',{base:r.base})));
+ api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,p.paiId,p.arquivado,p.trancado,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos,(SELECT COUNT(*) FROM dbo.Pastas f WHERE f.paiId=p.id) AS totalPastas FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base'+foraDoCadeado('p.id')+' ORDER BY p.nome,p.id',{base:r.base,me:r.me.id})));
 // Baixa a pasta e todo o conteúdo em um ZIP, preservando a estrutura de subpastas.
 // Quem tem permissão de arquivar recebe também os itens ocultos (documentos e subpastas arquivadas).
 api.get('/pastas/:id/download',async(r,s)=>{
  const id=+r.params.id, ocultos=[admin,gestor].includes(r.me?.perfil);
- const pastas=await query('SELECT p.id,p.nome,p.paiId,p.arquivado FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base',{base:r.base});
+ const pastas=await query('SELECT p.id,p.nome,p.paiId,p.arquivado FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base'+foraDoCadeado('p.id'),{base:r.base,me:r.me.id});
  const raiz=pastas.find(p=>p.id===id);
  if(!raiz||!ocultos&&raiz.arquivado)fail(404);
  const filhos=new Map();
@@ -340,7 +340,7 @@ api.get('/pastas/:id/download',async(r,s)=>{
   itens.push({nome:rel+'/',dir:true});
   for(const f of (filhos.get(p.id)||[]).filter(f=>ocultos||!f.arquivado).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')))visitar(f,rel);
  })(raiz,'');
- const arquivos=await query('SELECT d.nomeArquivo,d.titulo,d.arquivo,d.pastaId'+docs+(ocultos?'':' AND d.arquivado=0'),{base:r.base});
+ const arquivos=await query('SELECT d.nomeArquivo,d.titulo,d.arquivo,d.pastaId'+docs+(ocultos?'':' AND d.arquivado=0')+foraDoCadeado('d.pastaId')+' AND (d.trancado=0 OR d.trancadoPor=@me)',{base:r.base,me:r.me.id});
  const usados=new Map();
  for(const d of arquivos){
   if(!d.arquivo?.length)continue;
@@ -355,6 +355,9 @@ api.get('/pastas/:id/download',async(r,s)=>{
  // Arquivamento de pasta: aplica em cascata na pasta, nas subpastas e nos documentos contidos nelas.
  const arquivarPasta='DECLARE @arvore TABLE(id int PRIMARY KEY);WITH a AS (SELECT p.id,p.subgrupoId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base UNION ALL SELECT f.id,f.subgrupoId FROM dbo.Pastas f JOIN a ON f.paiId=a.id AND f.subgrupoId=a.subgrupoId) INSERT @arvore SELECT id FROM a;UPDATE d SET arquivado=@a'+docs+' AND d.pastaId IN (SELECT id FROM @arvore);UPDATE dbo.Pastas SET arquivado=@a OUTPUT inserted.id WHERE id IN (SELECT id FROM @arvore);';
  for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/pastas/:id/'+action,roles(admin,gestor),async(r,s)=>{const rows=await query(arquivarPasta,{id:+r.params.id,base:r.base,a});if(!rows.length)fail(404);s.status(204).end();});
+ // Cadeado de pasta: trancar exige pasta visível para quem tranca; destrancar exige ser o autor do trancamento. Não altera o status individual das subpastas e documentos (herdam a visibilidade).
+ api.post('/pastas/:id/trancar',roles(admin,gestor),async(r,s)=>{const rows=await query('UPDATE p SET trancado=1,trancadoPor=@me OUTPUT inserted.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base'+foraDoCadeado('p.id'),{id:+r.params.id,base:r.base,me:r.me.id});if(!rows.length)fail(404);s.status(204).end();});
+ api.post('/pastas/:id/destrancar',roles(admin,gestor),async(r,s)=>{const rows=await query('UPDATE p SET trancado=0,trancadoPor=NULL OUTPUT inserted.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base AND p.trancado=1 AND p.trancadoPor=@me',{id:+r.params.id,base:r.base,me:r.me.id});if(!rows.length)fail(404);s.status(204).end();});
  api.post('/pastas',roles(admin,gestor),...json,async(r,s)=>{const {nome,subgrupoId,paiId=null}=r.body;if(!text(nome,160)||!positive(subgrupoId)||paiId!==null&&!positive(paiId))fail(400);
   const [row]=await query('INSERT dbo.Pastas(nome,subgrupoId,paiId) OUTPUT inserted.id,inserted.nome,inserted.subgrupoId,inserted.paiId SELECT @n,@sub,@pai WHERE EXISTS('+dest+') AND (@pai IS NULL OR EXISTS(SELECT 1 FROM dbo.Pastas x JOIN dbo.Subgrupos sx ON sx.id=x.subgrupoId JOIN dbo.Grupos gx ON gx.id=sx.grupoId JOIN dbo.Setores tx ON tx.id=gx.setorId WHERE x.id=@pai AND x.subgrupoId=@sub AND tx.baseId=@base))',{n:nome.trim(),sub:+subgrupoId,pai:paiId,base:r.base});
   if(!row)fail(404);s.status(201).json(row);});
@@ -379,12 +382,14 @@ api.get('/pastas/:id/download',async(r,s)=>{
   if(!row)fail(404);s.json(row);});
  // Documentos guardados em pasta arquivada herdam a visibilidade da pasta, sem mudar o próprio status: somem para quem não pode arquivar (Colaborador) e permanecem para quem pode (Super Administrador, Administrador e Gestor).
 const herancaDePasta=podeArquivar=>podeArquivar?'':" AND NOT EXISTS(SELECT 1 FROM dbo.Pastas pf WHERE pf.id=d.pastaId AND pf.arquivado=1)";
+// Cadeado: uma pasta trancada e todo o conteúdo dentro dela ficam visíveis apenas para quem trancou. A função dbo.PastasBloqueadas devolve as pastas escondidas do usuário atual (trancadas por outro, incluindo subpastas por herança).
+const foraDoCadeado=coluna=>' AND '+coluna+' NOT IN (SELECT id FROM dbo.PastasBloqueadas(@base,@me))';
  api.get('/documentos',async(r,s)=>{const {q='',arquivados='false'}=r.query;if(typeof q!=='string'||q.length>240||typeof arquivados!=='string'||!/^(true|false)$/i.test(arquivados))fail(400);
   // Quem tem permissão de arquivar recebe também os documentos arquivados na visão de ativos; a visão de arquivados lista apenas os arquivados.
   const visaoArquivados=arquivados.toLowerCase()==='true', podeArquivar=[admin,gestor].includes(r.me?.perfil), ocultos=!visaoArquivados&&podeArquivar;
-  s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+(ocultos?'':' AND d.arquivado=@a')+(visaoArquivados?'':herancaDePasta(podeArquivar))+" AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:visaoArquivados}));});
+  s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.trancado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+(ocultos?'':' AND d.arquivado=@a')+(visaoArquivados?'':herancaDePasta(podeArquivar))+foraDoCadeado('d.pastaId')+" AND (d.trancado=0 OR d.trancadoPor=@me) AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:visaoArquivados,me:r.me.id}));});
  for(const inline of [false,true]) api.get('/documentos/:id/'+(inline?'pdf':'download'),async(r,s)=>{
- const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+herancaDePasta([admin,gestor].includes(r.me?.perfil))+' AND d.id=@id',{base:r.base,id:+r.params.id});
+ const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+herancaDePasta([admin,gestor].includes(r.me?.perfil))+' AND d.id=@id'+foraDoCadeado('d.pastaId')+' AND (d.trancado=0 OR d.trancadoPor=@me)',{base:r.base,id:+r.params.id,me:r.me.id});
  if(!row)fail(404);
  if(!row.arquivo?.length)return s.status(204).end();
  const ext=path.extname(row.nomeArquivo??'').toLowerCase();
@@ -396,6 +401,9 @@ const herancaDePasta=podeArquivar=>podeArquivar?'':" AND NOT EXISTS(SELECT 1 FRO
  api.post('/documentos/:id/acesso',async(r,s)=>{if(!(await query('UPDATE d SET dataUltimoAcesso=SYSUTCDATETIME() OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id})).length)fail(404);s.status(204).end();});
  api.use('/documentos',roles(admin,gestor));
  for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/documentos/:id/'+action,async(r,s)=>{if(!(await query('UPDATE d SET arquivado=@a OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id,a})).length)fail(404);s.status(204).end();});
+ // Cadeado de documento: trancar exige documento visível para quem tranca; destrancar exige ser o autor do trancamento. Independente do arquivamento.
+ api.post('/documentos/:id/trancar',async(r,s)=>{const rows=await query('UPDATE d SET trancado=1,trancadoPor=@me OUTPUT inserted.id'+docs+' AND d.id=@id'+foraDoCadeado('d.pastaId')+' AND (d.trancado=0 OR d.trancadoPor=@me)',{base:r.base,id:+r.params.id,me:r.me.id});if(!rows.length)fail(404);s.status(204).end();});
+ api.post('/documentos/:id/destrancar',async(r,s)=>{if(!(await query('UPDATE d SET trancado=0,trancadoPor=NULL OUTPUT inserted.id'+docs+' AND d.id=@id AND d.trancado=1 AND d.trancadoPor=@me',{base:r.base,id:+r.params.id,me:r.me.id})).length)fail(404);s.status(204).end();});
  const pathSub='SELECT TOP(1) s.id AS subgrupoId FROM dbo.Setores t JOIN dbo.Grupos g ON g.setorId=t.id JOIN dbo.Subgrupos s ON s.grupoId=g.id WHERE t.baseId=@base AND t.nome=@setor AND g.nome=@grupo AND s.nome=@subgrupo AND s.paiId IS NULL ORDER BY s.id';
  const baseName=(me,id)=>(me.bases??[]).find(b=>b.id===id)?.nome??String(id);
  const first=async(tx,statement,params)=>(await txQuery(tx,statement,params))[0];
