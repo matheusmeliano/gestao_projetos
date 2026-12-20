@@ -457,7 +457,7 @@ function renderDetalhe(d) {
   if (d.temArquivo===false) { const s=node('span','Sem arquivo'); s.className='selo sem-arquivo'; itens.push(s); }
   if (d.arquivado) { const s=node('span','Arquivado'); s.className='selo arquivado'; itens.push(s); }
   $('detalhe-meta').replaceChildren(...itens);
-  $('detalhe-acoes').replaceChildren(...(d.temArquivo===false?[]:[documentAction(downloadLink(d))]));
+  $('detalhe-acoes').replaceChildren();
 }
 async function openPreview(d) {
   closePreview(); previewId=d.id; view='detalhe'; notice('');
@@ -471,6 +471,7 @@ async function openPreview(d) {
   renderRecentes();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
   const avisoBaixar=(titulo,texto)=>{ $('detalhe-acoes').replaceChildren(); return previaEstado(titulo,texto,d.temArquivo===false?null:documentAction(downloadLink(d))); };
+  const cabecalhoBaixar=()=>$('detalhe-acoes').replaceChildren(...(d.temArquivo===false?[]:[documentAction(downloadLink(d))]));
   box.replaceChildren(previaEstado('Carregando prévia…','Aguarde enquanto o arquivo é preparado.'));
   try {
     const r=await fetch(link.href,{credentials:'same-origin',signal:request.signal,redirect:'error'});
@@ -491,15 +492,16 @@ async function openPreview(d) {
       frame.setAttribute('sandbox','');
       frame.src='/api/'+pathFor(d)+'/pdf'; frame.referrerPolicy='no-referrer';
       box.replaceChildren(frame);
+      cabecalhoBaixar();
     } else if (type==='text/plain') {
-      const text=await r.text(); if (!request.signal.aborted) box.replaceChildren(node('pre',text));
+      const text=await r.text(); if (!request.signal.aborted) { box.replaceChildren(node('pre',text)); cabecalhoBaixar(); }
     } else if (type==='image/png' || type==='image/jpeg') {
       const data=await r.arrayBuffer(); if (request.signal.aborted) return;
       const bytes=new Uint8Array(data), signature=type==='image/png'?[137,80,78,71,13,10,26,10]:[255,216,255];
       if (!signature.every((v,i)=>bytes[i]===v)) throw Error();
       const img=document.createElement('img'); img.alt=d.titulo;
       img.src=previewUrl=URL.createObjectURL(new Blob([data],{type})); await img.decode();
-      if (!request.signal.aborted) box.replaceChildren(img);
+      if (!request.signal.aborted) { box.replaceChildren(img); cabecalhoBaixar(); }
     } else if (type==='none') {
       box.replaceChildren(avisoBaixar('Prévia indisponível para este formato','Baixe o arquivo para visualizá-lo no aplicativo adequado.'));
       request.abort();
