@@ -420,6 +420,8 @@ function closePreview() {
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
 }
 listen($('voltar'),'click',()=>{ closePreview(); view=viewAntesDetalhe; $(view).hidden=false; breadcrumb(); });
+listen($('voltar-pasta'),'click',()=>{ const p=find(pastas,aberta); if (p?.paiId!=null) openFolder(p.paiId); else { aberta=null; navigate('biblioteca'); } });
+listen($('voltar-subgrupo'),'click',()=>{ const {fs='',fg='',fu=''}=paginaNo ?? {}; if (fu) abrirPaginaNo(fs,fg,null); else if (fg) abrirPaginaNo(fs,null,null); else navigate('biblioteca'); });
 const iconeDocumento='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5';
 function previaEstado(titulo,texto) {
   const bloco=node('div',''), marca=node('span',''), cabeca=node('p',titulo);
