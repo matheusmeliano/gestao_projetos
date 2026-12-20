@@ -614,11 +614,11 @@ function cartaoDocumento(d) {
 }
 const iconePastaTraco='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', iconeSetaBaixo='m6 9 6 6 6-6', iconeSetaDiagonal='M7 7h10v10M7 17 17 7';
 const iconeOlhoRiscado='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143m2 2 20 20';
-// Marcas no canto superior esquerdo do cartão: olho riscado (arquivado/oculto) e cadeado (trancado). São independentes e podem coexistir.
+// Marca no canto superior esquerdo do cartão: cadeado (trancado) ou olho riscado (oculto). As duas funcionalidades são mutuamente exclusivas, então cada item exibe no máximo uma marca.
 const marcaItem=(classe,rotulo,desenho)=>{const s=node('span','');s.className='marca-item '+classe;s.title=rotulo;s.setAttribute('aria-label',rotulo);s.append(svgIcone(desenho));return s;};
 const marcaArquivado=()=>marcaItem('marca-arquivado','Arquivado',iconeOlhoRiscado);
 const marcaTrancado=()=>marcaItem('marca-trancado','Trancado',actionPaths.Trancar);
-const marcasItem=item=>{const ms=[];if(item.arquivado)ms.push(marcaArquivado());if(item.trancado)ms.push(marcaTrancado());if(!ms.length)return null;const c=node('div','');c.className='marcas-item';c.append(...ms);return c;};
+const marcasItem=item=>{const marca=item.trancado?marcaTrancado():item.arquivado?marcaArquivado():null;if(!marca)return null;const c=node('div','');c.className='marcas-item';c.append(marca);return c;};
 let nosArvore=new Map(), expandidos=new Set(), arvoreIniciada=false;
 function svgIcone(d,classe) {
   const svg=document.createElementNS(svgNS,'svg'), path=document.createElementNS(svgNS,'path');
