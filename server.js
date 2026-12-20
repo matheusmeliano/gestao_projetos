@@ -321,12 +321,13 @@ function application(secure){
   if(!rows[0])fail(404);s.status(201).json(rows[0]);});}
  api.param('id',(r,s,next,id)=>/^-?\d+$/.test(id)&&Number(id)>=-2147483648&&Number(id)<=2147483647?next():s.sendStatus(404));
  api.get('/pastas',async(r,s)=>s.json(await query('SELECT p.id,p.nome,p.subgrupoId,p.paiId,p.arquivado,(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.pastaId=p.id) AS totalDocumentos,(SELECT COUNT(*) FROM dbo.Pastas f WHERE f.paiId=p.id) AS totalPastas FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.nome,p.id',{base:r.base})));
-// Baixa a pasta e todo o conteúdo em um ZIP, preservando a estrutura de subpastas (apenas documentos ativos).
+// Baixa a pasta e todo o conteúdo em um ZIP, preservando a estrutura de subpastas.
+// Quem tem permissão de arquivar recebe também os itens ocultos (documentos e subpastas arquivadas).
 api.get('/pastas/:id/download',async(r,s)=>{
- const id=+r.params.id;
- const pastas=await query('SELECT p.id,p.nome,p.paiId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base',{base:r.base});
+ const id=+r.params.id, ocultos=[admin,gestor].includes(r.me?.perfil);
+ const pastas=await query('SELECT p.id,p.nome,p.paiId,p.arquivado FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base',{base:r.base});
  const raiz=pastas.find(p=>p.id===id);
- if(!raiz)fail(404);
+ if(!raiz||!ocultos&&raiz.arquivado)fail(404);
  const filhos=new Map();
  for(const p of pastas){const k=p.paiId??null;if(!filhos.has(k))filhos.set(k,[]);filhos.get(k).push(p);}
  const limpa=t=>t.replace(/[\\/:*?"<>|\x00-\x1f]+/g,'_').trim()||'Pasta';
@@ -335,9 +336,9 @@ api.get('/pastas/:id/download',async(r,s)=>{
   const rel=caminho?caminho+'/'+limpa(p.nome):limpa(p.nome);
   caminhos.set(p.id,rel);
   itens.push({nome:rel+'/',dir:true});
-  for(const f of (filhos.get(p.id)||[]).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')))visitar(f,rel);
+  for(const f of (filhos.get(p.id)||[]).filter(f=>ocultos||!f.arquivado).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')))visitar(f,rel);
  })(raiz,'');
- const arquivos=await query('SELECT d.nomeArquivo,d.titulo,d.arquivo,d.pastaId'+docs+' AND d.arquivado=0',{base:r.base});
+ const arquivos=await query('SELECT d.nomeArquivo,d.titulo,d.arquivo,d.pastaId'+docs+(ocultos?'':' AND d.arquivado=0'),{base:r.base});
  const usados=new Map();
  for(const d of arquivos){
   if(!d.arquivo?.length)continue;
