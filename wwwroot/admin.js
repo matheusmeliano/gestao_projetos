@@ -213,7 +213,7 @@
           excluir.setAttribute('aria-label', `Excluir ${alvo}`);
           botoes.append(
             button('Renomear ' + row.nome, () => edit('Renomear ' + row.nome, path, {}, row)),
-            button(childLabel + ' em ' + row.nome, () => edit(childLabel + ' em ' + row.nome, childPath, body)),
+            ...(childPath ? [button(childLabel + ' em ' + row.nome, () => edit(childLabel + ' em ' + row.nome, childPath, body))] : []),
             excluir);
           editor.replaceChildren(el('h3', `${tipo}: ${row.nome}`), botoes);
         });
@@ -224,7 +224,7 @@
       const nodes = [
         ...sectors.map(s => add(s, 'setores', null, 'grupos', 'Novo grupo', {setorId:s.id})),
         ...groups.map(g => add(g, 'grupos', `setores/${g.setorId}`, 'subgrupos', 'Novo subgrupo', {grupoId:g.id, paiId:null})),
-        ...subs.map(s => add(s, 'subgrupos', s.paiId == null ? `grupos/${s.grupoId}` : `subgrupos/${s.paiId}`, 'subgrupos', 'Novo subgrupo', {grupoId:s.grupoId, paiId:s.id}))
+        ...subs.map(s => add(s, 'subgrupos', `grupos/${s.grupoId}`))
       ];
       for (const {parentKey, li} of nodes) (parentKey === null ? tree : lists.get(parentKey)?.children)?.append(li);
     }

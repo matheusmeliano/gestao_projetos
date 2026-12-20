@@ -614,25 +614,21 @@ function construirSetores() {
   const todos=noArvore('todos','Todos os setores',false);
   todos.alvo.addEventListener('click',()=>aplicarSetor(null,null,null));
   itens.push(todos.li);
-  const montarSub=(g,setor,s)=>{
-    const filhos=subFilhos(s.id);
-    const noU=noArvore('u:'+s.id,s.nome,filhos.length>0);
-    if (filhos.length) noU.alvo.addEventListener('click',()=>alternar('u:'+s.id));
-    botaoAbrir(noU,s.nome,()=>abrirPaginaNo(setor.id,g.id,s.id));
-    for (const f of filhos) noU.lista.append(montarSub(g,setor,f).li);
-    return noU;
-  };
   for (const setor of setores) {
     const gs=grupos.filter(g=>String(g.setorId)===String(setor.id));
     const noS=noArvore('s:'+setor.id,setor.nome,gs.length>0);
     if (gs.length) noS.alvo.addEventListener('click',()=>alternar('s:'+setor.id));
     botaoAbrir(noS,setor.nome,()=>abrirPaginaNo(setor.id,null,null));
     for (const g of gs) {
-      const ss=subs.filter(s=>String(s.grupoId)===String(g.id) && s.paiId==null);
+      const ss=subs.filter(s=>String(s.grupoId)===String(g.id));
       const noG=noArvore('g:'+g.id,g.nome,ss.length>0);
       if (ss.length) noG.alvo.addEventListener('click',()=>alternar('g:'+g.id));
       botaoAbrir(noG,g.nome,()=>abrirPaginaNo(setor.id,g.id,null));
-      for (const s of ss) noG.lista.append(montarSub(g,setor,s).li);
+      for (const s of ss) {
+        const noU=noArvore('u:'+s.id,s.nome,false);
+        botaoAbrir(noU,s.nome,()=>abrirPaginaNo(setor.id,g.id,s.id));
+        noG.lista.append(noU.li);
+      }
       noS.lista.append(noG.li);
     }
     itens.push(noS.li);
@@ -660,21 +656,14 @@ function expandirCaminho(chave) {
   if (tipo==='g') { const g=find(grupos,id); if (g) expandir('s:'+g.setorId); }
   else if (tipo==='u') {
     const s=find(subs,id);
-    if (s) {
-      const g=find(grupos,s.grupoId);
-      if (g) { expandir('s:'+g.setorId); expandir('g:'+g.id); }
-      const pais=[]; let p=s.paiId!=null?find(subs,s.paiId):null;
-      while (p) { pais.unshift('u:'+p.id); p=p.paiId!=null?find(subs,p.paiId):null; }
-      for (const k of pais) expandir(k);
-    }
+    if (s) { const g=find(grupos,s.grupoId); if (g) { expandir('s:'+g.setorId); expandir('g:'+g.id); } }
   }
   expandir(chave);
 }
 function chavesFilhas(chave) {
   const [tipo,id]=chave.split(':');
   if (tipo==='s') return grupos.filter(g=>String(g.setorId)===id).map(g=>'g:'+g.id);
-  if (tipo==='g') return subs.filter(s=>String(s.grupoId)===id && s.paiId==null).map(s=>'u:'+s.id);
-  if (tipo==='u') return subFilhos(id).map(s=>'u:'+s.id);
+  if (tipo==='g') return subs.filter(s=>String(s.grupoId)===id).map(s=>'u:'+s.id);
   return [];
 }
 function alternar(chave) {
@@ -703,16 +692,15 @@ function abrirPaginaNo(fs,fg,fu) {
   return navigate('subgrupo');
 }
 const matchPaginaNo=id=>{ const s=find(subs,id), g=s && find(grupos,s.grupoId); return [['fs',g?.setorId],['fg',s?.grupoId],['fu',id]].every(([k,v])=>!paginaNo?.[k] || paginaNo[k]===String(v)); };
-const subFilhos=id=>subs.filter(s=>String(s.paiId)===String(id));
 function paginaNoCtx() {
   const {fs,fg,fu}=paginaNo ?? {};
   const st=find(setores,fs);
   if (!fs || !st) return null;
   const s=fu?find(subs,fu):null, g=fg?find(grupos,fg):(s?find(grupos,s.grupoId):null);
-  return {fs,fg,st,s,g,filhos:s?subFilhos(s.id):[]};
+  return {fs,fg,st,s,g};
 }
 function renderPaginaNoCapa() {
-  const {fs,fg,st,s,g,filhos}=paginaNoCtx();
+  const {fs,fg,st,s,g}=paginaNoCtx();
   expandir('s:'+st.id);
   if (g) expandir('g:'+g.id);
   marcarSetorAtivo();
@@ -721,8 +709,7 @@ function renderPaginaNoCapa() {
   pintarVoltar($('voltar-subgrupo'),()=> s ? abrirPaginaNo(fs,fg,null) : g ? abrirPaginaNo(fs,null,null) : aplicarSetor(null,null,null));
   const itens=[];
   if (!g) for (const x of gruposDe(st.id)) itens.push({nome:x.nome,descricao:st.nome,icone:iconeGrupoNivel,go:()=>abrirPaginaNo(st.id,x.id,null)});
-  else if (!s) for (const x of subs.filter(u=>String(u.grupoId)===String(g.id) && u.paiId==null)) itens.push({nome:x.nome,descricao:groupPath(g),icone:iconePastaNivel,go:()=>abrirPaginaNo(st.id,g.id,x.id)});
-  else for (const x of filhos) itens.push({nome:x.nome,descricao:rotuloSub(x),icone:iconePastaNivel,go:()=>abrirPaginaNo(st.id,g.id,x.id)});
+  else if (!s) for (const x of subs.filter(u=>String(u.grupoId)===String(g.id))) itens.push({nome:x.nome,descricao:groupPath(g),icone:iconePastaNivel,go:()=>abrirPaginaNo(st.id,g.id,x.id)});
   renderCartoes($('nivel-subgrupo'),itens);
 }
 function renderPaginaNo() {
@@ -730,7 +717,7 @@ function renderPaginaNo() {
   if (!ctx) return void navigate('biblioteca');
   renderPaginaNoCapa();
   const lista=$('lista-subgrupo'); lista.replaceChildren();
-  if (!ctx.s || ctx.filhos.length) return;
+  if (!ctx.s) return;
   // Nível de conteúdo: pastas e documentos deste subgrupo.
   for (const p of pastas.filter(p=>p.paiId==null && matchPaginaNo(p.subgrupoId)).sort((a,b)=>b.id-a.id)) lista.append(cartaoPasta(p,()=>irParaPasta(p.id)));
   for (const d of docs) { if (d.pastaId!=null || !matchPaginaNo(d.subgrupoId)) continue; lista.append(cartaoDocumento(d)); }
