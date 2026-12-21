@@ -174,6 +174,7 @@ function adicionarArquivos(lista,substituir) {
   if (ignorados.length) notice(`Não anexado: ${ignorados.join('; ')}.`);
   clearTimeout(anexoTimer); sincronizarInput(); anexoGuardar(null);
   anexosFixados=false; anexosRender(); anexoRotuloRender();
+  rolarEnvioParaBaixo();
 }
 function limparSelecionado(f) {
   selecionados=selecionados.filter(x=>!mesmoArquivo(x,f));
@@ -1386,6 +1387,11 @@ function abrirModalEnvio(destino) {
   $('enviar').hidden=false;
   if (!modalEnvio.open) modalEnvio.showModal();
   doc.elements.titulo.focus();
+}
+// No modal o arquivo escolhido aparece abaixo do campo: rola o corpo até o fim para mostrar o item e o botão de envio.
+function rolarEnvioParaBaixo() {
+  if (!envioModal) return;
+  requestAnimationFrame(()=>{ modalEnvioCorpo.scrollTop=modalEnvioCorpo.scrollHeight; });
 }
 function fecharModalEnvio() { if (modalEnvio.open) modalEnvio.close(); }
 modalEnvio.addEventListener('close',()=>{

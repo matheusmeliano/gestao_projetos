@@ -527,7 +527,9 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #modal-envio .local-envio{margin:0 0 1rem;color:#495f75;font-size:.9rem;font-weight:400;overflow-wrap:anywhere}
 #modal-envio .local-envio:empty{display:none}
 #modal-envio #doc{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
-#modal-envio #doc .acoes-envio{position:static;left:auto;bottom:auto;transform:none;width:auto;margin:1rem 0 0;z-index:auto}
+/* No modal as ações ficam no rodapé, à direita; na página Enviar documento continua a barra fixa centralizada. */
+#modal-envio #doc .acoes-envio{position:static;left:auto;bottom:auto;transform:none;width:auto;margin:1rem 0 0;z-index:auto;grid-column:1/-1;justify-content:flex-end}
+@media(min-width:651px){#modal-envio #doc .acoes-envio button{flex:0 0 auto;width:auto}}
 #modal-envio #envio-anexos{position:static;left:auto;bottom:auto;transform:none;width:auto;max-height:22rem;margin:1rem 0 0;padding:0}
 #fechar-envio{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-envio:hover{background:#eef3f9}
