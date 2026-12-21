@@ -202,7 +202,7 @@ function application(secure){
   if(!rows.length)fail(404);revoke(id);s.status(204).end();
  });
  const isoData=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, emailNoAlvo=/[^\s@]+@[^\s@]+\.[^\s@]+/;
- api.get('/auditoria',superOnly,async(r,s)=>{
+ api.get('/auditoria',roles(admin),async(r,s)=>{
   const p=r.query.pagina??'1',tz=Number(r.query.tz??0),de=r.query.de??'',ate=r.query.ate??'';
   if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
   if(!Number.isInteger(tz)||tz<-840||tz>840)fail(400);

@@ -52,8 +52,7 @@
     }
     const superAdmin = sessao?.superAdmin === true;
     const prefix = 'admin-' + ++sequence;
-    const titles = ['Hierarquia', 'Usuários'];
-    if (superAdmin) titles.push('Auditoria');
+    const titles = ['Hierarquia', 'Usuários', 'Auditoria'];
 
     const cabecalho = el('div'), menu = el('div'), panel = el('section'), titulo = el('h2', 'Administração');
     cabecalho.className = 'cabecalho-conta';
@@ -369,7 +368,8 @@
       });
       const paineis = el('div');
       paineis.className = 'auditoria-paineis';
-      paineis.append(busca, limpeza);
+      // Limpar a trilha de auditoria é ação sensível: o bloco só aparece para o Super Administrador.
+      paineis.append(...(superAdmin ? [busca, limpeza] : [busca]));
       panel.append(paineis);
       const registro = el('div');
       registro.className = 'auditoria-registro';
@@ -457,7 +457,6 @@
       onTab(null);
     }
     async function load(i, pagina = 1) {
-      if (i === 2 && !superAdmin) return;
       const version = ++revision;
       active = i;
       menu.hidden = true;
