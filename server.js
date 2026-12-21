@@ -493,7 +493,9 @@ async function resolverDestino(tx,base,nomes){
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
  const t=form.get('titulo'),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id,remover=form.get('removerArquivo')==='1';
  if(!text(t,240)||id===null&&!f)fail(400);
- let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>104857600)fail(400);n=path.win32.basename(f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
+ // O nome do arquivo vem também como campo de texto (UTF-8); o mesmo valor no cabeçalho multipart
+ // pode chegar corrompido em certos ambientes (acentos trocados). Preferimos o campo de texto.
+ let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>104857600)fail(400);const nome=form.get('nomeArquivo');n=path.win32.basename(typeof nome==='string'&&nome?nome:f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
  if(id!==null){
   const value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue);
   if(typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId))fail(400);

@@ -185,6 +185,8 @@ file.addEventListener('change',()=>adicionarArquivos([...file.files],!!editing))
 doc.addEventListener('reset',()=>queueMicrotask(()=>{ selecionados=[]; anexosFixados=false; anexosRender(); anexoRotuloRender(); }));
 $('acao-envio').addEventListener('click',()=>{ if (selecionados.length && !anexosFixados) return fixarAnexos(); doc.requestSubmit(); });
 function enviarArquivo(path,method,body,arquivo,item) {
+  // Envia o nome do arquivo também como campo de texto: o nome no cabeçalho multipart pode chegar corrompido.
+  if (body instanceof FormData) body.set('nomeArquivo',arquivo.name);
   const tamanho=tamanhoArquivo(arquivo.size), enviando=`Enviando arquivo (${tamanho} de 100 MB)`, pronto=`Pronto para enviar (${tamanho} de 100 MB)`;
   item=item || anexoNovo(arquivo.name,enviando,0);
   anexoAtualizar(item,0,enviando);
