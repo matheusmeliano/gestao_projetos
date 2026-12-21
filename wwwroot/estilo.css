@@ -564,14 +564,14 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #fechar-informacoes{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-informacoes:hover{background:#eef3f9}
 #fechar-informacoes svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-/* Pré-visualização em tela cheia: o modal ocupa toda a altura da tela, quem rola é o corpo e a prévia recebe a altura disponível. */
+/* Pré-visualização em tela cheia: o modal ocupa toda a altura da tela e a caixa do documento recebe a altura disponível, então quem rola é a própria caixa (com fundo e borda fechando dentro do modal), não o corpo do modal. */
 #modal-previa{width:min(96rem,96vw);height:100vh;max-height:100vh;border:0;border-radius:.7rem;padding:3rem 1.25rem 1.25rem;overflow:hidden}
 /* Com a pré-visualização em tela cheia aberta a página atrás do modal não pode manter a própria barra de rolagem, senão ela aparece na borda da janela. O corpo do modal já rola sozinho. */
 body:has(#modal-previa[open]) main{overflow:hidden}
 #modal-previa::backdrop{background:rgba(13,53,96,.45)}
 #modal-previa-corpo{height:100%;overflow:auto;overscroll-behavior:contain}
 #modal-previa-corpo iframe{height:100%;min-height:0}
-#modal-previa-corpo pre{max-height:none}
+#modal-previa-corpo pre{max-height:100%}
 #modal-previa-corpo img{max-height:100%}
 #fechar-previa{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-previa:hover{background:#eef3f9}
