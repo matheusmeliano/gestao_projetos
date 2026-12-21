@@ -393,6 +393,14 @@ function fecharMenusAcoes() {
 }
 document.addEventListener('click',fecharMenusAcoes);
 document.addEventListener('keydown',e => { if (e.key==='Escape') fecharMenusAcoes(); });
+// O menu de ações abre para baixo; quando não couber acima do rodapé (barra de navegação fixa em telas estreitas) ele sobe e é rolado para a área visível.
+function ajustarMenuAcoes(acoes) {
+  acoes.classList.remove('acima');
+  const barra=document.querySelector('.barra-acoes');
+  const limite=barra && getComputedStyle(barra).position==='fixed' ? barra.getBoundingClientRect().top : innerHeight;
+  if (acoes.getBoundingClientRect().bottom > limite) acoes.classList.add('acima');
+  acoes.scrollIntoView({block:'nearest'});
+}
 function menuAcoes(row,acoes) {
   const menu=node('button'); menu.type='button'; menu.className='menu-acao';
   menu.setAttribute('aria-label','Abrir ações'); menu.setAttribute('aria-expanded','false');
@@ -404,6 +412,7 @@ function menuAcoes(row,acoes) {
     row.classList.toggle('acoes-abertas',abrir);
     menu.setAttribute('aria-expanded',String(abrir));
     menu.setAttribute('aria-label',abrir?'Fechar ações':'Abrir ações');
+    if (abrir) ajustarMenuAcoes(acoes);
   });
   return menu;
 }

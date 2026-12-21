@@ -242,6 +242,10 @@ dialog h2:focus{outline:none}
 :is(#lista,#lista-subgrupo,#lista-recentes) li .item-contagem{justify-self:center;padding:.1rem .6rem;border-radius:999px;background:#fff3d6;border:1px solid #f0dfae;color:#7a5a12;font-size:.78rem;font-weight:600;line-height:1.6}
 :is(#lista,#lista-subgrupo,#lista-recentes) li .item-acoes{position:absolute;top:2.7rem;right:.55rem;z-index:4;display:none;flex-direction:column;align-items:stretch;gap:.1rem;min-width:9.5rem;padding:.35rem;border:1px solid #d3e0ec;border-radius:.6rem;background:white}
 :is(#lista,#lista-subgrupo,#lista-recentes) li.acoes-abertas .item-acoes{display:flex}
+/* Em telas estreitas a barra de navegação ocupa o rodapé: ao abrir o menu, reserva a altura dela ao rolar o menu para a área visível. */
+@media(max-width:720px){:is(#lista,#lista-subgrupo,#lista-recentes) li .item-acoes{scroll-margin-block:.75rem calc(4.75rem + env(safe-area-inset-bottom))}}
+/* Sem espaço abaixo do cartão, o menu abre para cima, acima da seta que o abre. */
+:is(#lista,#lista-subgrupo,#lista-recentes) li.acoes-abertas .item-acoes.acima{top:auto;bottom:calc(100% - .35rem)}
 :is(#lista,#lista-subgrupo,#lista-recentes) li.acoes-abertas{z-index:5}
 .menu-acao{position:absolute;top:.55rem;right:.55rem;z-index:4;display:grid;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:#eef3f9;color:#075599;cursor:pointer}
 :is(#lista,#lista-subgrupo,#lista-recentes) .menu-acao:hover{background:#eef3f9;color:#075599}
