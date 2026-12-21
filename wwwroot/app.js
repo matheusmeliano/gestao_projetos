@@ -1420,7 +1420,6 @@ function abrirInformacoes(tipo,item) {
 }
 const fecharInformacoes=()=>{ if (modalInfo.open) modalInfo.close(); };
 $('fechar-informacoes').addEventListener('click',fecharInformacoes);
-$('ok-informacoes').addEventListener('click',fecharInformacoes);
 modalInfo.addEventListener('close',()=>{ infoSerial++; erroInfo.textContent=''; erroInfo.hidden=true; });
 modalInfo.addEventListener('click',e=>{ if (e.target===modalInfo) fecharInformacoes(); });
 // Concluído o envio, atualiza a pasta/subpasta atual sem sair da tela.

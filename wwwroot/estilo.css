@@ -548,10 +548,6 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 .linha-info dd{margin:0;color:#1e3a56;overflow-wrap:anywhere}
 #erro-informacoes{color:#942121;margin:.75rem 0 0;line-height:1.4}
 #erro-informacoes[hidden]{display:none}
-#modal-informacoes .acoes-modal{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.75rem;margin-top:1rem}
-#modal-informacoes .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
-#ok-informacoes{background:white;color:#075599;border-color:#a3b9cd}
-#ok-informacoes:hover:not(:disabled){background:#edf4fa}
 @media(max-width:720px){.linha-info{grid-template-columns:minmax(0,1fr);row-gap:.15rem}}
 /* Textos longos não estouram o layout nem quebram a linha: são cortados com reticências. */
 #cabecalho-pasta h2,#cabecalho-subgrupo h2,#cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-titulos h2,.detalhe-caminho{min-width:0;overflow-wrap:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
