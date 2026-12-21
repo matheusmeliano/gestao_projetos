@@ -536,7 +536,12 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #fechar-envio{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-envio:hover{background:#eef3f9}
 #fechar-envio svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-@media(max-width:650px){#modal-envio{padding:2.9rem 1.25rem 1.25rem}#modal-envio #doc{grid-template-columns:minmax(0,1fr)}}
+/* No celular o modal ocupa a tela inteira: sem cabeçalho nem barra de navegação aparecendo atrás. */
+@media(max-width:720px){
+  #modal-envio{inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;border-radius:0;padding:2.9rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom))}
+  #modal-envio-corpo{max-height:none}
+}
+@media(max-width:650px){#modal-envio #doc{grid-template-columns:minmax(0,1fr)}}
 #modal-informacoes{position:relative;width:min(30rem,92vw);border:0;border-radius:.7rem;padding:3rem 1.5rem 1.5rem}
 #modal-informacoes::backdrop{background:rgba(13,53,96,.45)}
 #modal-informacoes h2{margin:0 0 .35rem;overflow-wrap:anywhere}
