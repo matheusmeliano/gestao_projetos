@@ -553,6 +553,8 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #fechar-informacoes svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 /* Pré-visualização em tela cheia: o modal ocupa toda a altura da tela, quem rola é o corpo e a prévia recebe a altura disponível. */
 #modal-previa{width:min(96rem,96vw);height:100vh;max-height:100vh;border:0;border-radius:.7rem;padding:3rem 1.25rem 1.25rem;overflow:hidden}
+/* Com a pré-visualização em tela cheia aberta a página atrás do modal não pode manter a própria barra de rolagem, senão ela aparece na borda da janela. O corpo do modal já rola sozinho. */
+body:has(#modal-previa[open]) main{overflow:hidden}
 #modal-previa::backdrop{background:rgba(13,53,96,.45)}
 #modal-previa-corpo{height:100%;overflow:auto}
 #modal-previa-corpo iframe{height:100%;min-height:0}
