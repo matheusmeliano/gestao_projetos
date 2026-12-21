@@ -249,7 +249,7 @@ dialog h2:focus{outline:none}
 :is(#lista,#lista-subgrupo,#lista-recentes) .menu-acao:hover{background:#eef3f9;color:#075599}
 .menu-acao svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
-:is(#acoes-subgrupo,#acoes-pasta){display:none;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;margin:.75rem 0 0 auto;border:0;border-radius:.5rem;background:#eef3f9;color:#075599;cursor:pointer}
+:is(#acoes-subgrupo,#acoes-pasta){display:none;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;margin:.75rem .55rem 0 auto;border:0;border-radius:.5rem;background:#eef3f9;color:#075599;cursor:pointer}
 :is(#acoes-subgrupo,#acoes-pasta) svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 :is(#acoes-subgrupo,#acoes-pasta)[aria-expanded="true"] svg{transform:rotate(180deg)}
 :is(#acoes-subgrupo,#acoes-pasta)[hidden]{display:none}
