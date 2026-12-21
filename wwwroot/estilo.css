@@ -512,20 +512,20 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #form-renomear .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
 #cancelar-renomear{background:white;color:#075599;border-color:#a3b9cd}
 #cancelar-renomear:hover:not(:disabled){background:#edf4fa}
-#modal-envio{width:min(48rem,94vw);border:0;border-radius:.7rem;padding:1.5rem}
+#modal-envio{width:min(48rem,94vw);border:0;border-radius:.7rem;padding:3rem 1.5rem 1.5rem}
 #modal-envio::backdrop{background:rgba(13,53,96,.45)}
-#modal-envio-corpo{max-height:78dvh;overflow-y:auto}
+#modal-envio-corpo{max-height:74dvh;overflow-y:auto}
 #modal-envio #enviar{background:none;border:0;padding:0;margin:0}
-#modal-envio #editor{padding-right:2.5rem;margin:0 0 .35rem}
+#modal-envio #editor{margin:0 0 .35rem}
 #modal-envio .local-envio{margin:0 0 1rem;color:#495f75;font-size:.9rem;font-weight:400;overflow-wrap:anywhere}
 #modal-envio .local-envio:empty{display:none}
 #modal-envio #doc{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
 #modal-envio #doc .acoes-envio{position:static;left:auto;bottom:auto;transform:none;width:auto;margin:1rem 0 0;z-index:auto}
 #modal-envio #envio-anexos{position:static;left:auto;bottom:auto;transform:none;width:auto;max-height:22rem;margin:1rem 0 0;padding:0}
-#fechar-envio{position:absolute;top:.9rem;right:.9rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
+#fechar-envio{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-envio:hover{background:#eef3f9}
 #fechar-envio svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-@media(max-width:650px){#modal-envio{padding:1.25rem}#modal-envio #doc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){#modal-envio{padding:2.9rem 1.25rem 1.25rem}#modal-envio #doc{grid-template-columns:minmax(0,1fr)}}
 /* Textos longos não estouram o layout nem quebram a linha: são cortados com reticências. */
 #cabecalho-pasta h2,#cabecalho-subgrupo h2,#cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-titulos h2,.detalhe-caminho{min-width:0;overflow-wrap:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .detalhe-meta .detalhe-caminho{flex:0 1 auto}
