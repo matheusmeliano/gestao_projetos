@@ -538,9 +538,9 @@ function pastaEstado() {
   $('caminho-pasta').textContent=pastaCaminho(p);
 }
 function openFolder(id) {
-  aberta=id; render();
+  aberta=id; api('pastas/'+id+'/acesso','POST').catch(()=>{}); render();
 }
-const irParaPasta=id=>{ aberta=id; return navigate('biblioteca'); };
+const irParaPasta=id=>{ aberta=id; api('pastas/'+id+'/acesso','POST').catch(()=>{}); return navigate('biblioteca'); };
 function render() {
   pastaEstado();
   marcarSetorAtivo();
@@ -1401,10 +1401,10 @@ function abrirInformacoes(tipo,item) {
   if (!modalInfo.open) modalInfo.showModal();
   api('informacoes?'+new URLSearchParams({tipo,id:item.id})).then(info=>{
     if (serial!==infoSerial) return;
-    linhaInfo('Tamanho',info.tamanho?tamanhoArquivo(info.tamanho):null);
+    linhaInfo('Tamanho',info.tamanho==null?null:info.tamanho?tamanhoArquivo(info.tamanho):'0 KB');
     linhaInfo('Data de publicação',dataHoraBR(info.publicacao?.dataHora));
-    linhaInfo('Postado por',info.publicacao?.ator);
     linhaInfo('Último acesso',dataHoraBR(info.dataUltimoAcesso));
+    linhaInfo('Postado por',info.publicacao?.ator);
   }).catch(err=>{
     if (serial!==infoSerial) return;
     erroInfo.textContent=messages.get(err)??'Não foi possível carregar as informações.';

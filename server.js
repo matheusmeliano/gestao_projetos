@@ -415,9 +415,17 @@ api.get('/informacoes',async(r,s)=>{
  const tipo=r.query.tipo, id=Number(r.query.id);
  if(typeof tipo!=='string'||!['pasta','documento'].includes(tipo)||!positive(id))fail(400);
  const [item]=tipo==='pasta'
-  ?await query('SELECT p.nome AS titulo,NULL AS nomeArquivo,NULL AS tamanho,p.arquivado,p.trancado,p.dataUltimoAcesso FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base'+foraDoCadeado('p.id'),{id,base:r.base,me:r.me.id})
+  ?await query('SELECT p.nome AS titulo,NULL AS nomeArquivo,p.arquivado,p.trancado,p.dataUltimoAcesso FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base'+foraDoCadeado('p.id'),{id,base:r.base,me:r.me.id})
   :await query('SELECT d.titulo,d.nomeArquivo,DATALENGTH(d.arquivo) AS tamanho,d.arquivado,d.trancado,d.dataUltimoAcesso'+docs+' AND d.id=@id AND (d.trancado=0 OR d.trancadoPor=@me)'+foraDoCadeado('d.pastaId'),{id,base:r.base,me:r.me.id});
  if(!item)fail(404);
+ if(tipo==='pasta'){
+  // O tamanho da pasta é a soma dos arquivos dela e de todas as subpastas: a árvore é montada no servidor para não depender de recursão em cada consulta.
+  const pastasBase=await query('SELECT p.id,p.paiId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base',{base:r.base});
+  const arvore=[id];
+  for(let i=0;i<arvore.length;i++)for(const p of pastasBase)if(p.paiId===arvore[i])arvore.push(p.id);
+  const [total]=await query('SELECT COALESCE(SUM(CAST(DATALENGTH(d.arquivo) AS bigint)),0) AS tamanho'+docs+' AND d.pastaId IN ('+arvore.join(',')+')',{base:r.base});
+  item.tamanho=Number(total.tamanho);
+ }
  const [publicacao]=await query('SELECT TOP(1) a.dataHora,'+atorAuditoria+trilhaAuditoria+'a.acao=@acao AND '+alvoAuditoria+' ORDER BY a.id',{id,base:r.base,acao:tipo==='pasta'?'POST /pastas':'POST /documentos'});
  // Última alteração: qualquer ação registrada no item que não seja abertura/leitura da prévia.
  const [alteracao]=await query('SELECT TOP(1) a.dataHora,'+atorAuditoria+',a.acao'+trilhaAuditoria+alvoAuditoria+" AND a.acao NOT LIKE '%/acesso' ORDER BY a.id DESC",{id,base:r.base});
@@ -434,6 +442,8 @@ api.get('/informacoes',async(r,s)=>{
  s.set({'X-Preview-Type':pdf?'application/pdf':({'.txt':'text/plain','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'})[ext]??'none','X-Content-Type-Options':'nosniff','Content-Disposition':anexo(row.nomeArquivo||'arquivo',inline?'inline':'attachment'),'Content-Type':inline?'application/pdf':'application/octet-stream'}).send(row.arquivo);
 });
  api.post('/documentos/:id/acesso',async(r,s)=>{if(!(await query('UPDATE d SET dataUltimoAcesso=SYSUTCDATETIME() OUTPUT inserted.id'+docs+' AND d.id=@id',{base:r.base,id:+r.params.id})).length)fail(404);s.status(204).end();});
+ // Abrir a pasta carimba o último acesso dela: é o valor exibido no modal de Informações.
+ api.post('/pastas/:id/acesso',async(r,s)=>{if(!(await query('UPDATE p SET dataUltimoAcesso=SYSUTCDATETIME() OUTPUT inserted.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base',{base:r.base,id:+r.params.id})).length)fail(404);s.status(204).end();});
  api.use('/documentos',roles(admin,gestor));
  for(const [action,a] of [['arquivar',true],['restaurar',false]]) api.post('/documentos/:id/'+action,async(r,s)=>{const id=+r.params.id;
  // Arquivar exige pasta sem cadeado; restaurar exige pasta visível. A restrição pode estar na pasta ou em qualquer ancestral dela.
