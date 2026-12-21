@@ -178,8 +178,8 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
   .barra-acoes #menu button,.barra-acoes #termo-topo{min-height:44px}
   .barra-acoes #menu button{min-width:44px}
   body:has(#menu:not([hidden])) main{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
-  body:has(#menu:not([hidden])) #enviar #doc .acoes-envio{bottom:calc(4.5rem + env(safe-area-inset-bottom))}
-  body:has(#menu:not([hidden])) #envio-anexos{bottom:calc(7.7rem + env(safe-area-inset-bottom));max-height:calc(100dvh - 9.2rem - env(safe-area-inset-bottom))}
+  body:has(#menu:not([hidden])):not(:has(#modal-envio[open])) #enviar #doc .acoes-envio{bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+  body:has(#menu:not([hidden])):not(:has(#modal-envio[open])) #envio-anexos{bottom:calc(7.7rem + env(safe-area-inset-bottom));max-height:calc(100dvh - 9.2rem - env(safe-area-inset-bottom))}
   body:has(#menu:not([hidden])):has(#arquivos-escolhidos:not([hidden])) main,body:has(#menu:not([hidden])):has(#enviar.editando) main{padding-bottom:calc(6.85rem + env(safe-area-inset-bottom))}
   header{justify-content:center;text-align:center}
 }
@@ -519,8 +519,24 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #form-renomear .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
 #cancelar-renomear{background:white;color:#075599;border-color:#a3b9cd}
 #cancelar-renomear:hover:not(:disabled){background:#edf4fa}
-/* O local de destino só aparece quando há texto. */
-.local-envio:empty{display:none}
+/* O modal é limitado à altura da tela: quem rola é só o corpo, que reserva espaço para a barra de rolagem e folga no fim. */
+#modal-envio{width:min(48rem,94vw);max-height:calc(100dvh - 2rem);display:flex;flex-direction:column;border:0;border-radius:.7rem;padding:3rem 1.5rem 1.5rem}
+#modal-envio::backdrop{background:rgba(13,53,96,.45)}
+#modal-envio-corpo{flex:1 1 auto;min-height:0;max-height:74dvh;overflow-y:auto;padding:0 .7rem .7rem 0;scrollbar-gutter:stable}
+#modal-envio #enviar{background:none;border:0;padding:0;margin:0}
+#modal-envio #editor{margin:0 0 .35rem}
+#modal-envio .local-envio{margin:0 0 1rem;color:#495f75;font-size:.9rem;font-weight:400;overflow-wrap:anywhere}
+#modal-envio .local-envio:empty{display:none}
+#modal-envio #doc{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
+/* No modal as ações ficam no rodapé, à direita; na página Enviar documento continua a barra fixa centralizada. */
+#modal-envio #doc .acoes-envio{position:static;left:auto;bottom:auto;transform:none;width:auto;margin:1rem 0 0;z-index:auto;grid-column:1/-1;justify-content:flex-end}
+@media(min-width:651px){#modal-envio #doc .acoes-envio button{flex:0 0 auto;width:auto}}
+/* A lista de anexos não rola sozinha no modal (a barra dela é oculta): quem rola é o corpo, sem cortar o último cartão. */
+#modal-envio #envio-anexos{position:static;left:auto;bottom:auto;transform:none;width:auto;max-height:none;overflow:visible;margin:1rem 0 0;padding:0}
+#fechar-envio{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
+#fechar-envio:hover{background:#eef3f9}
+#fechar-envio svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media(max-width:650px){#modal-envio{padding:2.9rem 1.25rem 1.25rem}#modal-envio #doc{grid-template-columns:minmax(0,1fr)}}
 #modal-informacoes{position:relative;width:min(30rem,92vw);border:0;border-radius:.7rem;padding:3rem 1.5rem 1.5rem}
 #modal-informacoes::backdrop{background:rgba(13,53,96,.45)}
 #modal-informacoes h2{margin:0 0 .35rem;overflow-wrap:anywhere}
