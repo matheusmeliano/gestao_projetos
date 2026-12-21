@@ -466,7 +466,7 @@ label:has(select){pointer-events:none}
 label:has(select) select,label:has(select) input{pointer-events:auto}
 .combo{position:relative;pointer-events:none}
 .combo input,.combo-lista{pointer-events:auto}
-.combo-lista{position:absolute;top:calc(100% + .35rem);left:0;right:0;z-index:26;max-height:15rem;overflow-y:auto;margin:0;padding:.25rem;list-style:none;background:white;border:1px solid #829ab2;border-radius:.75rem;box-shadow:0 10px 26px rgba(16,62,105,.18)}
+.combo-lista{position:absolute;top:calc(100% + .35rem);left:0;right:0;z-index:26;margin:0;padding:.25rem;list-style:none;background:white;border:1px solid #829ab2;border-radius:.75rem;box-shadow:0 10px 26px rgba(16,62,105,.18)}
 .combo-lista li{margin:0;padding:0}
 .combo-lista button{display:block;width:100%;min-height:0;padding:.5rem .7rem;border:0;border-radius:.5rem;background:none;color:#19344e;font:inherit;font-weight:500;text-align:left;cursor:pointer}
 .combo-lista button:hover,.combo-lista button:focus-visible{background:#edf4fa;color:#123e69}
@@ -477,8 +477,7 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
   select,::picker(select){appearance:base-select}
   select,#base-seletor select{background-image:none;padding-right:.7rem}
   select::picker-icon{content:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319344e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");width:1.05rem;height:1.05rem;align-self:center}
-  ::picker(select){position-area:bottom;position-try-fallbacks:none;block-size:fit-content;height:fit-content;max-block-size:min(var(--gp-max-picker,calc(100dvh - 4rem)),calc(8rem + 2px));margin:.35rem 0 0;padding:.25rem;border:1px solid #829ab2;border-radius:.75rem;background:white;overflow-x:hidden;overflow-y:auto}
-  #base-topo::picker(select){max-block-size:calc(100dvh - 4rem)}
+  ::picker(select){position-area:bottom;position-try-fallbacks:none;block-size:fit-content;height:fit-content;margin:.35rem 0 0;padding:.25rem;border:1px solid #829ab2;border-radius:.75rem;background:white;overflow-x:hidden}
   option{min-height:0;padding:.5rem .7rem;border-radius:.5rem;font-weight:500;justify-content:center}
   option:hover,option:focus{background:#edf4fa;color:#19344e}
   option:checked{background:#075599;color:white;font-weight:650}

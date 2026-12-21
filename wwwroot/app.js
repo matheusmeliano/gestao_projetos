@@ -7,12 +7,6 @@ $('ver-senha').addEventListener('click', e => {
   e.currentTarget.textContent = show ? 'Ocultar' : 'Mostrar';
   e.currentTarget.setAttribute('aria-label', e.currentTarget.textContent + ' senha');
 });
-document.addEventListener('pointerdown', e => {
-  const sel = e.target instanceof Element ? e.target.closest('select') : null;
-  if (!sel) return;
-  const r = sel.getBoundingClientRect();
-  sel.style.setProperty('--gp-max-picker', Math.max(40, Math.round(window.innerHeight - r.bottom - 10)) + 'px');
-}, true);
 const buttons = [...document.querySelectorAll('#menu [data-view], #conta [data-view]')];
 let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view, nomeEdicao = false;
 let avisoTimer;
