@@ -1391,11 +1391,11 @@ function abrirInformacoes(tipo,item) {
   localInfo.textContent=pastaCaminho(pasta)||(sub?subPath(sub):'')||'Local não disponível';
   dadosInfo.replaceChildren(); erroInfo.hidden=true; erroInfo.textContent='';
   linhaInfo('Tipo',tipo==='pasta'?'Pasta':'Documento');
-  // "Arquivo" é do documento e "Conteúdo" é da pasta: cada tipo mostra apenas a sua linha.
+  // Pasta e documento exibem as mesmas linhas, na mesma ordem: só o valor de "Conteúdo" muda com o tipo.
   if (tipo==='pasta') {
     const total=item.totalDocumentos??0, subpastas=item.totalPastas??0;
     linhaInfo('Conteúdo',`${total} documento${total===1?'':'s'} · ${subpastas} subpasta${subpastas===1?'':'s'}`);
-  } else linhaInfo('Arquivo',item.nomeArquivo);
+  } else linhaInfo('Conteúdo',item.nomeArquivo);
   linhaInfo('Situação',[item.arquivado?'Arquivado':'Ativo',item.trancado?'Trancado':null].filter(Boolean).join(' · '));
   if (!modalInfo.open) modalInfo.showModal();
   api('informacoes?'+new URLSearchParams({tipo,id:item.id})).then(info=>{
