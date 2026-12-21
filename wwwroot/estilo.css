@@ -178,8 +178,8 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
   .barra-acoes #menu button,.barra-acoes #termo-topo{min-height:44px}
   .barra-acoes #menu button{min-width:44px}
   body:has(#menu:not([hidden])) main{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
-  body:has(#menu:not([hidden])) #enviar #doc .acoes-envio{bottom:calc(4.5rem + env(safe-area-inset-bottom))}
-  body:has(#menu:not([hidden])) #envio-anexos{bottom:calc(7.7rem + env(safe-area-inset-bottom));max-height:calc(100dvh - 9.2rem - env(safe-area-inset-bottom))}
+  body:has(#menu:not([hidden])):not(:has(#modal-envio[open])) #enviar #doc .acoes-envio{bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+  body:has(#menu:not([hidden])):not(:has(#modal-envio[open])) #envio-anexos{bottom:calc(7.7rem + env(safe-area-inset-bottom));max-height:calc(100dvh - 9.2rem - env(safe-area-inset-bottom))}
   body:has(#menu:not([hidden])):has(#arquivos-escolhidos:not([hidden])) main,body:has(#menu:not([hidden])):has(#enviar.editando) main{padding-bottom:calc(6.85rem + env(safe-area-inset-bottom))}
   header{justify-content:center;text-align:center}
 }
