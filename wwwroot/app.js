@@ -1067,11 +1067,12 @@ listen($('preferencia'),'submit',async()=>{
   if (edicao) { renderIdentity(); $('perfil-nome').textContent=me.nomePreferido?.trim() || ''; }
   else await enterPortal();
 });
+// As bases do login vêm do e-mail informado: o seletor mostra apenas as bases vinculadas ao usuário.
 async function carregarBasesLogin() {
-  const sel=$('base-login');
-  if (sel.options.length>1) return;
-  const bases=await api('bases');
+  const sel=$('base-login'), termo=$('login').elements.email.value.trim();
   sel.replaceChildren(new Option('Selecione a base',''));
+  if (!termo) return;
+  const bases=await api('bases?email='+encodeURIComponent(termo)) ?? [];
   for (const b of bases) sel.add(new Option(b.nome, b.id));
 }
 async function openPortal() {
@@ -1116,6 +1117,11 @@ listen($('base-topo'),'change',async e=>{
   const r=await switchBase(id);
   notice(`Base ${r.baseNome} selecionada.`);
 });
+const campoEmailLogin=$('login').elements.email;
+let basesLoginTimer;
+const agendarBasesLogin=()=>{ clearTimeout(basesLoginTimer); basesLoginTimer=setTimeout(()=>carregarBasesLogin().catch(()=>{}),250); };
+campoEmailLogin.addEventListener('input',agendarBasesLogin);
+campoEmailLogin.addEventListener('change',agendarBasesLogin);
 listen($('login'),'submit',async()=>{
   await api('login','POST',Object.fromEntries(new FormData($('login'))));
   $('login').reset();

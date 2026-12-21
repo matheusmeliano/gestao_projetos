@@ -113,7 +113,15 @@ function application(secure){
  const me={id:row.id,nome:row.nome,perfil:row.perfil,setorId:row.setorId,nomePreferido:row.nomePreferido??null,temFoto:!!row.temFoto,superAdmin,baseId:chosen?.id??null,baseNome:chosen?.nome??null,bases:bases.map(({id,nome})=>({id,nome}))};
  if(reserved(row.email))me.contaProtegida=true;
  const token=randomBytes(32).toString('hex'),actor=`${row.id} ${row.email}`;sessions.set(token,{id:row.id,actor,me,until:Date.now()+ttl});s.cookie(cookie,token,options).json(me);});
- api.get('/bases',async(r,s)=>s.json(await query('SELECT id,nome FROM dbo.Bases ORDER BY id')));
+ // Bases do login: filtradas pelo e-mail informado, para o usuário escolher apenas entre as bases vinculadas a ele.
+ api.get('/bases',async(r,s)=>{
+  const termo=r.query.email;
+  if(typeof termo!=='string'||!email(termo))return s.json([]);
+  const [row]=await query('SELECT id,perfil,email FROM dbo.Usuarios WHERE email=@e',{e:termo.trim()});
+  if(!row)return s.json([]);
+  const superAdmin=row.perfil===admin&&row.email.toLowerCase()===protectedEmail;
+  s.json(superAdmin?await query('SELECT id,nome FROM dbo.Bases ORDER BY id'):await query('SELECT b.id,b.nome FROM dbo.Bases b JOIN dbo.UsuarioBases ub ON ub.baseId=b.id WHERE ub.usuarioId=@id ORDER BY b.id',{id:row.id}));
+ });
  api.use(async(r,s,next)=>{const token=(r.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);const session=sessions.get(token);if(!session||session.until<=Date.now())fail(401);
  const [current]=await query('SELECT id,email,perfil,setorId,(SELECT COUNT(*) FROM dbo.UsuarioBases ub WHERE ub.usuarioId=@id AND ub.baseId=@base) AS baseOk FROM dbo.Usuarios WHERE id=@id',{id:session.id,base:session.me.baseId??0});
  if(!current||`${current.id} ${current.email}`!==session.actor||current.perfil!==session.me.perfil||current.setorId!==session.me.setorId||(!session.me.superAdmin&&current.baseOk<1)||!sessions.has(token)){sessions.delete(token);fail(401);}r.token=token;r.actor=session.actor;r.me=session.me;r.base=r.me.baseId;next();});
