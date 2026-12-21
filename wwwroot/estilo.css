@@ -519,6 +519,8 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #form-renomear .acoes-modal button{flex:1 1 auto;min-width:0;border-radius:.6rem}
 #cancelar-renomear{background:white;color:#075599;border-color:#a3b9cd}
 #cancelar-renomear:hover:not(:disabled){background:#edf4fa}
+/* Sem [open] o navegador esconde o dialog; o display:flex abaixo, sozinho, sobrescreveria isso e faria o modal fechado flutuar sobre a página. */
+#modal-envio:not([open]){display:none}
 /* O modal é limitado à altura da tela: quem rola é só o corpo, que reserva espaço para a barra de rolagem e folga no fim. */
 #modal-envio{width:min(48rem,94vw);max-height:calc(100dvh - 2rem);display:flex;flex-direction:column;border:0;border-radius:.7rem;padding:3rem 1.5rem 1.5rem}
 #modal-envio::backdrop{background:rgba(13,53,96,.45)}
