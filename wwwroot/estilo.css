@@ -407,6 +407,19 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .detalhe-topo{gap:.6rem}
   .detalhe-previa iframe{height:60vh}
 }
+/* Página do documento: a caixa da pré-visualização ocupa a altura que sobra da tela e rola por dentro, então o conteúdo do documento não empurra a página e não força a barra de rolagem da página. Vale só na grade de duas colunas; abaixo disso a página continua rolando normalmente. */
+@media(min-width:900px){
+  main:has(#detalhe:not([hidden])){overflow:hidden}
+  #portal:has(#detalhe:not([hidden])){min-height:0}
+  .grade-portal:has(#detalhe:not([hidden])){flex:1;min-height:0;align-items:stretch}
+  .grade-portal:has(#detalhe:not([hidden])) > #setores{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+  .coluna-portal:has(#detalhe:not([hidden])){display:flex;flex-direction:column;min-height:0}
+  #detalhe:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+  #detalhe:not([hidden]) .detalhe-previa{flex:1;min-height:0;display:flex;flex-direction:column}
+  #detalhe:not([hidden]) .detalhe-previa pre{max-height:100%}
+  #detalhe:not([hidden]) .detalhe-previa iframe{flex:1;height:auto;min-height:0}
+  #detalhe:not([hidden]) .detalhe-previa img{align-self:center;max-height:100%}
+}
 .lixeira-registro{margin:1.25rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
 .lixeira-registro table{width:100%;border-collapse:collapse;font-size:.95rem}
 .lixeira-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem .85rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
