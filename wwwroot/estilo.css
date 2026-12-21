@@ -381,9 +381,10 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .detalhe-meta .detalhe-caminho{font-weight:500}
 .selo{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .55rem;border-radius:999px;background:#e2eef9;color:#0d4fa0;font-size:.76rem;font-weight:650;letter-spacing:.01em;white-space:nowrap}
 .selo.sem-arquivo{background:#fdf0d8;color:#8a5b00}
-.detalhe-acoes{display:flex;flex:none;align-items:center;gap:.6rem}
+/* O baixar fica fora da faixa do topo, logo abaixo dela e alinhado à direita, como o botão "Ações" das pastas. */
+.detalhe-acoes{display:flex;align-items:center;justify-content:flex-end;gap:.6rem;margin:.75rem clamp(.9rem,2.5vw,1.25rem) 0}
 #detalhe-acoes:empty{display:none}
-/* No topo do documento o baixar é um botão-ícone compacto, no mesmo estilo do botão "Ações" das pastas; só o ícone fica visível. */
+/* Na página do documento o baixar é um botão-ícone compacto, no mesmo estilo do botão "Ações" das pastas; só o ícone fica visível. */
 .detalhe-acoes .acao-documento{display:grid;place-items:center;width:1.9rem;height:1.9rem;min-height:0;padding:0;border-radius:.5rem;background:#eef3f9;color:#075599;text-decoration:none;cursor:pointer}
 .detalhe-acoes .acao-documento span{display:none}
 .detalhe-acoes .acao-documento svg{width:1.1rem;height:1.1rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -404,7 +405,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .previa-estado-texto{margin:0;max-width:32rem;color:#5b7189;font-size:.92rem}
 @media(max-width:650px){
   .detalhe-topo{gap:.6rem}
-  .detalhe-acoes{margin-left:0;width:100%;justify-content:flex-end}
   .detalhe-previa iframe{height:60vh}
 }
 .lixeira-registro{margin:1.25rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
