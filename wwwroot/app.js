@@ -360,7 +360,8 @@ const actionPaths={
   Destrancar:'M8 10V7a4 4 0 0 1 7-1.7M5 10h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm7 3v3',
   Excluir:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   'Excluir permanentemente':'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
-  'Informações':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8h.01M12 11.5v5.5'
+  'Informações':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8h.01M12 11.5v5.5',
+  'Tela cheia':'M8 3H5a2 2 0 0 0-2 2v3m0 8v3a2 2 0 0 0 2 2h3m8-18h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3'
 };
 function documentAction(control) {
   const ns='http://www.w3.org/2000/svg', icon=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
@@ -434,8 +435,24 @@ function takeState() {
 }
 function closePreview() {
   previewRequest?.abort(); previewRequest=null;
+  fecharModalPrevia();
   $('detalhe').hidden=true; $('previa').replaceChildren();
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl=null; }
+}
+// Tela cheia da pré-visualização: move para o modal o conteúdo já carregado e o devolve ao fechar.
+const modalPrevia=$('modal-previa'), modalPreviaCorpo=$('modal-previa-corpo'), previaCaixa=$('previa');
+function abrirModalPrevia() {
+  if (!previaCaixa.children.length) return;
+  modalPreviaCorpo.append(...previaCaixa.childNodes);
+  if (!modalPrevia.open) modalPrevia.showModal();
+}
+function fecharModalPrevia() { if (modalPrevia.open) modalPrevia.close(); }
+modalPrevia.addEventListener('close',()=>previaCaixa.append(...modalPreviaCorpo.childNodes));
+$('fechar-previa').addEventListener('click',fecharModalPrevia);
+modalPrevia.addEventListener('click',e=>{ if (e.target===modalPrevia) fecharModalPrevia(); });
+function botaoTelaCheia() {
+  const b=acaoIcone('Tela cheia',abrirModalPrevia);
+  b.classList.add('acao-documento'); return b;
 }
 const iconePastaNivel='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
 const iconeGrupoNivel='m12 3 9 5-9 5-9-5z m-9 10 9 5 9-5';
@@ -488,7 +505,7 @@ async function openPreview(d) {
   renderRecentes();
   const box=$('previa'), link=downloadLink(d), request=previewRequest=new AbortController();
   const avisoBaixar=(titulo,texto)=>{ $('detalhe-acoes').replaceChildren(); return previaEstado(titulo,texto,d.temArquivo===false?null:documentAction(downloadLink(d))); };
-  const cabecalhoBaixar=()=>$('detalhe-acoes').replaceChildren(...(d.temArquivo===false?[]:[documentAction(downloadLink(d))]));
+  const cabecalhoBaixar=()=>$('detalhe-acoes').replaceChildren(...(d.temArquivo===false?[]:[documentAction(downloadLink(d)),botaoTelaCheia()]));
   box.replaceChildren(previaEstado('Carregando prévia…','Aguarde enquanto o arquivo é preparado.'));
   try {
     const r=await fetch(link.href,{credentials:'same-origin',signal:request.signal,redirect:'error'});
