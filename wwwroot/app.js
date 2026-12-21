@@ -1380,9 +1380,8 @@ const modalInfo=$('modal-informacoes'), tituloInfo=$('titulo-informacoes'), loca
 let infoSerial=0;
 const dataHoraBR=v=>{ const d=new Date(v); return v && !Number.isNaN(d.getTime()) ? d.toLocaleString('pt-BR') : null; };
 function linhaInfo(rotulo,valor) {
-  if (!valor) return;
   const linha=node('div',''); linha.className='linha-info';
-  linha.append(node('dt',rotulo),node('dd',valor));
+  linha.append(node('dt',rotulo),node('dd',valor||'-'));
   dadosInfo.append(linha);
 }
 function abrirInformacoes(tipo,item) {
@@ -1392,11 +1391,11 @@ function abrirInformacoes(tipo,item) {
   localInfo.textContent=pastaCaminho(pasta)||(sub?subPath(sub):'')||'Local não disponível';
   dadosInfo.replaceChildren(); erroInfo.hidden=true; erroInfo.textContent='';
   linhaInfo('Tipo',tipo==='pasta'?'Pasta':'Documento');
-  linhaInfo('Arquivo',item.nomeArquivo);
+  // "Arquivo" é do documento e "Conteúdo" é da pasta: cada tipo mostra apenas a sua linha.
   if (tipo==='pasta') {
     const total=item.totalDocumentos??0, subpastas=item.totalPastas??0;
     linhaInfo('Conteúdo',`${total} documento${total===1?'':'s'} · ${subpastas} subpasta${subpastas===1?'':'s'}`);
-  }
+  } else linhaInfo('Arquivo',item.nomeArquivo);
   linhaInfo('Situação',[item.arquivado?'Arquivado':'Ativo',item.trancado?'Trancado':null].filter(Boolean).join(' · '));
   if (!modalInfo.open) modalInfo.showModal();
   api('informacoes?'+new URLSearchParams({tipo,id:item.id})).then(info=>{
