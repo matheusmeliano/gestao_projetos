@@ -1375,15 +1375,9 @@ modalEnvio.addEventListener('close',()=>{
 $('fechar-envio').addEventListener('click',fecharModalEnvio);
 modalEnvio.addEventListener('click',e=>{ if (e.target===modalEnvio) fecharModalEnvio(); });
 prepararArraste(modalEnvio);
-// Modal "Informações": reúne situação, caminho e a trilha de auditoria do item (publicação, alterações e acesso).
+// Modal "Informações": reúne situação, caminho e a trilha de auditoria do item (publicação e acesso).
 const modalInfo=$('modal-informacoes'), tituloInfo=$('titulo-informacoes'), localInfo=$('local-informacoes'), dadosInfo=$('dados-informacoes'), erroInfo=$('erro-informacoes');
 let infoSerial=0;
-const rotulosAlteracao={
-  'PUT /pastas/:id/nome':'Renomeou a pasta','POST /pastas/:id/arquivar':'Arquivou a pasta','POST /pastas/:id/restaurar':'Restaurou a pasta',
-  'POST /pastas/:id/trancar':'Trancou a pasta','POST /pastas/:id/destrancar':'Destrancou a pasta',
-  'PUT /documentos/:id':'Editou o documento','PUT /documentos/:id/nome':'Renomeou o documento','POST /documentos/:id/arquivar':'Arquivou o documento',
-  'POST /documentos/:id/restaurar':'Restaurou o documento','POST /documentos/:id/trancar':'Trancou o documento','POST /documentos/:id/destrancar':'Destrancou o documento'
-};
 const dataHoraBR=v=>{ const d=new Date(v); return v && !Number.isNaN(d.getTime()) ? d.toLocaleString('pt-BR') : null; };
 function linhaInfo(rotulo,valor) {
   if (!valor) return;
@@ -1410,9 +1404,6 @@ function abrirInformacoes(tipo,item) {
     linhaInfo('Tamanho',info.tamanho?tamanhoArquivo(info.tamanho):null);
     linhaInfo('Data de publicação',dataHoraBR(info.publicacao?.dataHora));
     linhaInfo('Postado por',info.publicacao?.ator);
-    linhaInfo('Data de alteração',dataHoraBR(info.alteracao?.dataHora));
-    linhaInfo('Alterado por',info.alteracao?.ator);
-    linhaInfo('Última ação',info.alteracao&&(rotulosAlteracao[info.alteracao.acao]??'Alterou o item'));
     linhaInfo('Último acesso',dataHoraBR(info.dataUltimoAcesso));
   }).catch(err=>{
     if (serial!==infoSerial) return;
