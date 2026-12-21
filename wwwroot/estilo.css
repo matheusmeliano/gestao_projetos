@@ -564,8 +564,8 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #fechar-informacoes{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-informacoes:hover{background:#eef3f9}
 #fechar-informacoes svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-/* Pré-visualização em tela cheia: o modal ocupa toda a altura da tela e a caixa do documento recebe a altura disponível, então quem rola é a própria caixa (com fundo e borda fechando dentro do modal), não o corpo do modal. */
-#modal-previa{width:min(96rem,96vw);height:100vh;max-height:100vh;border:0;border-radius:.7rem;padding:3rem 1.25rem 1.25rem;overflow:hidden}
+/* Pré-visualização em tela cheia: o modal ocupa quase toda a altura da tela, com uma folga em cima e embaixo para não encostar nas bordas da janela. A caixa do documento recebe a altura disponível, então quem rola é a própria caixa (com fundo e borda fechando dentro do modal), não o corpo do modal. */
+#modal-previa{width:min(96rem,96vw);height:calc(100vh - 2.5rem);max-height:calc(100vh - 2.5rem);margin:auto;border:0;border-radius:.7rem;padding:3rem 1.25rem 1.25rem;overflow:hidden}
 /* Com a pré-visualização em tela cheia aberta a página atrás do modal não pode manter a própria barra de rolagem, senão ela aparece na borda da janela. O corpo do modal já rola sozinho. */
 body:has(#modal-previa[open]) main{overflow:hidden}
 #modal-previa::backdrop{background:rgba(13,53,96,.45)}
@@ -576,7 +576,7 @@ body:has(#modal-previa[open]) main{overflow:hidden}
 #fechar-previa{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-previa:hover{background:#eef3f9}
 #fechar-previa svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-@media(max-width:650px){#modal-previa{width:96vw;height:100vh;max-height:100vh;padding:2.9rem 1rem 1rem}}
+@media(max-width:650px){#modal-previa{width:96vw;height:calc(100vh - 2.5rem);max-height:calc(100vh - 2.5rem);padding:2.9rem 1rem 1rem}}
 .lista-informacoes{margin:0}
 .linha-info{display:grid;grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);align-items:baseline;gap:.85rem;padding:.7rem 0;border-top:1px solid #e3eaf1}
 .linha-info:first-child{border-top:0}
