@@ -501,15 +501,16 @@ async function resolverDestino(tx,base,nomes){
  }
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:105*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
- const t=form.get('titulo'),f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id,remover=form.get('removerArquivo')==='1';
- if(!text(t,240)||id===null&&!f)fail(400);
+ const f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id,remover=form.get('removerArquivo')==='1';
+ if(id===null&&!f)fail(400);
  // O nome do arquivo vem também como campo de texto (UTF-8); o mesmo valor no cabeçalho multipart
  // pode chegar corrompido em certos ambientes (acentos trocados). Preferimos o campo de texto.
  let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>104857600)fail(400);const nome=form.get('nomeArquivo');n=path.win32.basename(typeof nome==='string'&&nome?nome:f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
+ // O título deixou de ser digitado no envio: o documento novo assume o nome original do arquivo (a coluna aceita 240 caracteres) e, na edição, o título atual é mantido.
  if(id!==null){
   const value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue);
   if(typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId))fail(400);
-  const [row]=await query('UPDATE d SET titulo=@t,subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=CASE WHEN @n IS NOT NULL THEN @n WHEN @remover=1 THEN NULL ELSE d.nomeArquivo END,arquivo=CASE WHEN @file IS NOT NULL THEN @file WHEN @remover=1 THEN NULL ELSE d.arquivo END OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)',{t:t.trim(),sub,pastaId,n,file,remover:remover?1:0,id,base:r.base});
+  const [row]=await query('UPDATE d SET subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=CASE WHEN @n IS NOT NULL THEN @n WHEN @remover=1 THEN NULL ELSE d.nomeArquivo END,arquivo=CASE WHEN @file IS NOT NULL THEN @file WHEN @remover=1 THEN NULL ELSE d.arquivo END OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)',{sub,pastaId,n,file,remover:remover?1:0,id,base:r.base});
   if(!row)fail(404);
   return s.status(200).json(row);
  }
@@ -545,7 +546,7 @@ async function resolverDestino(tx,base,nomes){
   if(!alvos.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
   const gravadas=[],criadas=[];
   for(const alvo of alvos){
-   const [novo]=await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:t.trim(),sub:alvo.subgrupoId,pastaId:alvo.pastaId,n,file});
+   const [novo]=await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:n.slice(0,240),sub:alvo.subgrupoId,pastaId:alvo.pastaId,n,file});
    criadas.push(novo.id); gravadas.push(baseName(r.me,alvo.base));
   }
   const ignoradas=criar==='0'?faltantes.map(b=>baseName(r.me,b)):[];

@@ -953,7 +953,6 @@ async function navigate(v,d=null,initialTab) {
     comboS.trocar(setores); comboS.ativo(true); comboG.ativo(false); comboU.ativo(false); comboP.ativo(false);
     if (d) {
       const s=find(subs,d.subgrupoId), g=s && find(grupos,s.grupoId), st=g && find(setores,g.setorId);
-      doc.elements.titulo.value=d.titulo;
       if (g) {
         comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g);
         comboU.trocar(subsDe(g.id)); comboU.ativo(true); comboU.definir(s);
@@ -1403,7 +1402,7 @@ function abrirModalEnvio(destino) {
   modalEnvioCorpo.append($('enviar'),anexos);
   $('enviar').hidden=false;
   if (!modalEnvio.open) modalEnvio.showModal();
-  doc.elements.titulo.focus();
+  file.focus();
 }
 // No modal o arquivo escolhido aparece abaixo do campo: rola o corpo até o fim para mostrar o item e o botão de envio.
 function rolarEnvioParaBaixo() {
