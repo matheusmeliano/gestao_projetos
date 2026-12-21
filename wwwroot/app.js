@@ -1375,7 +1375,7 @@ modalEnvio.addEventListener('close',()=>{
 $('fechar-envio').addEventListener('click',fecharModalEnvio);
 modalEnvio.addEventListener('click',e=>{ if (e.target===modalEnvio) fecharModalEnvio(); });
 prepararArraste(modalEnvio);
-// Modal "Informações": reúne situação, caminho e a trilha de auditoria do item (publicação e acesso).
+// Modal "Informações": reúne situação, caminho e a trilha de auditoria do item (publicação).
 const modalInfo=$('modal-informacoes'), tituloInfo=$('titulo-informacoes'), localInfo=$('local-informacoes'), dadosInfo=$('dados-informacoes'), erroInfo=$('erro-informacoes');
 let infoSerial=0;
 const dataHoraBR=v=>{ const d=new Date(v); return v && !Number.isNaN(d.getTime()) ? d.toLocaleString('pt-BR') : null; };
@@ -1402,7 +1402,6 @@ function abrirInformacoes(tipo,item) {
     if (serial!==infoSerial) return;
     linhaInfo('Tamanho',info.tamanho==null?null:info.tamanho?tamanhoArquivo(info.tamanho):'0 KB');
     linhaInfo('Data de publicação',dataHoraBR(info.publicacao?.dataHora));
-    linhaInfo('Último acesso',dataHoraBR(info.dataUltimoAcesso));
     linhaInfo('Postado por',info.publicacao?.ator);
   }).catch(err=>{
     if (serial!==infoSerial) return;
