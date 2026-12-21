@@ -355,7 +355,8 @@ const actionPaths={
   Restaurar:'M4 4v6h6M4 10a8 8 0 1 1 0 6',
   Trancar:'M8 10V7a4 4 0 0 1 8 0v3M5 10h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm7 3v3',
   Destrancar:'M8 10V7a4 4 0 0 1 7-1.7M5 10h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm7 3v3',
-  'Excluir permanentemente':'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
+  'Excluir permanentemente':'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  'Informações':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8h.01M12 11.5v5.5'
 };
 function documentAction(control) {
   const ns='http://www.w3.org/2000/svg', icon=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
@@ -563,7 +564,7 @@ function cartaoPasta(p,onOpen) {
   const row=node('li',''), title=node('div'), total=p.totalDocumentos??0, subpastas=p.totalPastas??0;
   title.className='item-texto';
   const caminho=pastaCaminho(p)||'Subgrupo não disponível';
-  const open=action('',onOpen ?? (()=>openFolder(p.id))); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`); open.dataset.nome=`${p.nome}\n${caminho}`;
+  const open=action('',onOpen ?? (()=>openFolder(p.id))); open.className='abrir-pasta'; open.setAttribute('aria-label',`Abrir pasta: ${p.nome}`);
   const resumo=[total?`${total} documento${total===1?'':'s'}`:null,subpastas?`${subpastas} subpasta${subpastas===1?'':'s'}`:null].filter(Boolean).join(' · ')||'Pasta vazia';
   const contagem=node('span',resumo); contagem.className='item-contagem';
   title.append(node('strong',p.nome),node('small',caminho),contagem,open);
@@ -583,6 +584,7 @@ function cartaoPasta(p,onOpen) {
       location.reload();
     }));
   }
+  acoes.append(action('Informações',()=>abrirInformacoes('pasta',p)));
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
   const marcas=marcasItem(p);
   row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes,...(marcas?[marcas]:[]));
@@ -592,7 +594,7 @@ function cartaoDocumento(d) {
   const sub=find(subs,d.subgrupoId), row=node('li',''), title=node('div'), open=action('',()=>openPreview(d));
   title.className='item-texto'; open.className='abrir-previa';
   const caminho=sub ? subPath(sub) : 'Subgrupo não disponível';
-  open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`); open.dataset.nome=`${d.titulo}\n${caminho}`;
+  open.setAttribute('aria-label',`Abrir prévia: ${d.titulo}`);
   title.append(node('strong',d.titulo),node('small',d.temArquivo===false?`${caminho} · Sem arquivo`:caminho),open);
   const acoes=node('div'); acoes.className='item-acoes'; acoes.append(downloadLink(d));
   if (writer()) {
@@ -606,6 +608,7 @@ function cartaoDocumento(d) {
       await api(pathFor(d)+'/'+trancar.toLowerCase(),'POST'); location.reload();
     }));
   }
+  acoes.append(action('Informações',()=>abrirInformacoes('documento',d)));
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
   const marcas=marcasItem(d);
   row.append(menuAcoes(row,acoes),arquivoCapa(),title,acoes,...(marcas?[marcas]:[]));
@@ -1370,6 +1373,56 @@ modalEnvio.addEventListener('close',()=>{
 $('fechar-envio').addEventListener('click',fecharModalEnvio);
 modalEnvio.addEventListener('click',e=>{ if (e.target===modalEnvio) fecharModalEnvio(); });
 prepararArraste(modalEnvio);
+// Modal "Informações": reúne situação, caminho e a trilha de auditoria do item (publicação, alterações e acesso).
+const modalInfo=$('modal-informacoes'), tituloInfo=$('titulo-informacoes'), localInfo=$('local-informacoes'), dadosInfo=$('dados-informacoes'), erroInfo=$('erro-informacoes');
+let infoSerial=0;
+const rotulosAlteracao={
+  'PUT /pastas/:id/nome':'Renomeou a pasta','POST /pastas/:id/arquivar':'Arquivou a pasta','POST /pastas/:id/restaurar':'Restaurou a pasta',
+  'POST /pastas/:id/trancar':'Trancou a pasta','POST /pastas/:id/destrancar':'Destrancou a pasta',
+  'PUT /documentos/:id':'Editou o documento','PUT /documentos/:id/nome':'Renomeou o documento','POST /documentos/:id/arquivar':'Arquivou o documento',
+  'POST /documentos/:id/restaurar':'Restaurou o documento','POST /documentos/:id/trancar':'Trancou o documento','POST /documentos/:id/destrancar':'Destrancou o documento'
+};
+const dataHoraBR=v=>{ const d=new Date(v); return v && !Number.isNaN(d.getTime()) ? d.toLocaleString('pt-BR') : null; };
+function linhaInfo(rotulo,valor) {
+  if (!valor) return;
+  const linha=node('div',''); linha.className='linha-info';
+  linha.append(node('dt',rotulo),node('dd',valor));
+  dadosInfo.append(linha);
+}
+function abrirInformacoes(tipo,item) {
+  const pasta=tipo==='pasta'?item:find(pastas,item.pastaId), sub=find(subs,item.subgrupoId);
+  const serial=++infoSerial;
+  tituloInfo.textContent=tipo==='pasta'?item.nome:item.titulo;
+  localInfo.textContent=pastaCaminho(pasta)||(sub?subPath(sub):'')||'Local não disponível';
+  dadosInfo.replaceChildren(); erroInfo.hidden=true; erroInfo.textContent='';
+  linhaInfo('Tipo',tipo==='pasta'?'Pasta':'Documento');
+  linhaInfo('Arquivo',item.nomeArquivo);
+  if (tipo==='pasta') {
+    const total=item.totalDocumentos??0, subpastas=item.totalPastas??0;
+    linhaInfo('Conteúdo',`${total} documento${total===1?'':'s'} · ${subpastas} subpasta${subpastas===1?'':'s'}`);
+  }
+  linhaInfo('Situação',[item.arquivado?'Arquivado':'Ativo',item.trancado?'Trancado':null].filter(Boolean).join(' · '));
+  if (!modalInfo.open) modalInfo.showModal();
+  api('informacoes?'+new URLSearchParams({tipo,id:item.id})).then(info=>{
+    if (serial!==infoSerial) return;
+    linhaInfo('Tamanho',info.tamanho?tamanhoArquivo(info.tamanho):null);
+    linhaInfo('Data de publicação',dataHoraBR(info.publicacao?.dataHora));
+    linhaInfo('Postado por',info.publicacao?.ator);
+    linhaInfo('Data de alteração',dataHoraBR(info.alteracao?.dataHora));
+    linhaInfo('Alterado por',info.alteracao?.ator);
+    linhaInfo('Última ação',info.alteracao&&(rotulosAlteracao[info.alteracao.acao]??'Alterou o item'));
+    linhaInfo('Último acesso',dataHoraBR(info.dataUltimoAcesso));
+  }).catch(err=>{
+    if (serial!==infoSerial) return;
+    erroInfo.textContent=messages.get(err)??'Não foi possível carregar as informações.';
+    erroInfo.hidden=false;
+  });
+}
+const fecharInformacoes=()=>{ if (modalInfo.open) modalInfo.close(); };
+$('fechar-informacoes').addEventListener('click',fecharInformacoes);
+$('ok-informacoes').addEventListener('click',fecharInformacoes);
+modalInfo.addEventListener('close',()=>{ infoSerial++; erroInfo.textContent=''; erroInfo.hidden=true; });
+modalInfo.addEventListener('click',e=>{ if (e.target===modalInfo) fecharInformacoes(); });
 // Concluído o envio, atualiza a pasta/subpasta atual sem sair da tela.
 async function atualizarLocalEnvio() {
   fecharModalEnvio();

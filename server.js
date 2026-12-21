@@ -405,6 +405,23 @@ const foraDoCadeado=coluna=>' AND '+coluna+' NOT IN (SELECT id FROM dbo.PastasBl
   // Quem tem permissão de arquivar recebe também os documentos arquivados na visão de ativos; a visão de arquivados lista apenas os arquivados.
   const visaoArquivados=arquivados.toLowerCase()==='true', podeArquivar=[admin,gestor].includes(r.me?.perfil), ocultos=!visaoArquivados&&podeArquivar;
   s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.trancado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+(ocultos?'':' AND d.arquivado=@a')+(visaoArquivados?'':herancaDePasta(podeArquivar))+foraDoCadeado('d.pastaId')+" AND (d.trancado=0 OR d.trancadoPor=@me) AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:visaoArquivados,me:r.me.id}));});
+// Modal "Informações": situação atual do item e trilha de auditoria (publicação, última alteração e último acesso).
+// O alvo da auditoria segue o formato "<coleção> <id>" (ex.: "pastas 11", "documentos 1025, 1026").
+const alvoAuditoria="CHARINDEX(','+CONVERT(nvarchar(20),@id)+',',','+REPLACE(a.alvo,' ','')+',')>0";
+const atorAuditoria="COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),a.ator) AS ator";
+const trilhaAuditoria=" FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(a.ator,CHARINDEX(' ',a.ator+' ')-1)) WHERE a.baseId=@base AND ";
+api.get('/informacoes',async(r,s)=>{
+ const tipo=r.query.tipo, id=Number(r.query.id);
+ if(typeof tipo!=='string'||!['pasta','documento'].includes(tipo)||!positive(id))fail(400);
+ const [item]=tipo==='pasta'
+  ?await query('SELECT p.nome AS titulo,NULL AS nomeArquivo,NULL AS tamanho,p.arquivado,p.trancado,p.dataUltimoAcesso FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@id AND t.baseId=@base'+foraDoCadeado('p.id'),{id,base:r.base,me:r.me.id})
+  :await query('SELECT d.titulo,d.nomeArquivo,DATALENGTH(d.arquivo) AS tamanho,d.arquivado,d.trancado,d.dataUltimoAcesso'+docs+' AND d.id=@id AND (d.trancado=0 OR d.trancadoPor=@me)'+foraDoCadeado('d.pastaId'),{id,base:r.base,me:r.me.id});
+ if(!item)fail(404);
+ const [publicacao]=await query('SELECT TOP(1) a.dataHora,'+atorAuditoria+trilhaAuditoria+'a.acao=@acao AND '+alvoAuditoria+' ORDER BY a.id',{id,base:r.base,acao:tipo==='pasta'?'POST /pastas':'POST /documentos'});
+ // Última alteração: qualquer ação registrada no item que não seja abertura/leitura da prévia.
+ const [alteracao]=await query('SELECT TOP(1) a.dataHora,'+atorAuditoria+',a.acao'+trilhaAuditoria+alvoAuditoria+" AND a.acao NOT LIKE '%/acesso' ORDER BY a.id DESC",{id,base:r.base});
+ s.json({tipo,id,publicacao:publicacao??null,alteracao:alteracao??null,...item});
+});
  for(const inline of [false,true]) api.get('/documentos/:id/'+(inline?'pdf':'download'),async(r,s)=>{
  const [row]=await query('SELECT d.nomeArquivo,d.arquivo'+docs+herancaDePasta([admin,gestor].includes(r.me?.perfil))+' AND d.id=@id'+foraDoCadeado('d.pastaId')+' AND (d.trancado=0 OR d.trancadoPor=@me)',{base:r.base,id:+r.params.id,me:r.me.id});
  if(!row)fail(404);
@@ -513,13 +530,14 @@ async function resolverDestino(tx,base,nomes){
   const alvos=presentes.slice();
   if(criar==='1')for(const base of faltantes)alvos.push({base,...await ensurePath(tx,base,nomes)});
   if(!alvos.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
-  const gravadas=[];
+  const gravadas=[],criadas=[];
   for(const alvo of alvos){
-   await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:t.trim(),sub:alvo.subgrupoId,pastaId:alvo.pastaId,n,file});
-   gravadas.push(baseName(r.me,alvo.base));
+   const [novo]=await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:t.trim(),sub:alvo.subgrupoId,pastaId:alvo.pastaId,n,file});
+   criadas.push(novo.id); gravadas.push(baseName(r.me,alvo.base));
   }
   const ignoradas=criar==='0'?faltantes.map(b=>baseName(r.me,b)):[];
-  await audit(r.base,r.actor,'POST /documentos',`documentos ${gravadas.join(', ')}`,tx);
+  // O alvo guarda os IDs criados (e não os nomes das bases): é o que permite recuperar depois a data de publicação e o autor do documento.
+  await audit(r.base,r.actor,'POST /documentos',`documentos ${criadas.join(', ')}`,tx);
   await tx.commit();
   s.status(201).json({bases:gravadas,ignoradas});
  }catch(err){await tx.rollback();throw err;}
