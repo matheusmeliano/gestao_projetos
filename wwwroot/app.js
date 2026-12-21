@@ -1148,23 +1148,27 @@ listen($('esvaziar-lixeira'),'click',async()=>{
   await carregarLixeira(); notice(`${r?.excluidos ?? 0} item(ns) excluído(s) permanentemente.`);
 });
 const drop=$('rotuloArquivo'), pagina=document.querySelector('main');
-pagina.addEventListener('dragover',e=>{
-  if (view!=='enviar' || !e.dataTransfer?.types.includes('Files')) return;
-  e.preventDefault();
-  drop.classList.add('over');
-});
-pagina.addEventListener('dragleave',e=>{ if (!e.relatedTarget || !pagina.contains(e.relatedTarget)) drop.classList.remove('over'); });
-pagina.addEventListener('drop',e=>{
-  e.preventDefault();
-  drop.classList.remove('over');
-  if (view!=='enviar') return;
-  const arquivos=[...(e.dataTransfer?.files ?? [])];
-  if (!arquivos.length) return;
-  adicionarArquivos(arquivos,!!editing);
-  notice('');
-});
+const envioAtivo=()=>view==='enviar'||!!envioModal;
+function prepararArraste(alvo) {
+  alvo.addEventListener('dragover',e=>{
+    if (!envioAtivo() || !e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  alvo.addEventListener('dragleave',e=>{ if (!e.relatedTarget || !alvo.contains(e.relatedTarget)) drop.classList.remove('over'); });
+  alvo.addEventListener('drop',e=>{
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (!envioAtivo()) return;
+    const arquivos=[...(e.dataTransfer?.files ?? [])];
+    if (!arquivos.length) return;
+    adicionarArquivos(arquivos,!!editing);
+    notice('');
+  });
+}
+prepararArraste(pagina);
 listen(doc,'submit',async()=>{
-  if (!writer() || view!=='enviar') return;
+  if (!writer() || (view!=='enviar' && !envioModal)) return;
   if (selecionados.length && !anexosFixados) return fixarAnexos();
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
   if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
@@ -1210,7 +1214,7 @@ listen(doc,'submit',async()=>{
     }
   }
   if (arquivos.length) { anexoGuardar(arquivos.map(a=>({nome:a.name,situacao:'Arquivo enviado',pct:1}))); anexoSumir(10000); }
-  await navigate('biblioteca');
+  if (envioModal) await atualizarLocalEnvio(); else await navigate('biblioteca');
   const salvas=r?.bases ?? [];
   let aviso=arquivos.length>1 ? `${arquivos.length} documentos enviados.` : salvas.length ? `Documento salvo em ${salvas.join(', ')}.` : 'Documento salvo.';
   if (r?.ignoradas?.length) aviso+=` Caminho não encontrado em: ${r.ignoradas.join(', ')}.`;
@@ -1261,7 +1265,7 @@ menuCtx.addEventListener('click',e=>{
   const acao=b.dataset.acao, {subgrupoId,paiId}=menuArea;
   fecharMenuCtx();
   if (acao==='criar') abrirModalPasta({subgrupoId,paiId});
-  else if (acao==='enviar') { envioTravado={subgrupoId,paiId}; navigate('enviar'); }
+  else if (acao==='enviar') abrirModalEnvio({subgrupoId,paiId});
 });
 const modalPasta=$('modal-pasta'), formPasta=$('form-pasta'), localPasta=$('local-pasta'), erroPasta=$('erro-pasta'), campoPasta=formPasta.elements.nome;
 let pastaDestino=null;
@@ -1309,6 +1313,61 @@ listen(formRenomear,'submit',async()=>{
   modalRenomear.close();
   location.reload();
 });
+// Modal de envio: reaproveita o formulário de Enviar documento, aberto sobre a pasta/subpasta em que a ação foi iniciada.
+const modalEnvio=$('modal-envio'), modalEnvioCorpo=$('modal-envio-corpo'), localEnvio=$('local-envio');
+let envioModal=null;
+function montarEnvioModal(destino) {
+  const {subgrupoId,paiId}=destino;
+  const p=paiId!=null?find(pastas,paiId):null, s=find(subs,subgrupoId), g=s && find(grupos,s.grupoId), st=g && find(setores,g.setorId);
+  doc.reset(); editing=null; semAnexo=false; anexosFixados=false; selecionados=[];
+  file.required=true; $('legenda').textContent='Arquivo';
+  $('editor').textContent='Enviar arquivo(s)';
+  localEnvio.textContent=p?`Em: ${pastaCaminho(p)}`:s?`Em: ${rotuloSub(s)}`:'';
+  fillBasesDestino($('bases-doc-opcoes'),true);
+  comboS.trocar(setores); comboS.ativo(true);
+  comboG.ativo(false); comboU.ativo(false); comboP.ativo(false);
+  comboS.travar(false); comboG.travar(false); comboU.travar(false); comboP.travar(false);
+  if (s && g) {
+    comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g);
+    comboU.trocar(subsDe(g.id)); comboU.ativo(true); comboU.definir(s);
+    comboP.trocar(pastas.filter(x=>String(x.subgrupoId)===String(s.id)),pastaCaminho); comboP.ativo(true);
+    if (p) comboP.definir(p);
+    // O caminho já foi definido pela pasta/subpasta atual: setor, grupo e subgrupo ficam travados e a pasta só é escolhida quando a ação parte do próprio subgrupo.
+    comboS.travar(true); comboG.travar(true); comboU.travar(true); comboP.travar(!!p);
+  }
+  anexosRender(); anexoRotuloRender();
+}
+function abrirModalEnvio(destino) {
+  if (!writer()) return;
+  envioModal=destino;
+  montarEnvioModal(destino);
+  modalEnvioCorpo.append($('enviar'),anexos);
+  $('enviar').hidden=false;
+  if (!modalEnvio.open) modalEnvio.showModal();
+  doc.elements.titulo.focus();
+}
+function fecharModalEnvio() { if (modalEnvio.open) modalEnvio.close(); }
+modalEnvio.addEventListener('close',()=>{
+  if (!envioModal) return;
+  envioModal=null;
+  $('conta').before($('enviar'));
+  pagina.append(anexos);
+  $('enviar').hidden=view!=='enviar';
+  localEnvio.textContent='';
+  doc.reset(); selecionados=[]; anexosFixados=false; anexosRender(); anexoRotuloRender();
+});
+$('fechar-envio').addEventListener('click',fecharModalEnvio);
+modalEnvio.addEventListener('click',e=>{ if (e.target===modalEnvio) fecharModalEnvio(); });
+prepararArraste(modalEnvio);
+// Concluído o envio, atualiza a pasta/subpasta atual sem sair da tela.
+async function atualizarLocalEnvio() {
+  fecharModalEnvio();
+  await hierarchy();
+  if (view==='subgrupo') {
+    docs=await api('documentos?'+new URLSearchParams({q:'',arquivados:applied.situacao}));
+    if (view==='subgrupo') renderPaginaNo();
+  } else await search();
+}
 const fotoMax=2*1024*1024;
 listen($('foto-acao'),'click',()=>$('foto-arquivo').click());
 listen($('foto-arquivo'),'change',async e=>{
