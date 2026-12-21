@@ -357,6 +357,7 @@ const actionPaths={
   Restaurar:'M4 4v6h6M4 10a8 8 0 1 1 0 6',
   Trancar:'M8 10V7a4 4 0 0 1 8 0v3M5 10h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm7 3v3',
   Destrancar:'M8 10V7a4 4 0 0 1 7-1.7M5 10h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm7 3v3',
+  Excluir:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   'Excluir permanentemente':'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   'Informações':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8h.01M12 11.5v5.5'
 };
@@ -596,6 +597,15 @@ function cartaoPasta(p,onOpen) {
     }));
   }
   acoes.append(action('Informações',()=>abrirInformacoes('pasta',p)));
+  if (writer()) acoes.append(action('Excluir',async()=>{
+    if (!writer()) return;
+    const n=documentosDaPasta(p.id);
+    const aviso=n?`\n\nA pasta contém ${n} documento(s) (incluindo subpastas), que também serão movidos para a Lixeira.`:'';
+    if (!confirm(`Mover a pasta “${p.nome}” para a Lixeira?${aviso}\n\nO item poderá ser restaurado depois.`)) return;
+    await api('pastas/'+encodeURIComponent(p.id),'DELETE');
+    if (String(aberta)===String(p.id)) aberta=null;
+    location.reload();
+  }));
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
   const marcas=marcasItem(p);
   row.append(menuAcoes(row,acoes),pastaCapa(),title,acoes,...(marcas?[marcas]:[]));
@@ -620,6 +630,12 @@ function cartaoDocumento(d) {
     }));
   }
   acoes.append(action('Informações',()=>abrirInformacoes('documento',d)));
+  if (writer()) acoes.append(action('Excluir',async()=>{
+    if (!writer()) return;
+    if (!confirm(`Mover o documento “${d.titulo}” para a Lixeira?\n\nO item poderá ser restaurado depois.`)) return;
+    await api(pathFor(d),'DELETE');
+    location.reload();
+  }));
   for (const control of acoes.querySelectorAll('a,button')) documentAction(control);
   const marcas=marcasItem(d);
   row.append(menuAcoes(row,acoes),arquivoCapa(),title,acoes,...(marcas?[marcas]:[]));
