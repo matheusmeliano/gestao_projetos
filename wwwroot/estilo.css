@@ -516,6 +516,7 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #modal-envio{width:min(48rem,94vw);border:0;border-radius:.7rem;padding:1.5rem}
 #modal-envio::backdrop{background:rgba(13,53,96,.45)}
 #modal-envio-corpo{max-height:78dvh;overflow-y:auto}
+#modal-envio #enviar{background:none;border:0;padding:0;margin:0}
 #modal-envio #editor{padding-right:2.5rem;margin:0 0 .35rem}
 #modal-envio .local-envio{margin:0 0 1rem;color:#495f75;font-size:.9rem;font-weight:400;overflow-wrap:anywhere}
 #modal-envio .local-envio:empty{display:none}
