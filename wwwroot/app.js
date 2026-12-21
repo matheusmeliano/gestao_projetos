@@ -526,6 +526,7 @@ function pastaEstado() {
   const p=find(pastas,aberta), cabecalho=$('cabecalho-pasta');
   $('biblioteca').classList.toggle('pasta',!!p);
   cabecalho.hidden=!p;
+  $('acoes-pasta').hidden=!(writer() && p);
   marcarMenuAtivo();
   if (!p) return;
   const pai=p.paiId!=null?find(pastas,p.paiId):null, s=find(subs,p.subgrupoId), g=s && find(grupos,s.grupoId);
@@ -1225,7 +1226,7 @@ function areaGerenciamento() {
 function fecharMenuCtx() {
   if (menuCtx.hidden) return;
   menuCtx.hidden=true; menuArea=null; menuCtx.style.left=menuCtx.style.top='';
-  $('acoes-subgrupo').setAttribute('aria-expanded','false');
+  for (const id of ['acoes-subgrupo','acoes-pasta']) $(id).setAttribute('aria-expanded','false');
 }
 function abrirMenuCtx(x,y,area) {
   menuArea=area; menuCtx.hidden=false;
@@ -1243,17 +1244,21 @@ pagina.addEventListener('contextmenu',e=>{
   e.preventDefault();
   abrirMenuCtx(e.clientX,e.clientY,area);
 });
-$('acoes-subgrupo').addEventListener('click',e=>{
-  e.stopPropagation();
-  if (!menuCtx.hidden) return void fecharMenuCtx();
-  if (!writer() || !me) return;
-  const area=areaGerenciamento();
-  if (!area || area.secao!=='subgrupo') return;
-  const r=e.currentTarget.getBoundingClientRect();
-  abrirMenuCtx(r.right,r.bottom+6,area);
-  e.currentTarget.setAttribute('aria-expanded','true');
-});
-document.addEventListener('pointerdown',e=>{ if (!menuCtx.hidden && !menuCtx.contains(e.target) && !e.target.closest?.('#acoes-subgrupo')) fecharMenuCtx(); },true);
+function ligarBotaoAcoes(id,secao) {
+  $(id).addEventListener('click',e=>{
+    e.stopPropagation();
+    if (!menuCtx.hidden) return void fecharMenuCtx();
+    if (!writer() || !me) return;
+    const area=areaGerenciamento();
+    if (!area || area.secao!==secao) return;
+    const r=e.currentTarget.getBoundingClientRect();
+    abrirMenuCtx(r.right,r.bottom+6,area);
+    e.currentTarget.setAttribute('aria-expanded','true');
+  });
+}
+ligarBotaoAcoes('acoes-subgrupo','subgrupo');
+ligarBotaoAcoes('acoes-pasta','biblioteca');
+document.addEventListener('pointerdown',e=>{ if (!menuCtx.hidden && !menuCtx.contains(e.target) && !e.target.closest?.('#acoes-subgrupo,#acoes-pasta')) fecharMenuCtx(); },true);
 document.addEventListener('scroll',fecharMenuCtx,true);
 window.addEventListener('resize',fecharMenuCtx);
 document.addEventListener('keydown',e=>{
