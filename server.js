@@ -407,7 +407,8 @@ const foraDoCadeado=coluna=>' AND '+coluna+' NOT IN (SELECT id FROM dbo.PastasBl
   s.json(await query("SELECT d.id,d.titulo,d.subgrupoId,d.pastaId,d.arquivado,d.trancado,d.nomeArquivo,d.dataUltimoAcesso,CAST(CASE WHEN DATALENGTH(d.arquivo)>0 THEN 1 ELSE 0 END AS bit) AS temArquivo"+docs+(ocultos?'':' AND d.arquivado=@a')+(visaoArquivados?'':herancaDePasta(podeArquivar))+foraDoCadeado('d.pastaId')+" AND (d.trancado=0 OR d.trancadoPor=@me) AND (@q='' OR CHARINDEX(@q,d.titulo)>0) ORDER BY d.titulo,d.id",{base:r.base,q,a:visaoArquivados,me:r.me.id}));});
 // Modal "Informações": situação atual do item e trilha de auditoria (publicação, última alteração e último acesso).
 // O alvo da auditoria segue o formato "<coleção> <id>" (ex.: "pastas 11", "documentos 1025, 1026").
-const alvoAuditoria="CHARINDEX(','+CONVERT(nvarchar(20),@id)+',',','+REPLACE(a.alvo,' ','')+',')>0";
+// Descarta o nome da coleção ("documentos ", "pastas ") e procura o id como item da lista "1025" ou "1025, 1026".
+const alvoAuditoria="CHARINDEX(','+CONVERT(nvarchar(20),@id)+',', ','+REPLACE(LTRIM(SUBSTRING(a.alvo,CHARINDEX(' ',a.alvo+' '),8000)),' ','')+',')>0";
 const atorAuditoria="COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),a.ator) AS ator";
 const trilhaAuditoria=" FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(a.ator,CHARINDEX(' ',a.ator+' ')-1)) WHERE a.baseId=@base AND ";
 api.get('/informacoes',async(r,s)=>{
