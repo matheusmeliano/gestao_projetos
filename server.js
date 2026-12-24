@@ -621,9 +621,10 @@ async function resolverDestino(tx,base,nomes){
  app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547,50001].includes(err.number)?409:err.status||500;s.status(code).end();});return app;
 }
 async function main(){if(process.argv[2]==='bootstrap-admin'){try{await bootstrap(...process.argv.slice(3));}finally{if(pool)await (await pool).close();}return;}
- const host=env.GP_HOST||'127.0.0.1',port=Number(env.GP_PORT||3000),secure=Boolean(env.GP_TLS_CERT&&env.GP_TLS_KEY);
- if(!secure&&(env.GP_TLS_CERT||env.GP_TLS_KEY||env.NODE_ENV==='production'||!['127.0.0.1','::1'].includes(host)))throw Error('HTTPS obrigatório para implantação.');
- const app=application(secure),server=secure?require('node:https').createServer({cert:readFileSync(env.GP_TLS_CERT),key:readFileSync(env.GP_TLS_KEY)},app):require('node:http').createServer(app);
+ // TLS aceita certificado no formato PEM (GP_TLS_CERT + GP_TLS_KEY) ou no formato PFX do Windows (GP_TLS_PFX + GP_TLS_PFX_PASS).
+ const host=env.GP_HOST||'127.0.0.1',port=Number(env.GP_PORT||3000),pfx=env.GP_TLS_PFX,cert=env.GP_TLS_CERT,key=env.GP_TLS_KEY,secure=Boolean(pfx||(cert&&key));
+ if(!secure&&(pfx||cert||key||env.NODE_ENV==='production'||!['127.0.0.1','::1'].includes(host)))throw Error('HTTPS obrigatório para implantação.');
+ const app=application(secure),server=secure?require('node:https').createServer(pfx?{pfx:readFileSync(pfx),passphrase:env.GP_TLS_PFX_PASS||''}:{cert:readFileSync(cert),key:readFileSync(key)},app):require('node:http').createServer(app);
  server.listen(port,host,()=>console.log(`Portal: ${secure?'https':'http'}://${host.includes(':')?'['+host+']':host}:${server.address().port}/`));}
 module.exports={application,bootstrap};
 if(require.main===module)main().catch(()=>{console.error('Não foi possível iniciar ou executar o comando. Verifique argumentos, terminal e configuração.');process.exitCode=1;});
