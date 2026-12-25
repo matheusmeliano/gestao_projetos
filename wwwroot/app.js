@@ -18,6 +18,21 @@ const notice = text => {
   if (text) avisoTimer = setTimeout(() => notice(''), 10000);
 };
 $('aviso-fechar').addEventListener('click', () => notice(''));
+// Aviso de renovação do certificado do portal: exclusivo de superadministrador e administradores.
+// Fechar esconde apenas nesta visita — nada é gravado, então o aviso volta ao recarregar a página
+// (e no dia seguinte) enquanto o certificado não for renovado.
+async function alertaCertificado() {
+  const caixa = $('aviso-certificado'); caixa.hidden = true;
+  if (me?.perfil !== 'Administrador') return;
+  let dados; try { dados = await api('aviso-certificado'); } catch { return; }
+  const {venceEm, dias} = dados?.aviso ?? {};
+  if (!venceEm) return;
+  const data = new Date(venceEm).toLocaleDateString('pt-BR');
+  const quando = dias > 0 ? `vence em ${data} (${dias} ${dias === 1 ? 'dia' : 'dias'})` : `venceu em ${data}`;
+  $('aviso-certificado-texto').textContent = `Certificado de segurança do portal ${quando}. Renove o certificado e redistribua-o antes do vencimento para evitar avisos de segurança aos usuários.`;
+  caixa.hidden = false;
+}
+$('aviso-certificado-fechar').addEventListener('click', () => { $('aviso-certificado').hidden = true; });
 const messages = new WeakMap();
 function uiError(text, status) {
   const err = new Error();
@@ -1087,6 +1102,7 @@ async function openPortal() {
 }
 async function enterPortal() {
   renderIdentity();
+  alertaCertificado();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
   $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false;
   const s=takeState();

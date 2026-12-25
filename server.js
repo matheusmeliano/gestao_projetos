@@ -1,6 +1,6 @@
 'use strict';
 const express=require('express'), sql=require('mssql'), path=require('node:path');
-const {randomBytes}=require('node:crypto'), {readFileSync}=require('node:fs'), {deflateRawSync}=require('node:zlib');
+const {randomBytes,X509Certificate}=require('node:crypto'), {readFileSync}=require('node:fs'), {deflateRawSync}=require('node:zlib');
 const {hash,verify,readPassword}=require('./identity');
 const isEmail=require('validator/lib/isEmail');
 const env=process.env, admin='Administrador', gestor='Gestor';
@@ -9,6 +9,8 @@ const email=s=>text(s,254)&&isEmail(s.trim(),{require_tld:false});
 const protectedEmail='projetoswaybrasil@gmail.com';
 const password=s=>typeof s==='string' && s.length>=12 && s.length<=256;
 const positive=n=>Number.isInteger(n)&&n>0&&n<=2147483647;
+// Antecedência, em dias, do aviso de renovação do certificado exibido a superadministrador e administradores.
+const avisoCertificadoDias=30;
 function fail(status){throw Object.assign(new Error(),{status});}
 // Cabeçalho de nome de arquivo preservando acentos: valor ASCII para compatibilidade e filename* (RFC 5987) em UTF-8.
 const anexo=(nome,tipo='attachment')=>{const limpo=String(nome).replace(/["\\\r\n]/g,'_');const ascii=limpo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'_');return tipo+'; filename="'+ascii+'"; filename*=UTF-8\'\''+encodeURIComponent(limpo).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());};
@@ -88,7 +90,16 @@ function zip(itens){
  partes.push(fim);
  return Buffer.concat(partes);
 }
-function application(secure){
+// Certificado que o HTTPS realmente serve: é a fonte da validade usada no aviso de renovação.
+// Aceita as mesmas opções do createServer (PEM ou PFX) e devolve null quando não for possível lê-lo.
+function certificadoEmUso(opcoes){
+ if(!opcoes)return null;
+ try{
+  const der=require('node:tls').createSecureContext(opcoes).context.getCertificate();
+  return der?.length?new X509Certificate(der):null;
+ }catch{return null;}
+}
+function application(secure,certificado){
  const app=express(), api=express.Router(), sessions=new Map(), ttl=4*3600000;
  const cookie=secure?'__Host-gp':'gp-dev', options={httpOnly:true,sameSite:'strict',secure,path:'/'};
  setInterval(()=>{for(const [k,s] of sessions)if(s.until<=Date.now())sessions.delete(k);},60000).unref();
@@ -129,6 +140,12 @@ function application(secure){
  api.get('/me',async(r,s)=>{
   const [row]=await query('SELECT nomePreferido FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});if(!row)fail(401);
   s.json({...r.me,nomePreferido:row.nomePreferido});
+ });
+ // Aviso de renovação do certificado: restrito a superadministrador e administradores e devolvido apenas
+ // quando a validade está próxima. Não há registro de "ciência": enquanto o certificado não for renovado o aviso reaparece.
+ api.get('/aviso-certificado',roles(admin),(r,s)=>{
+  const dias=certificado?Math.ceil((certificado.validToDate-Date.now())/86400000):null;
+  s.json({aviso:dias!==null&&dias<=avisoCertificadoDias?{venceEm:certificado.validToDate.toISOString(),dias}:null});
  });
  // Foto de perfil: lida por qualquer sessão autenticada e alterável até pela conta protegida.
  const fotoMax=2*1024*1024;
@@ -624,7 +641,8 @@ async function main(){if(process.argv[2]==='bootstrap-admin'){try{await bootstra
  // TLS aceita certificado no formato PEM (GP_TLS_CERT + GP_TLS_KEY) ou no formato PFX do Windows (GP_TLS_PFX + GP_TLS_PFX_PASS).
  const host=env.GP_HOST||'127.0.0.1',port=Number(env.GP_PORT||3000),pfx=env.GP_TLS_PFX,cert=env.GP_TLS_CERT,key=env.GP_TLS_KEY,secure=Boolean(pfx||(cert&&key));
  if(!secure&&(pfx||cert||key||env.NODE_ENV==='production'||!['127.0.0.1','::1'].includes(host)))throw Error('HTTPS obrigatório para implantação.');
- const app=application(secure),server=secure?require('node:https').createServer(pfx?{pfx:readFileSync(pfx),passphrase:env.GP_TLS_PFX_PASS||''}:{cert:readFileSync(cert),key:readFileSync(key)},app):require('node:http').createServer(app);
+ const tlsOpts=secure?(pfx?{pfx:readFileSync(pfx),passphrase:env.GP_TLS_PFX_PASS||''}:{cert:readFileSync(cert),key:readFileSync(key)}):null;
+ const app=application(secure,certificadoEmUso(tlsOpts)),server=secure?require('node:https').createServer(tlsOpts,app):require('node:http').createServer(app);
  server.listen(port,host,()=>console.log(`Portal: ${secure?'https':'http'}://${host.includes(':')?'['+host+']':host}:${server.address().port}/`));}
 module.exports={application,bootstrap};
 if(require.main===module)main().catch(()=>{console.error('Não foi possível iniciar ou executar o comando. Verifique argumentos, terminal e configuração.');process.exitCode=1;});
