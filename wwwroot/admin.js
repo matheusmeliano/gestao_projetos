@@ -56,7 +56,9 @@
 
     const cabecalho = el('div'), menu = el('div'), panel = el('section'), titulo = el('h2', 'Administração');
     cabecalho.className = 'cabecalho-conta';
-    const voltar = button('Voltar', () => onConta());
+    // O botão volta para a página anterior: dentro de uma aba retorna ao menu da Administração;
+    // no menu, retorna para Minha conta.
+    const voltar = button('Voltar', () => active >= 0 ? showMenu() : onConta());
     voltar.className = 'botao-voltar';
     voltar.setAttribute('aria-label', 'Voltar para Minha conta');
     voltar.prepend(svg('M15 6l-6 6 6 6', 18));
@@ -401,6 +403,7 @@
       panel.hidden = true;
       menu.hidden = false;
       titulo.textContent = 'Administração';
+      voltar.setAttribute('aria-label', 'Voltar para Minha conta');
       onTab(null);
     }
     async function load(i, pagina = 1) {
@@ -409,6 +412,7 @@
       menu.hidden = true;
       panel.hidden = false;
       titulo.textContent = titles[i];
+      voltar.setAttribute('aria-label', 'Voltar para Administração');
       onTab(titles[i]);
       panel.setAttribute('aria-label', titles[i]);
       panel.textContent = 'Carregando…';
