@@ -249,12 +249,6 @@ function application(secure,certificado){
   const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria WHERE baseId=@base ORDER BY dia DESC',{tz,base:r.base});
   s.json({registros:rows.slice(0,20),temMais:rows.length>20,total,dias:dias.map(d=>d.dia)});
  });
- api.delete('/auditoria',superOnly,...json,async(r,s)=>{
-  const {de,ate}=r.body;
-  if(typeof de!=='string'||typeof ate!=='string'||!isoData.test(de)||!isoData.test(ate)||de>=ate)fail(400);
-  const rows=await query('DELETE dbo.Auditoria OUTPUT deleted.id WHERE baseId=@base AND dataHora>=CONVERT(datetime2,@de,126) AND dataHora<CONVERT(datetime2,@ate,126)',{de,ate,base:r.base});
-  s.json({excluidos:rows.length});
- });
  api.get('/conta',(r,s)=>showUser(sessions.get(r.token).id,s));
  api.put('/conta/senha',...json,async(r,s)=>{
   const {senhaAtual,novaSenha}=r.body,id=sessions.get(r.token).id;

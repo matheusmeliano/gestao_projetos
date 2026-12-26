@@ -346,30 +346,9 @@
         filtroAuditoria = {de:filtro.de.value, ate:filtro.ate.value};
         load(2, 1);
       });
-      const limpeza = bloco('Excluir registros', 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', 'excluir');
-      const {de, ate} = periodo(limpeza, true, {de:'', ate:''});
-      const limpar = el('button', 'Limpar');
-      limpar.type = 'submit';
-      limpar.disabled = !(dias ?? []).length;
-      limpeza.append(limpar);
-      limpeza.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (limpar.disabled || !de.value || !ate.value) return;
-        if (de.value > ate.value) { notice('A data inicial não pode ser posterior à data final.'); return; }
-        const formato = valor => valor.split('-').reverse().join('/');
-        if (!window.confirm(`Limpar os registros de auditoria de ${formato(de.value)} até ${formato(ate.value)}?\nEsta ação não pode ser desfeita.`)) return;
-        limpar.disabled = true;
-        const version = revision;
-        try {
-          const {excluidos = 0} = await api('auditoria', 'DELETE', {de:limite(de.value), ate:limite(ate.value, 1)}) ?? {};
-          if (version === revision && mounted()) { notice(`${excluidos} registro(s) de auditoria removido(s).`); await load(2, 1); }
-        } catch (err) { if (version === revision && mounted()) report(err); }
-        finally { limpar.disabled = false; }
-      });
       const paineis = el('div');
       paineis.className = 'auditoria-paineis';
-      // Limpar a trilha de auditoria é ação sensível: o bloco só aparece para o Super Administrador.
-      paineis.append(...(superAdmin ? [busca, limpeza] : [busca]));
+      paineis.append(busca);
       panel.append(paineis);
       const registro = el('div');
       registro.className = 'auditoria-registro';

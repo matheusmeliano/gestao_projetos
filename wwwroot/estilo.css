@@ -332,12 +332,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .auditoria-bloco{margin:0;padding:1rem 1.25rem 1.25rem;border:1px solid #d4dfeb;border-radius:.75rem;background:white;box-shadow:0 1px 2px rgba(16,62,105,.05)}
 .auditoria-bloco > strong{flex:0 0 100%;display:flex;align-items:center;gap:.55rem;margin:0 0 .35rem;color:#123e69;font-size:1.05rem}
 .auditoria-bloco > strong svg{flex:none}
-.auditoria-bloco.excluir > strong{color:#a52327}
 .auditoria-bloco label{flex:1 1 7rem;font-weight:500;color:#425d75}
 .auditoria-bloco select{min-width:0}
 .auditoria-bloco button{flex:none}
-.auditoria-bloco.excluir button{background:#a52327;border-color:#a52327}
-.auditoria-bloco.excluir button:hover:not(:disabled){background:#83191d}
 .auditoria-registro{margin:0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
 .auditoria-registro table{width:100%;border-collapse:collapse;font-size:.95rem}
 .auditoria-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem 1.25rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
