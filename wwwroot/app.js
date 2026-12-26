@@ -997,7 +997,7 @@ async function navigate(v,d=null,initialTab) {
   }
   if (v==='admin') {
     const container=$('admin');
-    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me,initialTab,onHierarquia:()=>hierarchy(),onTab:tab=>{adminTab=tab; breadcrumb(tab);}}); else notice('Módulo administrativo indisponível.');
+    if (typeof window.renderAdmin==='function') await window.renderAdmin(container,{api,notice,report,sessao:me,initialTab,onHierarquia:()=>hierarchy(),onTab:tab=>{adminTab=tab; breadcrumb(tab);},onConta:()=>navigate('conta')}); else notice('Módulo administrativo indisponível.');
   }
   anexosRender();
 }

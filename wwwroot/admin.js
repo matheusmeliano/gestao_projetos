@@ -45,7 +45,7 @@
     form.append(label);
     return input;
   }
-  window.renderAdmin = function (container, {api, notice, report, sessao, onTab, initialTab, onHierarquia}) {
+  window.renderAdmin = function (container, {api, notice, report, sessao, onTab, initialTab, onHierarquia, onConta}) {
     if (sessao?.perfil !== 'Administrador') {
       container.replaceChildren(el('p', 'Acesso restrito a administradores.'));
       return;
@@ -56,7 +56,11 @@
 
     const cabecalho = el('div'), menu = el('div'), panel = el('section'), titulo = el('h2', 'Administração');
     cabecalho.className = 'cabecalho-conta';
-    cabecalho.append(titulo);
+    const voltar = button('Voltar', () => onConta());
+    voltar.className = 'botao-voltar';
+    voltar.setAttribute('aria-label', 'Voltar para Minha conta');
+    voltar.prepend(svg('M15 6l-6 6 6 6', 18));
+    cabecalho.append(voltar, titulo);
     menu.className = 'cartoes-conta cartoes-admin';
     menu.id = prefix + '-menu';
     panel.id = prefix + '-painel';
