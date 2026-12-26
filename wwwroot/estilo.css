@@ -621,7 +621,7 @@ body:has(#modal-previa[open]) main{overflow:hidden}
 /* ===================== Tema escuro ===================== */
 html[data-tema=escuro]{
   --fundo-pagina:#17191b;--fundo-cartao:#202325;--fundo-suave:#2a2e31;--borda:#3a3f44;--borda-suave:#30343a;
-  --texto:#e3e5e8;--texto-suave:#a4a9b0;--titulo:#f1f2f4;
+  --texto:#e3e5e8;--texto-suave:#b2b8bf;--titulo:#f1f2f4;
   color-scheme:dark;
 }
 html[data-tema=escuro] body{background:var(--fundo-pagina);color:var(--texto)}
@@ -752,7 +752,7 @@ html[data-tema=escuro] .previa-estado-titulo{color:var(--titulo)}
 html[data-tema=escuro] dialog{background:var(--fundo-cartao);color:var(--texto)}
 html[data-tema=escuro] :is(#modal-filtros,#modal-pasta,#modal-renomear,#modal-envio,#modal-informacoes,#modal-previa)::backdrop{background:rgba(0,0,0,.65)}
 html[data-tema=escuro] #modal-nome::backdrop{background:#17191b}
-html[data-tema=escuro] :is(.local-pasta,.local-envio,.local-informacoes,.previa-estado-texto){color:var(--texto-suave)}
+html[data-tema=escuro] :is(#modal-pasta .local-pasta,#modal-envio .local-envio,#modal-informacoes .local-informacoes,.previa-estado-texto){color:var(--texto-suave)}
 html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa){color:var(--texto)}
 html[data-tema=escuro] #fechar-filtros{background:#2a2e31}
 html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa):hover{background:#33373b}
@@ -760,6 +760,24 @@ html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fe
 html[data-tema=escuro] #acesso{color:var(--titulo)}
 html[data-tema=escuro] #titulo-login{color:var(--titulo)}
 html[data-tema=escuro] #acesso .entrada p{color:var(--texto-suave)}
+/* Contraste: as regras do tema claro escopadas por ID (ex.: #biblioteca ... .lista-vazio) venciam
+   o bloco escuro por especificidade, deixando textos no azul-acinzentado apagado. Reforçamos aqui. */
+html[data-tema=escuro] small{color:var(--texto-suave)}
+html[data-tema=escuro] #base-seletor select{background-color:#1a1d1f;color:var(--texto);border-color:#3c4146}
+html[data-tema=escuro] #biblioteca :is(#lista,#lista-recentes) .lista-vazio{color:var(--texto-suave)}
+html[data-tema=escuro] :is(#lista,#lista-subgrupo,#lista-recentes) li .item-acoes{background:var(--fundo-suave);border-color:var(--borda)}
+html[data-tema=escuro] :is(#lista,#lista-subgrupo,#lista-recentes) li .item-contagem{background:#3a2f12;border-color:#5a4a1e;color:#e9c168}
+html[data-tema=escuro] :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .acao-documento{color:#93b8e0}
+html[data-tema=escuro] :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .acao-documento:hover{background:#33373b;color:#fff}
+html[data-tema=escuro] :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .item-acoes .acao-documento{color:var(--texto)}
+html[data-tema=escuro] .detalhe-acoes .acao-documento{background:var(--fundo-suave);color:#93b8e0}
+html[data-tema=escuro] .detalhe-acoes .acao-documento:hover{background:#33373b;color:#b7d4f2}
+html[data-tema=escuro] #login #ver-senha{color:#93b8e0}
+html[data-tema=escuro] .combo-vazio{color:var(--texto-suave)}
+html[data-tema=escuro] #destino-arquivo .atalho-criar-pasta{color:var(--texto-suave)}
+html[data-tema=escuro] :is(#erro-pasta,#erro-renomear,#erro-nome,#erro-informacoes){color:#f0a0a0}
+html[data-tema=escuro] #menu button[aria-current=page]{background:#2a2e31;color:#93b8e0}
+html[data-tema=escuro] #menu button[aria-current=page]:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 @supports (appearance: base-select){
   html[data-tema=escuro] select{background-image:none}
   html[data-tema=escuro] ::picker(select){border-color:#3c4146;background:var(--fundo-suave)}
