@@ -260,6 +260,9 @@ function application(secure,certificado){
  api.put('/conta/senha',...json,async(r,s)=>{
   const {novaSenha}=r.body,id=sessions.get(r.token).id;
   if(!password(novaSenha))fail(400);
+  const [row]=await query('SELECT senhaHash FROM dbo.Usuarios WHERE id=@id',{id});if(!row)fail(404);
+  // A nova senha precisa ser diferente da atual: a repetição da senha em uso é recusada.
+  if(await verify(novaSenha,row.senhaHash))return s.status(409).json({codigo:'SENHA_ATUAL',mensagem:'A nova senha deve ser diferente da senha atual.'});
   const rows=await query('UPDATE dbo.Usuarios SET senhaHash=@h,trocarSenha=0 OUTPUT inserted.id WHERE id=@id',{id,h:await hash(novaSenha)});if(!rows.length)fail(404);
   revoke(id,r.token);s.status(204).end();
  });

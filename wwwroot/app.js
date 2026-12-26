@@ -250,6 +250,7 @@ function erroResposta(path,method,status,corpo) {
     return Object.assign(uiError(corpo.mensagem, 409), {mensagemNome:corpo.mensagem});
   }
   if (status === 409 && corpo?.codigo === 'ITEM_RESTRITO' && typeof corpo.mensagem === 'string') return uiError(corpo.mensagem, 409);
+  if (status === 409 && corpo?.codigo === 'SENHA_ATUAL' && typeof corpo.mensagem === 'string') return uiError(corpo.mensagem, 409);
   if (status === 401 && me) location.reload();
   const err = uiError(status === 401 ? (path === 'login' ? 'E-mail ou senha incorretos.' : 'Entre novamente.') : status === 403 ? (path === 'login' && corpo?.erro ? corpo.erro : 'Seu perfil não tem permissão para esta ação.') : `Não foi possível concluir a solicitação (HTTP ${status}).`, status);
   err.body = corpo;
