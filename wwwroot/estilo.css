@@ -437,7 +437,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .lixeira-registro{margin:1.25rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
 .lixeira-registro table{width:100%;border-collapse:collapse;font-size:.95rem}
 .lixeira-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem .85rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
-.lixeira-registro tbody td{padding:.75rem .85rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;vertical-align:middle;white-space:nowrap}
+.lixeira-registro tbody td{padding:.75rem .85rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;vertical-align:middle;overflow-wrap:anywhere}
 .lixeira-registro tbody tr:nth-child(even){background:#f7fbff}
 .lixeira-registro tbody tr:hover{background:#eef5fc}
 .lixeira-registro tbody td:first-child{font-weight:650;color:#123e69}
