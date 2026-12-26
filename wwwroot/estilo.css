@@ -344,10 +344,10 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #aviso-senha button:hover:not(:disabled){background:#83191d;color:white}
 #admin{overflow:visible}
 #admin > section{background:none;border:0;padding:0;margin:0}
-#admin form.form-usuario{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem 1.25rem;align-items:end;margin:0 0 1.5rem}
+#admin form.form-usuario{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem 1.25rem;align-items:end;margin:1.75rem 0 1.5rem}
 #admin form.form-usuario > h3{grid-column:1/-1;margin:0}
 #admin form.form-usuario > .campo-bases,#admin form.form-usuario > button{grid-column:1/-1}
-#admin form.form-usuario > button{justify-self:start;min-width:11rem}
+#admin form.form-usuario > button{justify-self:end;min-width:11rem}
 .titulo-usuarios{display:flex;align-items:center;gap:.6rem;margin:1.75rem 0 0}
 .titulo-usuarios h3{margin:0}
 .botao-novo-usuario{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.1rem;height:2.1rem;min-width:0;min-height:0;padding:0;font-size:1.4rem;font-weight:600;line-height:1;border-radius:.55rem}
