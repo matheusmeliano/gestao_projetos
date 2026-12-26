@@ -332,7 +332,9 @@
         if (superAdmin || row.perfil !== 'Administrador') {
           const editar = button('', () => edit(row));
           const rotuloEditar = 'Editar ' + (row.nomePreferido || row.email);
-          editar.append(svg('m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4'));
+          const textoEditar = el('span', 'Editar');
+          textoEditar.className = 'usuario-acao-rotulo';
+          editar.append(svg('m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4'), textoEditar);
           editar.setAttribute('aria-label', rotuloEditar);
           editar.title = rotuloEditar;
           acoes.append(editar);
@@ -352,7 +354,9 @@
           });
           remove.className = 'usuario-excluir';
           const rotuloExcluir = 'Excluir ' + row.email;
-          remove.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'));
+          const textoExcluir = el('span', 'Excluir');
+          textoExcluir.className = 'usuario-acao-rotulo';
+          remove.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'), textoExcluir);
           remove.setAttribute('aria-label', rotuloExcluir);
           remove.title = rotuloExcluir;
           acoes.append(remove);
