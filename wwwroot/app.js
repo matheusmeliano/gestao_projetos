@@ -1158,6 +1158,15 @@ listen($('login'),'submit',async()=>{
   await openPortal();
 });
 listen($('sair'),'click',async()=>{ await api('logout','POST'); me=null; location.reload(); });
+// Tema claro/escuro: a escolha fica guardada no navegador e vale para as próximas visitas.
+const temaChave='gp:tema', temaSwitch=$('tema-escuro');
+function aplicarTema(escuro) {
+  document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+  temaSwitch.checked = escuro;
+  try { localStorage.setItem(temaChave, escuro ? 'escuro' : 'claro'); } catch {}
+}
+aplicarTema(document.documentElement.dataset.tema === 'escuro');
+temaSwitch.addEventListener('change', () => aplicarTema(temaSwitch.checked));
 listen($('busca-topo'),'submit',async()=>{
   qf='termo-topo'; q=$('termo-topo').value.trim();
   if (view==='biblioteca') await search(); else await navigate('biblioteca');
