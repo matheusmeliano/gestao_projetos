@@ -140,8 +140,8 @@ function application(secure,certificado){
  if(!current||`${current.id} ${current.email}`!==session.actor||current.perfil!==session.me.perfil||current.setorId!==session.me.setorId||(!session.me.superAdmin&&current.baseOk<1)||!sessions.has(token)){sessions.delete(token);fail(401);}r.token=token;r.actor=session.actor;r.me=session.me;r.base=r.me.baseId;next();});
  const roles=(...allowed)=>(r,s,next)=>allowed.includes(r.me.perfil)?next():s.sendStatus(403);
  api.get('/me',async(r,s)=>{
-  const [row]=await query('SELECT nomePreferido FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});if(!row)fail(401);
-  s.json({...r.me,nomePreferido:row.nomePreferido});
+  const [row]=await query('SELECT nomePreferido,trocarSenha FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});if(!row)fail(401);
+  s.json({...r.me,nomePreferido:row.nomePreferido,trocarSenha:!!row.trocarSenha});
  });
  // Aviso de renovação do certificado: restrito a superadministrador e administradores e devolvido apenas
  // quando a validade está próxima. Não há registro de "ciência": enquanto o certificado não for renovado o aviso reaparece.
@@ -217,9 +217,9 @@ function application(secure,certificado){
   const h=await hash(senha),tx=(await connection()).transaction();await tx.begin();
   try{
    let row;
-   if(setorId===null) [row]=await txQuery(tx,"INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id VALUES(@n,@e,@h,@p,NULL)",{n:'',e:e.trim(),h,p:perfil});
+   if(setorId===null) [row]=await txQuery(tx,"INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId,trocarSenha) OUTPUT inserted.id VALUES(@n,@e,@h,@p,NULL,1)",{n:'',e:e.trim(),h,p:perfil});
    else {
-    [row]=await txQuery(tx,'INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId) OUTPUT inserted.id SELECT @n,@e,@h,@p,id FROM dbo.Setores WITH(HOLDLOCK) WHERE id=@s',{n:'',e:e.trim(),h,p:perfil,s:setorId});
+    [row]=await txQuery(tx,'INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId,trocarSenha) OUTPUT inserted.id SELECT @n,@e,@h,@p,id,1 FROM dbo.Setores WITH(HOLDLOCK) WHERE id=@s',{n:'',e:e.trim(),h,p:perfil,s:setorId});
     if(!row){await tx.rollback();return s.status(400).json({erro:'Setor não encontrado.'});}
    }
    for(const base of bases){if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@base',{base})).length){await tx.rollback();return s.status(400).json({erro:'Base não encontrada.'});}}
@@ -260,7 +260,7 @@ function application(secure,certificado){
  api.put('/conta/senha',...json,async(r,s)=>{
   const {novaSenha}=r.body,id=sessions.get(r.token).id;
   if(!password(novaSenha))fail(400);
-  const rows=await query('UPDATE dbo.Usuarios SET senhaHash=@h OUTPUT inserted.id WHERE id=@id',{id,h:await hash(novaSenha)});if(!rows.length)fail(404);
+  const rows=await query('UPDATE dbo.Usuarios SET senhaHash=@h,trocarSenha=0 OUTPUT inserted.id WHERE id=@id',{id,h:await hash(novaSenha)});if(!rows.length)fail(404);
   revoke(id,r.token);s.status(204).end();
  });
  api.put('/usuarios/:id/bases',superOnly,...json,async(r,s)=>{

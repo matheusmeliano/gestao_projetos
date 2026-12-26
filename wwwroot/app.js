@@ -35,6 +35,10 @@ async function alertaCertificado() {
   caixa.hidden = false;
 }
 $('aviso-certificado-fechar').addEventListener('click', () => { $('aviso-certificado').hidden = true; });
+// Troca obrigatória da senha no primeiro acesso: o aviso permanece em todas as telas, não pode ser
+// dispensado e só desaparece quando a senha é alterada (o backend zera a marca nesse momento).
+function avisoTrocarSenha() { $('aviso-senha').hidden = me?.trocarSenha !== true; }
+listen($('alterar-senha-aviso'), 'click', () => { if (view !== 'configuracoes') navigate('configuracoes'); $('senha').elements.novaSenha.focus(); });
 const messages = new WeakMap();
 function uiError(text, status) {
   const err = new Error();
@@ -1150,6 +1154,7 @@ async function openPortal() {
 async function enterPortal() {
   renderIdentity();
   alertaCertificado();
+  avisoTrocarSenha();
   for (const b of buttons) b.hidden=!allowed(b.dataset.view);
   $('acesso').hidden=true; $('busca-topo').hidden=$('menu').hidden=$('portal').hidden=false;
   const s=takeState();
@@ -1556,7 +1561,7 @@ listen($('foto-remover'),'click',async()=>{
   await api('conta/foto','DELETE');
   me.temFoto=false; renderAvatar(); notice('Foto de perfil removida.');
 });
-listen($('senha'),'submit',async()=>{ if (view!=='configuracoes') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
+listen($('senha'),'submit',async()=>{ if (view!=='configuracoes') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); me.trocarSenha=false; avisoTrocarSenha(); notice('Senha alterada.'); });
 $('revalidar').addEventListener('click',()=>location.reload());
 openPortal().catch(err=>{
   if (me) return report(err);

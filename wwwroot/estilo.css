@@ -338,6 +338,10 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #aviso-certificado-texto{font-weight:600}
 #aviso-certificado-fechar{flex:none;min-height:0;padding:0 .45rem;background:transparent;border:0;color:#a52327;font-size:1.35rem;line-height:1;border-radius:.5rem;cursor:pointer}
 #aviso-certificado-fechar:hover:not(:disabled){background:#f3c9c9;color:#7c1a1d}
+#aviso-senha:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem;border-left:4px solid #a52327;background:#fbe3e3;color:#7c1a1d}
+#aviso-senha span{font-weight:600}
+#aviso-senha button{flex:none;background:#a52327;border-color:#a52327}
+#aviso-senha button:hover:not(:disabled){background:#83191d;color:white}
 #admin{overflow:visible}
 #admin > section{background:none;border:0;padding:0;margin:0}
 #admin form.form-usuario{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem 1.25rem;align-items:end;margin:0 0 1.5rem}
@@ -712,6 +716,7 @@ html[data-tema=escuro] :is(#setores .arvore-seta,#setores .arvore-abrir):hover{b
 /* Avisos e anexos */
 html[data-tema=escuro] #aviso:not([hidden]){background:#202327;border-left-color:#4a7fb5;color:var(--texto)}
 html[data-tema=escuro] #aviso-certificado:not([hidden]){background:#37191b;color:#f0b6b6}
+html[data-tema=escuro] #aviso-senha:not([hidden]){background:#37191b;color:#f0b6b6}
 html[data-tema=escuro] .banner-recentes{background:#202327;border-color:var(--borda);color:var(--titulo)}
 html[data-tema=escuro] .banner-recentes small{color:var(--texto-suave)}
 html[data-tema=escuro] .campo-bases{border-color:var(--borda)}
