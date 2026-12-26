@@ -597,7 +597,11 @@ async function resolverDestino(tx,base,nomes){
    DELETE d FROM dbo.Documentos d JOIN dbo.Subgrupos s ON s.id=d.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE d.id=@id AND t.baseId=@base`;
   const [row]=await query(lixeira,{id,base:r.base,ator:r.actor});
   if(!row)fail(404);s.json(row);});
- api.get('/lixeira',roles(admin,gestor),async(r,s)=>s.json(await query("SELECT l.id,l.tipo,l.nome,l.caminho,l.excluidoEm,(SELECT COUNT(*) FROM dbo.Lixeira x WHERE x.grupo=l.grupo AND x.raiz=0) AS itens,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),l.excluidoPor) AS usuario FROM dbo.Lixeira l LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(l.excluidoPor,CHARINDEX(' ',l.excluidoPor+' ')-1)) WHERE l.baseId=@base AND l.raiz=1 ORDER BY l.excluidoEm DESC,l.id DESC",{base:r.base})));
+ // Isolamento da Lixeira por usuário: cada um vê, restaura e exclui definitivamente apenas o que ele próprio excluiu,
+ // mesmo dividindo a mesma base com outros usuários. O ator é gravado como "<id> <email>"; comparar pelo id
+ // mantém o vínculo caso o e-mail mude depois.
+ const donoNaLixeira=coluna=>`TRY_CONVERT(int,LEFT(${coluna},CHARINDEX(' ',${coluna}+' ')-1))=@me`;
+ api.get('/lixeira',roles(admin,gestor),async(r,s)=>s.json(await query(`SELECT l.id,l.tipo,l.nome,l.caminho,l.excluidoEm,(SELECT COUNT(*) FROM dbo.Lixeira x WHERE x.grupo=l.grupo AND x.raiz=0) AS itens,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),l.excluidoPor) AS usuario FROM dbo.Lixeira l LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(l.excluidoPor,CHARINDEX(' ',l.excluidoPor+' ')-1)) WHERE l.baseId=@base AND l.raiz=1 AND ${donoNaLixeira('l.excluidoPor')} ORDER BY l.excluidoEm DESC,l.id DESC`,{base:r.base,me:r.me.id})));
  const pastaNaBase=(tx,sub,pastaId,base)=>txQuery(tx,'SELECT TOP(1) p.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@pastaId AND p.subgrupoId=@sub AND t.baseId=@base',{pastaId,sub,base});
  const pastaDestino=async(tx,sub,pastaId,base)=>{
   const [p]=await pastaNaBase(tx,sub,pastaId,base); if(p)return p.id;
@@ -609,7 +613,7 @@ async function resolverDestino(tx,base,nomes){
   const id=+r.params.id,base=r.base;
   const tx=(await connection()).transaction();await tx.begin();
   try{
-   const [item]=await txQuery(tx,'SELECT tipo,grupo,subgrupoId,paiId,nome,nomeArquivo,arquivo FROM dbo.Lixeira WITH(UPDLOCK) WHERE id=@id AND raiz=1 AND baseId=@base',{id,base});
+   const [item]=await txQuery(tx,`SELECT tipo,grupo,subgrupoId,paiId,nome,nomeArquivo,arquivo FROM dbo.Lixeira WITH(UPDLOCK) WHERE id=@id AND raiz=1 AND baseId=@base AND ${donoNaLixeira('excluidoPor')}`,{id,base,me:r.me.id});
    if(!item)fail(404);
    if(!(await txQuery(tx,'SELECT 1 AS ok FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE s.id=@sub AND t.baseId=@base',{sub:item.subgrupoId,base})).length)fail(409);
    if(item.tipo==='documento'){
@@ -635,8 +639,8 @@ async function resolverDestino(tx,base,nomes){
    s.status(204).end();
   }catch(err){await tx.rollback();throw err;}
  });
- api.delete('/lixeira/:id',roles(admin,gestor),async(r,s)=>{const rows=await query('DELETE l OUTPUT deleted.id FROM dbo.Lixeira l WHERE l.baseId=@base AND l.grupo=(SELECT x.grupo FROM dbo.Lixeira x WHERE x.id=@id AND x.raiz=1 AND x.baseId=@base)',{id:+r.params.id,base:r.base});if(!rows.length)fail(404);s.json({excluidos:rows.length});});
- api.delete('/lixeira',roles(admin,gestor),async(r,s)=>{const rows=await query('DELETE dbo.Lixeira OUTPUT deleted.id WHERE baseId=@base',{base:r.base});s.json({excluidos:rows.length});});
+ api.delete('/lixeira/:id',roles(admin,gestor),async(r,s)=>{const rows=await query(`DELETE dbo.Lixeira OUTPUT deleted.id WHERE baseId=@base AND grupo=(SELECT x.grupo FROM dbo.Lixeira x WHERE x.id=@id AND x.raiz=1 AND x.baseId=@base AND ${donoNaLixeira('x.excluidoPor')})`,{id:+r.params.id,base:r.base,me:r.me.id});if(!rows.length)fail(404);s.json({excluidos:rows.length});});
+ api.delete('/lixeira',roles(admin,gestor),async(r,s)=>{const rows=await query(`DELETE dbo.Lixeira OUTPUT deleted.id WHERE baseId=@base AND ${donoNaLixeira('excluidoPor')}`,{base:r.base,me:r.me.id});s.json({excluidos:rows.length});});
  app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547,50001].includes(err.number)?409:err.status||500;s.status(code).end();});return app;
 }
 async function main(){if(process.argv[2]==='bootstrap-admin'){try{await bootstrap(...process.argv.slice(3));}finally{if(pool)await (await pool).close();}return;}
