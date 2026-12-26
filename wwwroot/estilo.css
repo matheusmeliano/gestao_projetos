@@ -664,8 +664,9 @@ html[data-tema=escuro] #login #ver-senha:hover:not(:disabled){background:#2a2e31
 html[data-tema=escuro] #editar-nome{color:var(--texto-suave)}
 html[data-tema=escuro] #editar-nome:hover:not(:disabled){background:#2a2e31;color:#93b8e0}
 /* Botões secundários */
-html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#cancelar-nome,#cancelar-pasta,#cancelar-renomear){background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
+html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,#cancelar-nome,#cancelar-pasta,#cancelar-renomear){background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,#cancelar-nome,#cancelar-pasta,#cancelar-renomear):hover:not(:disabled){background:#33373b;color:#b7d4f2}
+html[data-tema=escuro] .botao-voltar{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .botao-voltar:hover:not(:disabled){background:#3a4046;color:#93b8e0}
 html[data-tema=escuro] .lixeira-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .lixeira-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
