@@ -231,8 +231,14 @@ function application(secure,certificado){
  const showUser=async(id,s)=>{const [row]=await query(users+' WHERE u.id=@id',{id});if(!row)fail(404);s.json(row);};
  const revoke=(id,keep)=>{for(const [token,v] of sessions)if(v.id===id&&token!==keep)sessions.delete(token);};
  const superOnly=(r,s,next)=>r.me.superAdmin?next():s.sendStatus(403);
- api.delete('/usuarios/:id',superOnly,async(r,s)=>{
+ api.delete('/usuarios/:id',roles(admin),async(r,s)=>{
   const id=+r.params.id;if(id===sessions.get(r.token).id)fail(403);
+ // Contas de administrador ficam sob o superadministrador: o administrador comum exclui apenas gestores e colaboradores.
+ if(!r.me.superAdmin){
+  const [alvo]=await query('SELECT perfil FROM dbo.Usuarios WHERE id=@id',{id});
+  if(!alvo)fail(404);
+  if(alvo.perfil===admin)return s.status(403).json({erro:'Somente o superadministrador pode excluir contas de administrador.'});
+ }
   const rows=await query('DELETE dbo.Usuarios OUTPUT deleted.id,deleted.email WHERE id=@id AND LOWER(LTRIM(RTRIM(email)))<>@protectedEmail',{id,protectedEmail});
   if(!rows.length)fail(404);revoke(id);s.status(204).end();
  });

@@ -289,7 +289,8 @@
         const li = el('li', [row.nomePreferido || 'Nome pendente',row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor',row.bases?.length ? 'Bases: ' + row.bases.map(b => b.nome).join(', ') : 'Sem base'].join(' — ') + ' ');
         // Contas de administrador ficam sob o superadministrador: o administrador comum não as edita.
         if (superAdmin || row.perfil !== 'Administrador') li.append(button('Editar ' + (row.nomePreferido || row.email), () => edit(row)));
-        if (superAdmin && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
+        // O administrador comum também exclui gestores e colaboradores; contas de administrador seguem restritas ao superadministrador.
+        if ((superAdmin || row.perfil !== 'Administrador') && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
           const remove = button('Excluir', async () => {
             const email = row.email?.trim();
             if (!email || window.prompt(`Para excluir ${row.nomePreferido || email}, digite o e-mail ${email}:`)?.trim() !== email) return;
