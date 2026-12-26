@@ -843,7 +843,6 @@ function fillDeleteTargets() {
     const s=find(subs,p.subgrupoId), n=documentosDaPasta(p.id); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${n?` (${n} documento(s) — irão para a Lixeira)`:''}`,'pasta:'+p.id)); }
   for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId); sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${p?' — Pasta: '+p.nome:''}`,'documento:'+d.id)); }
 }
-const rotuloLixeira=t=>t==='pasta'?'Pasta':'Documento';
 async function carregarLixeira() {
   const itens=await api('lixeira');
   if (view!=='lixeira') return;
@@ -853,7 +852,7 @@ async function carregarLixeira() {
   lista.hidden=!itens.length;
   if (!itens.length) return;
   const table=node('table',''), head=table.createTHead().insertRow();
-  for (const titulo of ['Item','Tipo','Caminho original','Data e hora','Usuário','Ações']) head.append(node('th',titulo));
+  for (const titulo of ['Item','Caminho original','Data e hora','Usuário','Ações']) head.append(node('th',titulo));
   const body=table.createTBody();
   for (const item of itens) {
     const linha=body.insertRow();
@@ -864,7 +863,7 @@ async function carregarLixeira() {
     const restaurar=acaoIcone('Restaurar',()=>restaurarItem(item));
     const apagar=acaoIcone('Excluir permanentemente',()=>excluirItem(item)); apagar.classList.add('acao-permanente');
     acoes.append(restaurar,apagar);
-    for (const valor of [nome,rotuloLixeira(item.tipo),item.caminho||'—',!Number.isNaN(data.getTime())?data.toLocaleString('pt-BR'):'—',item.usuario||'—',acoes]) {
+    for (const valor of [nome,item.caminho||'—',!Number.isNaN(data.getTime())?data.toLocaleString('pt-BR'):'—',item.usuario||'—',acoes]) {
       const td=linha.insertCell(); if (valor instanceof Node) td.append(valor); else td.textContent=valor;
     }
   }
