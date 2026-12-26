@@ -847,11 +847,10 @@ const rotuloLixeira=t=>t==='pasta'?'Pasta':'Documento';
 async function carregarLixeira() {
   const itens=await api('lixeira');
   if (view!=='lixeira') return;
-  const lista=$('lixeira-lista'), vazio=$('lixeira-vazio'), esvaziar=$('esvaziar-lixeira');
+  const lista=$('lixeira-lista'), vazio=$('lixeira-vazio');
   lista.replaceChildren();
   vazio.hidden=itens.length>0;
   lista.hidden=!itens.length;
-  esvaziar.disabled=!itens.length;
   if (!itens.length) return;
   const table=node('table',''), head=table.createTHead().insertRow();
   for (const titulo of ['Item','Tipo','Caminho original','Data e hora','Usuário','Ações']) head.append(node('th',titulo));
@@ -1227,12 +1226,6 @@ listen($('remocao'),'submit',async()=>{
   const s=subgrupoId!=null?find(subs,subgrupoId):null, g=s && find(grupos,s.grupoId);
   if (s) await abrirPaginaNo(g?.setorId ?? null,g?.id ?? null,s.id); else await navigate('biblioteca');
   notice('Item movido para a Lixeira.');
-});
-listen($('esvaziar-lixeira'),'click',async()=>{
-  if (!writer() || view!=='lixeira' || $('esvaziar-lixeira').disabled) return;
-  if (!confirm('Tem certeza de que deseja excluir permanentemente todos os itens da Lixeira? Esta ação é irreversível e não será possível recuperar os dados excluídos.')) return;
-  const r=await api('lixeira','DELETE');
-  await carregarLixeira(); notice(`${r?.excluidos ?? 0} item(ns) excluído(s) permanentemente.`);
 });
 const drop=$('rotuloArquivo'), pagina=document.querySelector('main');
 const envioAtivo=()=>view==='enviar'||!!envioModal;

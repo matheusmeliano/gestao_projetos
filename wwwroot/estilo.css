@@ -388,10 +388,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .auditoria-paginacao button{min-width:2.15rem;padding:.4rem .5rem}
   .auditoria-paginacao .paginacao-nav{padding:.4rem .6rem}
 }
-#lixeira #esvaziar-lixeira{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:.75rem}
-#lixeira #esvaziar-lixeira svg{fill:none;stroke:currentColor;flex:none}
-#lixeira #esvaziar-lixeira:hover:not(:disabled){background:#edf4fa}
-#lixeira #esvaziar-lixeira:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
 #lixeira-vazio{margin:1.25rem 0 0;padding:1.25rem;color:#495f75;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
 #detalhe{padding:0;overflow:hidden}
 .detalhe-topo{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1rem;padding:.75rem clamp(.9rem,2.5vw,1.25rem);background:linear-gradient(100deg,#f4f8fc,#e9f1f9);border-bottom:1px solid #dce7f2}
@@ -670,9 +666,8 @@ html[data-tema=escuro] #login #ver-senha:hover:not(:disabled){background:#2a2e31
 html[data-tema=escuro] #editar-nome{color:var(--texto-suave)}
 html[data-tema=escuro] #editar-nome:hover:not(:disabled){background:#2a2e31;color:#93b8e0}
 /* Botões secundários */
-html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#lixeira #esvaziar-lixeira,#foto-remover,#abrir-filtros,.botao-voltar,#excluir > button,#nova-pasta [data-page=arquivos],#cancelar-nome,#cancelar-pasta,#cancelar-renomear){background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
-html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#lixeira #esvaziar-lixeira,#foto-remover,#abrir-filtros,.botao-voltar,#excluir > button,#nova-pasta [data-page=arquivos],#cancelar-nome,#cancelar-pasta,#cancelar-renomear):hover:not(:disabled){background:#33373b;color:#b7d4f2}
-html[data-tema=escuro] #lixeira #esvaziar-lixeira:disabled{background:#23262a;color:#8b9096;border-color:#3a3f44}
+html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#excluir > button,#nova-pasta [data-page=arquivos],#cancelar-nome,#cancelar-pasta,#cancelar-renomear){background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
+html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#excluir > button,#nova-pasta [data-page=arquivos],#cancelar-nome,#cancelar-pasta,#cancelar-renomear):hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .lixeira-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .lixeira-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .lixeira-acoes button.acao-permanente{background:#a52327;color:#fff;border-color:#a52327}
