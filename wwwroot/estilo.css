@@ -26,7 +26,7 @@ main:has(#portal:not([hidden])){flex:1;min-height:0;display:flex;flex-direction:
 body:has(#acesso:not([hidden])){background:#eef3f9}
 #modal-nome{box-sizing:border-box;width:min(26rem,92vw);border:0;border-radius:.75rem;padding:1.5rem}
 #modal-nome::backdrop{background:#fff}
-#criar > h2{margin-bottom:.35rem}
+#criar .cabecalho-conta{margin-bottom:.5rem}
 #criar > p{margin:0;color:#495f75}
 #nova-pasta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;max-width:48rem;margin:1.5rem 0 0}
 #nova-pasta label{gap:.4rem}
@@ -114,15 +114,12 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-subgrupo{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1024px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-subgrupo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){#cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-subgrupo{grid-template-columns:minmax(0,1fr)}}
-#excluir:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:1rem}
-#excluir > h2{grid-column:1/-1;margin:0}
+#excluir:not([hidden]){display:grid;gap:1rem}
 #remocao{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;gap:1rem}
-@media(min-width:721px){#excluir{--largura-acao:clamp(7rem,12vw,13rem)}#excluir:not([hidden]),#remocao{grid-template-columns:minmax(0,1fr) var(--largura-acao)}}
+@media(min-width:721px){#excluir{--largura-acao:clamp(7rem,12vw,13rem)}#remocao{grid-template-columns:minmax(0,1fr) var(--largura-acao)}}
 #remocao button:not(:disabled){background:#a52327;color:white}
 #remocao button:hover:not(:disabled){background:#83191d}
-#excluir > button{background:white;color:#075599;border-color:#a3b9cd}
-#excluir > button:hover{background:#edf4fa}
-@media(max-width:720px){#excluir:not([hidden]),#remocao{grid-template-columns:minmax(0,1fr);gap:.75rem}}
+@media(max-width:720px){#remocao{grid-template-columns:minmax(0,1fr);gap:.75rem}}
 #enviar #doc{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
 #enviar #doc .acoes-envio{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:31;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;width:min(38rem,92vw);margin:0}
 body:has(#arquivos-escolhidos[hidden]) #enviar:not(.editando) #doc .acoes-envio{display:none}
@@ -137,10 +134,8 @@ body:has(#arquivos-escolhidos:not([hidden])) main,body:has(#enviar.editando) mai
 #nova-pasta .acoes-pasta{grid-column:1/-1;display:flex;gap:.75rem;padding-top:1rem;border-top:1px solid #d4dfeb}
 @media(min-width:721px){
   #nova-pasta{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end;gap:1rem}
-  #nova-pasta .acoes-pasta{grid-column:auto;display:grid;grid-template-columns:repeat(2,clamp(7rem,12vw,13rem));gap:1rem;padding:0;border:0}
+  #nova-pasta .acoes-pasta{grid-column:auto;display:grid;grid-template-columns:clamp(7rem,12vw,13rem);gap:1rem;padding:0;border:0}
 }
-#nova-pasta [data-page="arquivos"]{background:white;color:#075599;border-color:#a3b9cd}
-#nova-pasta [data-page="arquivos"]:hover{background:#edf4fa}
 @media(max-width:720px){#nova-pasta{grid-template-columns:minmax(0,1fr)}#nova-pasta .acoes-pasta{flex-direction:column}}
 #modal-nome h2{margin:0 0 1rem;line-height:1.25}
 #preferencia{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:none;margin:0;padding:0;gap:1rem;box-sizing:border-box}
@@ -669,8 +664,8 @@ html[data-tema=escuro] #login #ver-senha:hover:not(:disabled){background:#2a2e31
 html[data-tema=escuro] #editar-nome{color:var(--texto-suave)}
 html[data-tema=escuro] #editar-nome:hover:not(:disabled){background:#2a2e31;color:#93b8e0}
 /* Botões secundários */
-html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#excluir > button,#nova-pasta [data-page=arquivos],#cancelar-nome,#cancelar-pasta,#cancelar-renomear){background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
-html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#excluir > button,#nova-pasta [data-page=arquivos],#cancelar-nome,#cancelar-pasta,#cancelar-renomear):hover:not(:disabled){background:#33373b;color:#b7d4f2}
+html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#cancelar-nome,#cancelar-pasta,#cancelar-renomear){background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
+html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#cancelar-nome,#cancelar-pasta,#cancelar-renomear):hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .lixeira-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .lixeira-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .lixeira-acoes button.acao-permanente{background:#a52327;color:#fff;border-color:#a52327}
