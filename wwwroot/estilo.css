@@ -348,11 +348,14 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #admin form.form-usuario > h3{grid-column:1/-1;margin:0}
 #admin form.form-usuario > .campo-bases,#admin form.form-usuario > button{grid-column:1/-1}
 #admin form.form-usuario > button{justify-self:end;min-width:11rem}
+/* Mesmo arredondamento da pagina Enviar documento (.75rem) para todos os campos e botoes do usuario. */
+#admin form.form-usuario :is(input,select,button){border-radius:.75rem}
+#admin form.form-usuario :is(.campo-bases,.campo-bases label){border-radius:.75rem}
 .titulo-usuarios{display:flex;align-items:center;gap:.6rem;margin:1.75rem 0 0}
 .titulo-usuarios h3{margin:0}
-.botao-novo-usuario{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.1rem;height:2.1rem;min-width:0;min-height:0;padding:0;font-size:1.4rem;font-weight:600;line-height:1;border-radius:.55rem}
+.botao-novo-usuario{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.1rem;height:2.1rem;min-width:0;min-height:0;padding:0;font-size:1.4rem;font-weight:600;line-height:1;border-radius:.75rem}
 .lista-usuarios{list-style:none;margin:1.5rem 0 0;padding:0;display:grid;gap:1.1rem}
-.usuario-cartao{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;flex-wrap:wrap;margin:0;padding:1.15rem 1.4rem;border:1px solid #d4dfeb;border-radius:.7rem;background:#f8fbff}
+.usuario-cartao{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;flex-wrap:wrap;margin:0;padding:1.15rem 1.4rem;border:1px solid #d4dfeb;border-radius:.75rem;background:#f8fbff}
 .usuario-info{flex:1;min-width:14rem;display:grid;gap:.1rem}
 .usuario-nome{margin:0;font-size:1.1rem;color:#123e69}
 .usuario-email{margin:.15rem 0 0;color:#5a6b7d;font-size:.95rem;font-weight:400}
