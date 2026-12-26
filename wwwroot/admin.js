@@ -56,12 +56,7 @@
 
     const cabecalho = el('div'), menu = el('div'), panel = el('section'), titulo = el('h2', 'Administração');
     cabecalho.className = 'cabecalho-conta';
-    const acoes = el('div'), voltar = button('Voltar', () => showMenu());
-    acoes.className = 'acoes-conta';
-    voltar.id = prefix + '-voltar';
-    voltar.hidden = true;
-    acoes.append(voltar);
-    cabecalho.append(titulo, acoes);
+    cabecalho.append(titulo);
     menu.className = 'cartoes-conta cartoes-admin';
     menu.id = prefix + '-menu';
     panel.id = prefix + '-painel';
@@ -430,7 +425,6 @@
       revision++;
       active = -1;
       panel.hidden = true;
-      voltar.hidden = true;
       menu.hidden = false;
       titulo.textContent = 'Administração';
       onTab(null);
@@ -439,7 +433,6 @@
       const version = ++revision;
       active = i;
       menu.hidden = true;
-      voltar.hidden = ['Auditoria','Hierarquia'].includes(titles[i]);
       panel.hidden = false;
       titulo.textContent = titles[i];
       onTab(titles[i]);
