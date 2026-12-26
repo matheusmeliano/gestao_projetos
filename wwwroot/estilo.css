@@ -108,7 +108,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 .cartoes-nivel{margin:0 0 1.5rem}
 .cartoes-nivel strong,.cartoes-nivel small{max-width:100%;overflow-wrap:anywhere}
 .botao-voltar{display:inline-flex;align-items:center;gap:.4rem;flex:0 0 auto;padding:.45rem .85rem;background:white;color:#075599;font-weight:600;border:1px solid #c6d7e6;border-radius:.6rem}
-.botao-voltar:hover:not(:disabled){background:#e8f0f8}
+.botao-voltar:hover:not(:disabled){background:#e8f0f8;color:#075599}
 .botao-voltar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .indicador-lixeira{position:absolute;top:.8rem;right:.8rem;display:inline-flex;align-items:center;justify-content:center;min-width:2rem;height:2rem;padding:0 .55rem;border-radius:999px;background:#d32f2f;color:white;font-size:.95rem;font-weight:700;line-height:1}
 #cartoes-conta,#cartoes-arquivos,.cartoes-admin,#nivel-subgrupo{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -666,7 +666,7 @@ html[data-tema=escuro] #editar-nome:hover:not(:disabled){background:#2a2e31;colo
 /* Botões secundários */
 html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,.botao-voltar,#cancelar-nome,#cancelar-pasta,#cancelar-renomear){background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] :is(#configuracoes #sair,#admin .acoes-conta button,#foto-remover,#abrir-filtros,#cancelar-nome,#cancelar-pasta,#cancelar-renomear):hover:not(:disabled){background:#33373b;color:#b7d4f2}
-html[data-tema=escuro] .botao-voltar:hover:not(:disabled){background:#3a4046}
+html[data-tema=escuro] .botao-voltar:hover:not(:disabled){background:#3a4046;color:#93b8e0}
 html[data-tema=escuro] .lixeira-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .lixeira-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .lixeira-acoes button.acao-permanente{background:#a52327;color:#fff;border-color:#a52327}
