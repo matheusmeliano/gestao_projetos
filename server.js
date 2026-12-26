@@ -251,10 +251,9 @@ function application(secure,certificado){
  });
  api.get('/conta',(r,s)=>showUser(sessions.get(r.token).id,s));
  api.put('/conta/senha',...json,async(r,s)=>{
-  const {senhaAtual,novaSenha}=r.body,id=sessions.get(r.token).id;
-  if(typeof senhaAtual!=='string'||!senhaAtual.length||senhaAtual.length>256||!password(novaSenha))fail(400);
-  const [u]=await query('SELECT senhaHash FROM dbo.Usuarios WHERE id=@id',{id});if(!u||!await verify(senhaAtual,u.senhaHash))fail(403);
-  const rows=await query('UPDATE dbo.Usuarios SET senhaHash=@h OUTPUT inserted.id WHERE id=@id AND senhaHash COLLATE Latin1_General_100_BIN2=@old',{id,h:await hash(novaSenha),old:u.senhaHash});if(!rows.length)fail(409);
+  const {novaSenha}=r.body,id=sessions.get(r.token).id;
+  if(!password(novaSenha))fail(400);
+  const rows=await query('UPDATE dbo.Usuarios SET senhaHash=@h OUTPUT inserted.id WHERE id=@id',{id,h:await hash(novaSenha)});if(!rows.length)fail(404);
   revoke(id,r.token);s.status(204).end();
  });
  api.put('/usuarios/:id/bases',superOnly,...json,async(r,s)=>{
