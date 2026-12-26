@@ -1,6 +1,8 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id), doc = $('doc'), file = doc.elements.arquivo;
+// A saudação exibe nome e sobrenome: o nome de exibição só é aceito com pelo menos duas palavras.
+const nomeCompleto = v => typeof v === 'string' && v.trim().split(/\s+/).length > 1;
 $('ver-senha').addEventListener('click', e => {
   const field = $('senha-login'), show = field.type === 'password';
   field.type = show ? 'text' : 'password';
@@ -1069,6 +1071,9 @@ listen($('preferencia'),'submit',async()=>{
   if (!nomePreferido) {
     campoNome.setAttribute('aria-invalid','true'); erroNome.textContent='Informe um nome para exibição.'; campoNome.focus(); return;
   }
+  if (!nomeCompleto(nomePreferido)) {
+    campoNome.setAttribute('aria-invalid','true'); erroNome.textContent='Informe o nome e o sobrenome para exibição.'; campoNome.focus(); return;
+  }
   campoNome.readOnly=true; erroNome.textContent='';
   try {
     const saved=await api('conta/nome-preferido','PUT',{nomePreferido});
@@ -1105,7 +1110,7 @@ async function openPortal() {
   $('validacao').hidden=true;
   document.querySelector('main').hidden=document.querySelector('header').hidden=false;
   $('senha').hidden=!!me.contaProtegida;
-  if (!me.contaProtegida && !me.nomePreferido?.trim()) {
+  if (!me.contaProtegida && !nomeCompleto(me.nomePreferido)) {
     $('acesso').hidden=true; if (!modal.open) modal.showModal(); return;
   }
   await enterPortal();

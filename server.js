@@ -5,6 +5,8 @@ const {hash,verify,readPassword}=require('./identity');
 const isEmail=require('validator/lib/isEmail');
 const env=process.env, admin='Administrador', gestor='Gestor';
 const text=(s,n)=>typeof s==='string' && s.trim().length>0 && s.trim().length<=n;
+// Nome de exibição exige nome e sobrenome: a saudação mostra as duas partes, então uma palavra só não basta.
+const nomeCompleto=s=>text(s,160)&&s.trim().split(/\s+/).length>1;
 const email=s=>text(s,254)&&isEmail(s.trim(),{require_tld:false});
 const protectedEmail='projetoswaybrasil@gmail.com';
 const password=s=>typeof s==='string' && s.length>=12 && s.length<=256;
@@ -178,15 +180,15 @@ function application(secure,certificado){
  });
  api.use('/conta',(r,s,next)=>r.me.contaProtegida&&!['GET','HEAD'].includes(r.method)?s.sendStatus(403):next());
  api.put('/conta/nome-preferido',...json,async(r,s)=>{
-  const {nomePreferido}=r.body;if(!text(nomePreferido,160))fail(400);
+  const {nomePreferido}=r.body;if(!nomeCompleto(nomePreferido))return s.status(400).json({erro:'Informe o nome e o sobrenome para exibição.'});
   const [row]=await query('UPDATE dbo.Usuarios SET nomePreferido=@n OUTPUT inserted.nomePreferido WHERE id=@id',{id:sessions.get(r.token).id,n:nomePreferido.trim()});if(!row)fail(404);
   s.json(row);
  });
  api.post('/logout',async(r,s)=>{sessions.delete(r.token);s.clearCookie(cookie,options).status(204).end();});
  api.use(async(r,s,next)=>{
-  if(!r.me.contaProtegida&&!r.me.nomePreferido?.trim()){
+  if(!r.me.contaProtegida&&!nomeCompleto(r.me.nomePreferido)){
    const [row]=await query('SELECT nomePreferido FROM dbo.Usuarios WHERE id=@id',{id:sessions.get(r.token).id});
-   if(!row?.nomePreferido?.trim())return s.status(403).json({erro:'Defina seu nome de exibição para continuar.'});
+   if(!nomeCompleto(row?.nomePreferido))return s.status(403).json({erro:'Defina seu nome e sobrenome de exibição para continuar.'});
    r.me.nomePreferido=row.nomePreferido;
   }
   next();
