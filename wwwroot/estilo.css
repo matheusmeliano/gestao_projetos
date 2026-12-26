@@ -628,6 +628,8 @@ html[data-tema=escuro] :is(section,.conteudo-biblioteca,#setores,.cartao-dados,.
 html[data-tema=escuro] .conteudo-biblioteca > #busca{border-bottom-color:var(--borda-suave)}
 html[data-tema=escuro] .linha-trilha{background:var(--fundo-cartao);border-color:var(--borda);box-shadow:0 1px 2px rgba(0,0,0,.4)}
 html[data-tema=escuro] #perfil .cabecalho-conta{background:var(--fundo-cartao);border-color:var(--borda);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+/* No tema escuro a faixa do perfil segue o cabeçalho neutralizado: sem o azul do tema claro. */
+html[data-tema=escuro] .faixa-identidade{background:linear-gradient(100deg,#2b2e32,#232629 55%,#1b1e21)}
 html[data-tema=escuro] :is(#base-seletor .rotulo-base){color:var(--texto-suave)}
 html[data-tema=escuro] #trilha{color:var(--titulo)}
 html[data-tema=escuro] #trilha li+li::before{border-color:#6b7078}
