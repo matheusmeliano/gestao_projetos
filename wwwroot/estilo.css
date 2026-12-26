@@ -93,7 +93,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 @media(min-width:721px){.linha-dados dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .cabecalho-conta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;min-height:2.6rem}
 .cabecalho-conta h2{margin:0;flex:1;min-width:0;font-weight:normal}
-.cabecalho-conta:has(.botao-voltar) h2,#arquivos .cabecalho-conta h2{text-align:right}
+.cabecalho-conta:has(.botao-voltar) h2{text-align:right}
 #perfil .cabecalho-conta{padding:clamp(1rem,3vw,2rem);background:white;border:1px solid #d3e0ec;border-radius:.75rem;box-shadow:0 1px 2px rgba(16,62,105,.05)}
 .acoes-conta{display:flex;align-items:center;gap:.5rem;margin-left:auto}
 #admin .acoes-conta button{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding:.45rem .9rem;background:white;color:#075599;border:1px solid #a3b9cd;border-radius:.75rem}
