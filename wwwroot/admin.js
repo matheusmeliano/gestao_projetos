@@ -241,7 +241,7 @@
         email.maxLength = 254;
         const password = row ? null : field(form, 'Senha', 'senha', 'password');
         if (password) {
-          password.minLength = 12;
+          password.minLength = 6;
           password.maxLength = 256;
           password.autocomplete = 'new-password';
         }

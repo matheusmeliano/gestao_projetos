@@ -18,7 +18,7 @@ async function verify(password,encoded) {
 async function readPassword() {
   const input=process.stdin;
   if (!input.isTTY || !process.stdout.isTTY) throw Error('Terminal interativo obrigatório.');
-  process.stdout.write('Senha inicial (12 a 256 caracteres): ');
+  process.stdout.write('Senha inicial (6 a 256 caracteres): ');
   input.setRawMode(true); input.setEncoding('utf8'); input.resume();
   try { return await new Promise((resolve,reject)=>{ let s=''; function onData(chunk){ for(const c of chunk){ if(c==='\r'||c==='\n'||c==='\x03'){input.off('data',onData); return c==='\x03'?reject(Error('Cancelado.')):resolve(s);} if(c==='\x7f'||c==='\b')s=s.slice(0,-1); else if(c>=' ' && s.length<257)s+=c; }} input.on('data',onData); }); }
   finally { input.setRawMode(false); input.pause(); process.stdout.write('\n'); }

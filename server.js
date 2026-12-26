@@ -9,7 +9,7 @@ const text=(s,n)=>typeof s==='string' && s.trim().length>0 && s.trim().length<=n
 const nomeCompleto=s=>text(s,160)&&s.trim().split(/\s+/).length>1;
 const email=s=>text(s,254)&&isEmail(s.trim(),{require_tld:false});
 const protectedEmail='projetoswaybrasil@gmail.com';
-const password=s=>typeof s==='string' && s.length>=12 && s.length<=256;
+const password=s=>typeof s==='string' && s.length>=6 && s.length<=256;
 const positive=n=>Number.isInteger(n)&&n>0&&n<=2147483647;
 // Antecedência, em dias, do aviso de renovação do certificado exibido a superadministrador e administradores.
 const avisoCertificadoDias=30;
