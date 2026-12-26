@@ -232,11 +232,6 @@
       const editor = el('div'), list = el('ul');
       list.className = 'lista-usuarios';
       const names = new Map(sectors.map(s => [s.id, s.nome]));
-      const iniciais = row => {
-        const partes = String(row.nomePreferido || row.email || '').trim().split(/\s+/).filter(Boolean);
-        if (!partes.length) return '?';
-        return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
-      };
       // Só o superadministrador vê o perfil Administrador: o administrador comum cadastra e edita apenas Gestor e Colaborador.
       const perfis = superAdmin ? ['Colaborador', 'Gestor', 'Administrador'] : ['Colaborador', 'Gestor'];
       function edit(row) {
@@ -298,14 +293,11 @@
         const nome = row.nomePreferido || 'Nome pendente';
         const li = el('li');
         li.className = 'usuario-cartao';
-        const avatar = el('span', iniciais(row));
-        avatar.className = 'usuario-avatar';
-        avatar.setAttribute('aria-hidden', 'true');
         const info = el('div');
         info.className = 'usuario-info';
-        const titulo = el('strong', nome);
+        const titulo = el('h3', nome);
         titulo.className = 'usuario-nome';
-        const endereco = el('span', row.email);
+        const endereco = el('p', row.email);
         endereco.className = 'usuario-email';
         const tags = el('div');
         tags.className = 'usuario-tags';
@@ -342,7 +334,7 @@
           remove.setAttribute('aria-label', 'Excluir ' + row.email);
           acoes.append(remove);
         }
-        li.append(avatar, info, acoes);
+        li.append(info, acoes);
         list.append(li);
       }
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
