@@ -287,13 +287,23 @@
         }
         save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
           setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}));
+        definirIcone(true);
       }
       const cabecalhoUsuarios = el('div');
       cabecalhoUsuarios.className = 'titulo-usuarios';
-      const novo = button('+', () => edit());
+      const novo = button('', () => {
+        if (editor.childElementCount) { editor.replaceChildren(); definirIcone(false); }
+        else edit();
+      });
       novo.className = 'botao-novo-usuario';
-      novo.setAttribute('aria-label', 'Cadastrar usuário');
-      novo.title = 'Cadastrar usuário';
+      novo.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path class="traco-mais" d="M12 5v14"/></svg>';
+      function definirIcone(aberto) {
+        novo.classList.toggle('aberto', aberto);
+        const rotulo = aberto ? 'Fechar formulário' : 'Cadastrar usuário';
+        novo.setAttribute('aria-label', rotulo);
+        novo.title = rotulo;
+      }
+      definirIcone(false);
       cabecalhoUsuarios.append(novo, el('h3', 'Usuários cadastrados'));
       panel.append(editor, cabecalhoUsuarios, list);
       for (const row of rows) {
