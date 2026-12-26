@@ -1083,11 +1083,15 @@ listen($('preferencia'),'submit',async()=>{
   else await enterPortal();
 });
 // As bases do login vêm do e-mail informado: o seletor mostra apenas as bases vinculadas ao usuário.
+// O contador de chamadas descarta respostas de consultas antigas: sem ele, quando duas consultas
+// ficavam em voo (input + change do mesmo campo), as duas anexavam itens ao mesmo seletor e as
+// bases apareciam duplicadas.
 async function carregarBasesLogin() {
-  const sel=$('base-login'), termo=$('login').elements.email.value.trim();
+  const sel=$('base-login'), termo=$('login').elements.email.value.trim(), chamada=++basesLoginChamada;
   sel.replaceChildren(new Option('Selecione a base',''));
   if (!termo) return;
   const bases=await api('bases?email='+encodeURIComponent(termo)) ?? [];
+  if (chamada!==basesLoginChamada) return;
   for (const b of bases) sel.add(new Option(b.nome, b.id));
 }
 async function openPortal() {
@@ -1134,7 +1138,7 @@ listen($('base-topo'),'change',async e=>{
   notice(`Base ${r.baseNome} selecionada.`);
 });
 const campoEmailLogin=$('login').elements.email;
-let basesLoginTimer;
+let basesLoginTimer, basesLoginChamada=0;
 const agendarBasesLogin=()=>{ clearTimeout(basesLoginTimer); basesLoginTimer=setTimeout(()=>carregarBasesLogin().catch(()=>{}),250); };
 campoEmailLogin.addEventListener('input',agendarBasesLogin);
 campoEmailLogin.addEventListener('change',agendarBasesLogin);
