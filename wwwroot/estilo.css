@@ -776,8 +776,11 @@ html[data-tema=escuro] #login #ver-senha{color:#93b8e0}
 html[data-tema=escuro] .combo-vazio{color:var(--texto-suave)}
 html[data-tema=escuro] #destino-arquivo .atalho-criar-pasta{color:var(--texto-suave)}
 html[data-tema=escuro] :is(#erro-pasta,#erro-renomear,#erro-nome,#erro-informacoes){color:#f0a0a0}
-html[data-tema=escuro] #menu button[aria-current=page]{background:#2a2e31;color:#93b8e0}
-html[data-tema=escuro] #menu button[aria-current=page]:hover:not(:disabled){background:#33373b;color:#b7d4f2}
+html[data-tema=escuro] #menu button{background:#2f3439;color:#c7ccd2}
+html[data-tema=escuro] #menu button:hover:not(:disabled){background:#3a3f44;color:#fff}
+html[data-tema=escuro] #menu button[aria-current=page]{background:#45494e;color:#f1f2f4}
+html[data-tema=escuro] #menu button[aria-current=page]:hover:not(:disabled){background:#4d5257;color:#fff}
+html[data-tema=escuro] .barra-acoes:has(#menu:not([hidden])){background:#1b1e21;border-top:1px solid var(--borda)}
 @supports (appearance: base-select){
   html[data-tema=escuro] select{background-image:none}
   html[data-tema=escuro] select::picker-icon{content:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3e5e8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
@@ -785,4 +788,12 @@ html[data-tema=escuro] #menu button[aria-current=page]:hover:not(:disabled){back
   html[data-tema=escuro] option{color:var(--texto)}
   html[data-tema=escuro] :is(option:hover,option:focus){background:#33373b;color:#fff}
   html[data-tema=escuro] option:checked{background:#075599;color:#fff}
+}
+/* Mobile: as tabelas viram cartões (uma linha por cartão); no escuro esses cartões não podem ficar
+   brancos, senão o texto claro do tema fica ilegível. */
+@media(max-width:1250px){
+  html[data-tema=escuro] :is(.lixeira-registro,.auditoria-registro) tbody tr{background:var(--fundo-cartao);border-color:var(--borda);box-shadow:none}
+  html[data-tema=escuro] :is(.lixeira-registro,.auditoria-registro) tbody tr:nth-child(even),html[data-tema=escuro] .lixeira-registro tbody tr:hover{background:var(--fundo-cartao)}
+  html[data-tema=escuro] :is(.lixeira-registro,.auditoria-registro) tbody td+td{border-top-color:var(--borda-suave)}
+  html[data-tema=escuro] :is(.lixeira-registro,.auditoria-registro) tbody td::before{color:var(--texto-suave)}
 }
