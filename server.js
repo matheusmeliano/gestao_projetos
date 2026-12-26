@@ -206,7 +206,7 @@ function application(secure,certificado){
   if(!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil))return s.status(400).json({erro:'Verifique o e-mail, a senha e o perfil.'});
   if(perfil===admin&&!r.me.superAdmin)return s.status(403).json({erro:'Somente o superadministrador pode criar administradores.'});
   if(reserved(e))return s.status(403).json({erro:'Este e-mail é reservado.'});
-  if(setorId!==null&&!positive(setorId))return s.status(400).json({erro:'Setor inválido.'});
+  if(!positive(setorId))return s.status(400).json({erro:'Selecione um setor.'});
   if(!Array.isArray(bases)||!bases.length||bases.some(b=>!positive(b))||new Set(bases).size!==bases.length)return s.status(400).json({erro:'Informe pelo menos uma base válida, sem repetição.'});
   // O superadministrador vincula qualquer base; os demais só podem vincular as bases que já possuem.
   if(!r.me.superAdmin){
@@ -216,12 +216,8 @@ function application(secure,certificado){
   }
   const h=await hash(senha),tx=(await connection()).transaction();await tx.begin();
   try{
-   let row;
-   if(setorId===null) [row]=await txQuery(tx,"INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId,trocarSenha) OUTPUT inserted.id VALUES(@n,@e,@h,@p,NULL,1)",{n:'',e:e.trim(),h,p:perfil});
-   else {
-    [row]=await txQuery(tx,'INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId,trocarSenha) OUTPUT inserted.id SELECT @n,@e,@h,@p,id,1 FROM dbo.Setores WITH(HOLDLOCK) WHERE id=@s',{n:'',e:e.trim(),h,p:perfil,s:setorId});
-    if(!row){await tx.rollback();return s.status(400).json({erro:'Setor não encontrado.'});}
-   }
+   const [row]=await txQuery(tx,'INSERT dbo.Usuarios(nome,email,senhaHash,perfil,setorId,trocarSenha) OUTPUT inserted.id SELECT @n,@e,@h,@p,id,1 FROM dbo.Setores WITH(HOLDLOCK) WHERE id=@s',{n:'',e:e.trim(),h,p:perfil,s:setorId});
+   if(!row){await tx.rollback();return s.status(400).json({erro:'Setor não encontrado.'});}
    for(const base of bases){if(!(await txQuery(tx,'SELECT id FROM dbo.Bases WHERE id=@base',{base})).length){await tx.rollback();return s.status(400).json({erro:'Base não encontrada.'});}}
    for(const base of bases)await txQuery(tx,'INSERT dbo.UsuarioBases(usuarioId,baseId) VALUES(@id,@base)',{id:row.id,base});
    await audit(r.base,r.actor,'POST /usuarios',`usuarios ${row.id} ${e.trim()}`,tx);await tx.commit();s.status(201).json(row);
@@ -298,8 +294,8 @@ function application(secure,certificado){
  });
  api.get('/usuarios/:id',roles(admin),(r,s)=>showUser(+r.params.id,s));
  api.put('/usuarios/:id',roles(admin),...json,async(r,s)=>{
-  const {email:e,perfil,setorId=null}=r.body,id=+r.params.id;
-  if(!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!(setorId===null||positive(setorId)))fail(400);
+  const {email:e,perfil,setorId}=r.body,id=+r.params.id;
+  if(!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!positive(setorId))fail(400);
   if(reserved(e))fail(403);
   if(id===sessions.get(r.token).id&&perfil!==admin)fail(409);
   // Contas de administrador ficam sob o superadministrador: o administrador comum não promove ninguém a administrador

@@ -248,11 +248,14 @@
         const role = field(form, 'Perfil', 'perfil', 'select');
         for (const p of perfis) role.add(new Option(p, p));
         role.value = row?.perfil ?? 'Colaborador';
-        const sector = field(form, 'Setor (opcional)', 'setorId', 'select');
-        sector.required = false;
-        sector.add(new Option('Sem setor', ''));
+        // O setor é obrigatório no cadastro e na edição: não é permitido gravar usuário sem setor.
+        const sector = field(form, 'Setor', 'setorId', 'select');
+        sector.add(new Option('Selecione o setor', ''));
         for (const s of sectors) sector.add(new Option(s.nome, s.id));
         sector.value = row?.setorId ?? '';
+        const syncSetor = () => sector.setCustomValidity(sector.value ? '' : 'Selecione um setor.');
+        syncSetor();
+        sector.addEventListener('change', syncSetor);
         let selectedBases;
         editor.replaceChildren(form);
         // No cadastro as bases vão no próprio POST e o administrador comum vincula apenas as suas;

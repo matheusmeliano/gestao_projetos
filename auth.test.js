@@ -169,10 +169,10 @@ test('bases: cadastro, login por base, isolamento e sessão', async t=>{
   assert.equal((await put(1,[1])).status,204);assert.deepEqual(basesDo(1),[1]);
  });
 
- await t.test('cadastro de usuários exige base',async()=>{
-  const data={email:'novo@example.test',senha,perfil:'Gestor',setorId:null,bases:[1,2]};
+ await t.test('cadastro de usuários exige base e setor',async()=>{
+  const data={email:'novo@example.test',senha,perfil:'Gestor',setorId:8,bases:[1,2]};
   assert.equal((await api('usuarios',data,admin)).status,403);
-  for(const bad of [{bases:undefined},{bases:[]},{bases:['1']},{bases:[1,1]},{bases:[99]},{senha:'curta'},{perfil:'X'}])assert.equal((await api('usuarios',{...data,...bad},superSess)).status,400);
+  for(const bad of [{bases:undefined},{bases:[]},{bases:['1']},{bases:[1,1]},{bases:[99]},{senha:'curta'},{perfil:'X'},{setorId:null},{setorId:999}])assert.equal((await api('usuarios',{...data,...bad},superSess)).status,400);
   rejectAudit=true;try{assert.equal((await api('usuarios',data,superSess)).status,500);}finally{rejectAudit=false;}
   assert.ok(!rows.has('novo@example.test'));
   assert.equal((await api('usuarios',data,superSess)).status,201);
