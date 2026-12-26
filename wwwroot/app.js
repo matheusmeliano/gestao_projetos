@@ -233,8 +233,8 @@ const writer = () => ['Administrador','Gestor'].includes(me?.perfil);
 const rotuloPerfil = p => me?.superAdmin ? 'Super Administrador' : (p ?? '');
 let pastas=[], aberta=null, paginaNo=null, envioTravado=null, q='', qf='q';
 const paginasEnvio=['enviar','criar','excluir'];
-const secoes=['biblioteca','subgrupo','perfil','arquivos','lixeira','criar','enviar','excluir','conta','admin'];
-const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || v === 'lixeira' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil','subgrupo'].includes(v));
+const secoes=['biblioteca','subgrupo','perfil','configuracoes','arquivos','lixeira','criar','enviar','excluir','conta','admin'];
+const allowed = v => !!me && (v === 'admin' ? me.perfil === 'Administrador' : (v === 'arquivos' || v === 'lixeira' || paginasEnvio.includes(v)) ? writer() : ['conta','biblioteca','perfil','subgrupo','configuracoes'].includes(v));
 function listen(el,event,fn) {
   el.addEventListener(event,async e => {
     e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
@@ -915,7 +915,7 @@ function breadcrumb(tab) {
     if (fs) { const st=find(setores,fs); if (st) path.push([st.nome,()=>abrirPaginaNo(st.id,null,null)]); }
     if (fg) { const g=find(grupos,fg); if (g) path.push([g.nome,()=>abrirPaginaNo(fs || g.setorId,g.id,null)]); }
     if (fu) { const s=find(subs,fu); if (s) path.push([s.nome,()=>abrirPaginaNo(fs || find(grupos,s.grupoId)?.setorId,s.grupoId,s.id)]); }
-  } else if (view==='perfil' || view==='arquivos' || view==='lixeira') {
+  } else if (view==='perfil' || view==='configuracoes' || view==='arquivos' || view==='lixeira') {
     page('conta'); page(view);
   } else if (view==='criar' || view==='excluir') {
     page('conta'); page('arquivos'); page(view);
@@ -938,7 +938,7 @@ function breadcrumb(tab) {
 }
 function marcarMenuAtivo() {
   for (const b of buttons) {
-    const ativo=b.dataset.view==='biblioteca' ? view==='biblioteca' && aberta==null : b.dataset.view===view || (['perfil','arquivos','lixeira','criar','excluir','admin'].includes(view) && b.dataset.view==='conta');
+    const ativo=b.dataset.view==='biblioteca' ? view==='biblioteca' && aberta==null : b.dataset.view===view || (['perfil','configuracoes','arquivos','lixeira','criar','excluir','admin'].includes(view) && b.dataset.view==='conta');
     b.setAttribute('aria-current',ativo?'page':'false');
   }
 }
@@ -1109,7 +1109,6 @@ async function openPortal() {
   me=await api('me');
   $('validacao').hidden=true;
   document.querySelector('main').hidden=document.querySelector('header').hidden=false;
-  $('senha').hidden=!!me.contaProtegida;
   if (!me.contaProtegida && !nomeCompleto(me.nomePreferido)) {
     $('acesso').hidden=true; if (!modal.open) modal.showModal(); return;
   }
@@ -1521,7 +1520,7 @@ listen($('foto-remover'),'click',async()=>{
   await api('conta/foto','DELETE');
   me.temFoto=false; renderAvatar(); notice('Foto de perfil removida.');
 });
-listen($('senha'),'submit',async()=>{ if (view!=='perfil') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
+listen($('senha'),'submit',async()=>{ if (view!=='configuracoes') return; await api('conta/senha','PUT',Object.fromEntries(new FormData($('senha')))); $('senha').reset(); notice('Senha alterada.'); });
 $('revalidar').addEventListener('click',()=>location.reload());
 openPortal().catch(err=>{
   if (me) return report(err);

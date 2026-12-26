@@ -178,7 +178,8 @@ function application(secure,certificado){
   if(!row)fail(404);
   r.me.temFoto=false;s.status(204).end();
  });
- api.use('/conta',(r,s,next)=>r.me.contaProtegida&&!['GET','HEAD'].includes(r.method)?s.sendStatus(403):next());
+ // A conta protegida (superadministrador) tem a escrita bloqueada, exceto a troca da própria senha.
+ api.use('/conta',(r,s,next)=>r.me.contaProtegida&&!['GET','HEAD'].includes(r.method)&&!/^\/senha\/?$/.test(r.path)?s.sendStatus(403):next());
  api.put('/conta/nome-preferido',...json,async(r,s)=>{
   const {nomePreferido}=r.body;if(!nomeCompleto(nomePreferido))return s.status(400).json({erro:'Informe o nome e o sobrenome para exibição.'});
   const [row]=await query('UPDATE dbo.Usuarios SET nomePreferido=@n OUTPUT inserted.nomePreferido WHERE id=@id',{id:sessions.get(r.token).id,n:nomePreferido.trim()});if(!row)fail(404);
