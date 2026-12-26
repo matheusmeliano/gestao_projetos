@@ -1086,13 +1086,19 @@ listen($('preferencia'),'submit',async()=>{
 // O contador de chamadas descarta respostas de consultas antigas: sem ele, quando duas consultas
 // ficavam em voo (input + change do mesmo campo), as duas anexavam itens ao mesmo seletor e as
 // bases apareciam duplicadas.
+// O seletor de base só fica habilitado quando o e-mail é válido, cadastrado e tem ao menos uma base:
+// enquanto a consulta está em voo, ou quando não há e-mail, e-mail inválido/não cadastrado ou usuário
+// sem base atribuída, ele permanece desabilitado. Assim o usuário não escolhe base antes de o e-mail
+// ser reconhecido, e a lista exibe exclusivamente as bases vinculadas ao usuário.
 async function carregarBasesLogin() {
   const sel=$('base-login'), termo=$('login').elements.email.value.trim(), chamada=++basesLoginChamada;
   sel.replaceChildren(new Option('Selecione a base',''));
+  sel.disabled=true;
   if (!termo) return;
   const bases=await api('bases?email='+encodeURIComponent(termo)) ?? [];
   if (chamada!==basesLoginChamada) return;
   for (const b of bases) sel.add(new Option(b.nome, b.id));
+  sel.disabled=!bases.length;
 }
 async function openPortal() {
   me=await api('me');

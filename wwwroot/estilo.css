@@ -144,6 +144,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #login{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:1.1rem;margin:0}
 #login label{gap:.4rem}
 #login input,#login select,#login button{width:100%;min-height:2.9rem;border-radius:.75rem;border-color:#c6d7e6}
+#login select:disabled{background-color:#eef3f9;color:#7d94aa;border-color:#dbe4ee;cursor:default;opacity:1}
 #login .campo-senha{position:relative;display:block;margin-top:.4rem}
 #login .campo-senha input{padding-right:3.4rem}
 #login button[type=submit]{min-width:11rem;background:#075599;font-weight:600;margin-top:.35rem}
