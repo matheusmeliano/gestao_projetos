@@ -303,7 +303,7 @@
       }
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
     }
-    function audit({registros, temMais, total, dias}, pagina) {
+    function audit({registros, total, dias}, pagina) {
       const preencher = (campo, filtro) => {
         const atual = campo.value;
         campo.replaceChildren(new Option('Selecione', ''));
@@ -367,38 +367,8 @@
         registro.append(table);
       }
       panel.append(registro);
-      const paginacao = el('div'), prev = el('button'), next = el('button');
-      paginacao.className = 'auditoria-paginacao';
-      prev.type = next.type = 'button';
-      prev.className = next.className = 'paginacao-nav';
-      prev.setAttribute('aria-label', 'Página anterior');
-      next.setAttribute('aria-label', 'Próxima página');
-      const rotuloPrev = el('span', 'Anterior'), rotuloNext = el('span', 'Próxima');
-      rotuloPrev.className = rotuloNext.className = 'paginacao-rotulo';
-      prev.append(svg('m15 18-6-6 6-6', 18), rotuloPrev);
-      next.append(rotuloNext, svg('m9 18 6-6-6-6', 18));
-      prev.disabled = pagina === 1;
-      next.disabled = temMais !== true;
-      prev.addEventListener('click', () => load(2, pagina - 1));
-      next.addEventListener('click', () => load(2, pagina + 1));
-      const paginas = Number.isFinite(total) && total > 0 ? Math.ceil(total / 20) : 0;
-      const numeros = [...new Set([1, 2, pagina - 1, pagina, pagina + 1, paginas - 1, paginas])].filter(n => n >= 1 && n <= paginas).sort((a, b) => a - b);
-      paginacao.append(prev);
-      numeros.forEach((n, i) => {
-        if (i && n - numeros[i - 1] > 1) {
-          const reticencias = el('span', '…');
-          reticencias.className = 'paginacao-reticencias';
-          paginacao.append(reticencias);
-        }
-        const marcador = el('button', n);
-        marcador.type = 'button';
-        marcador.className = 'paginacao-num';
-        if (n === pagina) { marcador.disabled = true; marcador.setAttribute('aria-current', 'page'); }
-        else marcador.addEventListener('click', () => load(2, n));
-        paginacao.append(marcador);
-      });
-      paginacao.append(next);
-      panel.append(paginacao);
+      const paginacao = window.criarPaginacao({ pagina, total, aoIr: n => load(2, n) });
+      if (paginacao) panel.append(paginacao);
     }
     const sections = {
       Hierarquia: { descricao: 'Setores, grupos e subgrupos', icone: 'M9 3h6v5H9zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z' },

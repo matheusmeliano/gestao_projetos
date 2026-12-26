@@ -232,14 +232,14 @@ function application(secure,certificado){
  const isoData=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, emailNoAlvo=/[^\s@]+@[^\s@]+\.[^\s@]+/;
  api.get('/auditoria',roles(admin),async(r,s)=>{
   const p=r.query.pagina??'1',tz=Number(r.query.tz??0),de=r.query.de??'',ate=r.query.ate??'';
-  if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*20+1))fail(400);
+  if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*15+1))fail(400);
   if(!Number.isInteger(tz)||tz<-840||tz>840)fail(400);
   if(typeof de!=='string'||typeof ate!=='string'||(de&&!isoData.test(de))||(ate&&!isoData.test(ate))||(de&&ate&&de>=ate))fail(400);
   const termos=['a.baseId=@base'],periodo={base:r.base};
   if(de){termos.push('a.dataHora>=CONVERT(datetime2,@de,126)');periodo.de=de;}
   if(ate){termos.push('a.dataHora<CONVERT(datetime2,@ate,126)');periodo.ate=ate;}
   const origem=`FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(a.ator,CHARINDEX(' ',a.ator+' ')-1)) WHERE ${termos.join(' AND ')}`;
-  const rows=await query(`SELECT a.dataHora,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),a.ator) AS ator,a.acao,a.alvo ${origem} ORDER BY a.id DESC OFFSET @s ROWS FETCH NEXT 21 ROWS ONLY`,{...periodo,s:(Number(p)-1)*20});
+  const rows=await query(`SELECT a.dataHora,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),a.ator) AS ator,a.acao,a.alvo ${origem} ORDER BY a.id DESC OFFSET @s ROWS FETCH NEXT 16 ROWS ONLY`,{...periodo,s:(Number(p)-1)*15});
   const [{total}]=await query(`SELECT COUNT(*) AS total ${origem}`,periodo);
   const emails=[...new Set(rows.map(l=>(String(l.alvo).match(emailNoAlvo)||[])[0]?.toLowerCase()).filter(Boolean))];
   if(emails.length){
@@ -247,7 +247,7 @@ function application(secure,certificado){
    for(const linha of rows){const email=(String(linha.alvo).match(emailNoAlvo)||[])[0],nome=email&&nomes.get(email.toLowerCase());if(nome)linha.alvo=String(linha.alvo).replace(email,nome);}
   }
   const dias=await query('SELECT DISTINCT CONVERT(char(10),DATEADD(minute,@tz,dataHora),23) AS dia FROM dbo.Auditoria WHERE baseId=@base ORDER BY dia DESC',{tz,base:r.base});
-  s.json({registros:rows.slice(0,20),temMais:rows.length>20,total,dias:dias.map(d=>d.dia)});
+  s.json({registros:rows.slice(0,15),temMais:rows.length>15,total,dias:dias.map(d=>d.dia)});
  });
  api.get('/conta',(r,s)=>showUser(sessions.get(r.token).id,s));
  api.put('/conta/senha',...json,async(r,s)=>{
@@ -595,7 +595,14 @@ async function resolverDestino(tx,base,nomes){
  // mesmo dividindo a mesma base com outros usuários. O ator é gravado como "<id> <email>"; comparar pelo id
  // mantém o vínculo caso o e-mail mude depois.
  const donoNaLixeira=coluna=>`TRY_CONVERT(int,LEFT(${coluna},CHARINDEX(' ',${coluna}+' ')-1))=@me`;
- api.get('/lixeira',roles(admin,gestor),async(r,s)=>s.json(await query(`SELECT l.id,l.tipo,l.nome,l.caminho,l.excluidoEm,(SELECT COUNT(*) FROM dbo.Lixeira x WHERE x.grupo=l.grupo AND x.raiz=0) AS itens,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),l.excluidoPor) AS usuario FROM dbo.Lixeira l LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(l.excluidoPor,CHARINDEX(' ',l.excluidoPor+' ')-1)) WHERE l.baseId=@base AND l.raiz=1 AND ${donoNaLixeira('l.excluidoPor')} ORDER BY l.excluidoEm DESC,l.id DESC`,{base:r.base,me:r.me.id})));
+ api.get('/lixeira',roles(admin,gestor),async(r,s)=>{
+ const p=r.query.pagina??'1';
+ if(typeof p!=='string'||!/^[1-9]\d*$/.test(p)||!positive((Number(p)-1)*15+1))fail(400);
+ const raiz=`l.baseId=@base AND l.raiz=1 AND ${donoNaLixeira('l.excluidoPor')}`,todos=`l.baseId=@base AND ${donoNaLixeira('l.excluidoPor')}`;
+ const rows=await query(`SELECT l.id,l.tipo,l.nome,l.caminho,l.excluidoEm,(SELECT COUNT(*) FROM dbo.Lixeira x WHERE x.grupo=l.grupo AND x.raiz=0) AS itens,COALESCE(NULLIF(LTRIM(RTRIM(u.nomePreferido)),''),NULLIF(LTRIM(RTRIM(u.nome)),''),l.excluidoPor) AS usuario FROM dbo.Lixeira l LEFT JOIN dbo.Usuarios u ON u.id=TRY_CONVERT(int,LEFT(l.excluidoPor,CHARINDEX(' ',l.excluidoPor+' ')-1)) WHERE ${raiz} ORDER BY l.excluidoEm DESC,l.id DESC OFFSET @s ROWS FETCH NEXT 16 ROWS ONLY`,{base:r.base,me:r.me.id,s:(Number(p)-1)*15});
+ const [conta]=await query(`SELECT (SELECT COUNT(*) FROM dbo.Lixeira l WHERE ${raiz}) AS total,(SELECT COUNT(*) FROM dbo.Lixeira l WHERE ${todos}) AS itensTotal`,{base:r.base,me:r.me.id});
+ s.json({registros:rows.slice(0,15),temMais:rows.length>15,total:conta.total,itensTotal:conta.itensTotal});
+});
  const pastaNaBase=(tx,sub,pastaId,base)=>txQuery(tx,'SELECT TOP(1) p.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@pastaId AND p.subgrupoId=@sub AND t.baseId=@base',{pastaId,sub,base});
  const pastaDestino=async(tx,sub,pastaId,base)=>{
   const [p]=await pastaNaBase(tx,sub,pastaId,base); if(p)return p.id;

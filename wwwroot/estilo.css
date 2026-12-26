@@ -370,20 +370,20 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .auditoria-registro tbody td:nth-child(4)::before{content:'Alvo'}
 }
 .auditoria-vazio{margin:0;padding:1.25rem;color:#495f75}
-.auditoria-paginacao{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;margin:1.25rem 0 0}
-.auditoria-paginacao button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:2.5rem;padding:.45rem .7rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.6rem;font-weight:600}
-.auditoria-paginacao button:hover:not(:disabled){background:#edf4fa;color:#123e69}
-.auditoria-paginacao button[aria-current=page],.auditoria-paginacao button[aria-current=page]:disabled{background:#075599;color:white;border-color:#075599;opacity:1}
-.auditoria-paginacao .paginacao-nav{background:#075599;color:white;border-color:#075599;padding:.45rem .95rem}
-.auditoria-paginacao .paginacao-nav:hover:not(:disabled){background:#06467d;color:white}
-.auditoria-paginacao .paginacao-nav:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
-.auditoria-paginacao .paginacao-reticencias{color:#5b7189}
-.auditoria-paginacao svg{flex:none;fill:none;stroke:currentColor}
+.paginacao{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;margin:1.25rem 0 0}
+.paginacao button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:2.5rem;padding:.45rem .7rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.6rem;font-weight:600}
+.paginacao button:hover:not(:disabled){background:#edf4fa;color:#123e69}
+.paginacao button[aria-current=page],.paginacao button[aria-current=page]:disabled{background:#075599;color:white;border-color:#075599;opacity:1}
+.paginacao .paginacao-nav{background:#075599;color:white;border-color:#075599;padding:.45rem .95rem}
+.paginacao .paginacao-nav:hover:not(:disabled){background:#06467d;color:white}
+.paginacao .paginacao-nav:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
+.paginacao .paginacao-reticencias{color:#5b7189}
+.paginacao svg{flex:none;width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:650px){
-  .auditoria-paginacao{flex-wrap:nowrap;gap:.3rem}
-  .auditoria-paginacao .paginacao-rotulo{display:none}
-  .auditoria-paginacao button{min-width:2.15rem;padding:.4rem .5rem}
-  .auditoria-paginacao .paginacao-nav{padding:.4rem .6rem}
+  .paginacao{flex-wrap:nowrap;gap:.3rem}
+  .paginacao .paginacao-rotulo{display:none}
+  .paginacao button{min-width:2.15rem;padding:.4rem .5rem}
+  .paginacao .paginacao-nav{padding:.4rem .6rem}
 }
 #lixeira-vazio{margin:1.25rem 0 0;padding:1.25rem;color:#495f75;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
 #detalhe{padding:0;overflow:hidden}
@@ -670,12 +670,12 @@ html[data-tema=escuro] .lixeira-acoes button{background:var(--fundo-suave);color
 html[data-tema=escuro] .lixeira-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .lixeira-acoes button.acao-permanente{background:#a52327;color:#fff;border-color:#a52327}
 html[data-tema=escuro] .lixeira-acoes button.acao-permanente:hover:not(:disabled){background:#83191d;color:#fff}
-html[data-tema=escuro] .auditoria-paginacao button{background:var(--fundo-suave);color:var(--titulo);border-color:#3c4146}
-html[data-tema=escuro] .auditoria-paginacao button:hover:not(:disabled){background:#33373b;color:#fff}
-html[data-tema=escuro] :is(.auditoria-paginacao button[aria-current=page],.auditoria-paginacao button[aria-current=page]:disabled){background:#075599;color:#fff;border-color:#075599}
-html[data-tema=escuro] .auditoria-paginacao .paginacao-nav{background:#075599;color:#fff;border-color:#075599}
-html[data-tema=escuro] .auditoria-paginacao .paginacao-nav:disabled{background:#23262a;color:#8b9096;border-color:#3a3f44}
-html[data-tema=escuro] .auditoria-paginacao .paginacao-reticencias{color:var(--texto-suave)}
+html[data-tema=escuro] .paginacao button{background:var(--fundo-suave);color:var(--titulo);border-color:#3c4146}
+html[data-tema=escuro] .paginacao button:hover:not(:disabled){background:#33373b;color:#fff}
+html[data-tema=escuro] :is(.paginacao button[aria-current=page],.paginacao button[aria-current=page]:disabled){background:#075599;color:#fff;border-color:#075599}
+html[data-tema=escuro] .paginacao .paginacao-nav{background:#075599;color:#fff;border-color:#075599}
+html[data-tema=escuro] .paginacao .paginacao-nav:disabled{background:#23262a;color:#8b9096;border-color:#3a3f44}
+html[data-tema=escuro] .paginacao .paginacao-reticencias{color:var(--texto-suave)}
 /* Tabelas */
 html[data-tema=escuro] :is(.lixeira-registro,.auditoria-registro) thead th{background:#2a2e31;color:#d3d6da;border-bottom-color:var(--borda)}
 html[data-tema=escuro] :is(.lixeira-registro,.auditoria-registro) tbody td{color:var(--texto);border-top-color:var(--borda-suave)}

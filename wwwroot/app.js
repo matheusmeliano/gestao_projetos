@@ -10,7 +10,7 @@ $('ver-senha').addEventListener('click', e => {
   e.currentTarget.setAttribute('aria-label', e.currentTarget.textContent + ' senha');
 });
 const buttons = [...document.querySelectorAll('#menu [data-view], #conta [data-view]')];
-let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view, nomeEdicao = false;
+let me, setores = [], grupos = [], subs = [], docs = [], editing, serial = 0, view, nomeEdicao = false, lixeiraPagina = 1;
 let avisoTimer;
 const notice = text => {
   const el = $('aviso');
@@ -689,6 +689,37 @@ function svgIcone(d,classe) {
   if (classe) svg.setAttribute('class',classe);
   path.setAttribute('d',d); svg.append(path); return svg;
 }
+// Paginação padrão da aplicação, reaproveitada pela Lixeira e pela Auditoria: mesma aparência e
+// navegação em qualquer lista paginada. Só aparece quando a lista atinge uma página cheia (15 linhas).
+function criarPaginacao({pagina,total,aoIr}) {
+  const porPagina=15;
+  if (!Number.isFinite(total) || total < porPagina) return null;
+  const paginas=Math.max(1,Math.ceil(total/porPagina));
+  const barra=node('nav','');
+  barra.className='paginacao';
+  barra.setAttribute('aria-label','Paginação');
+  const nav=(rotulo,destino,anterior)=>{
+    const b=node('button',''); b.type='button'; b.className='paginacao-nav';
+    b.setAttribute('aria-label',anterior?'Página anterior':'Próxima página');
+    const texto=node('span',rotulo); texto.className='paginacao-rotulo';
+    b.append(...(anterior?[svgIcone('m15 18-6-6 6-6'),texto]:[texto,svgIcone('m9 18 6-6-6-6')]));
+    b.disabled=destino<1||destino>paginas;
+    if (!b.disabled) b.addEventListener('click',()=>aoIr(destino));
+    return b;
+  };
+  barra.append(nav('Anterior',pagina-1,true));
+  const numeros=[...new Set([1,2,pagina-1,pagina,pagina+1,paginas-1,paginas])].filter(n=>n>=1&&n<=paginas).sort((a,b)=>a-b);
+  numeros.forEach((n,i)=>{
+    if (i && n-numeros[i-1]>1) { const reticencias=node('span','…'); reticencias.className='paginacao-reticencias'; barra.append(reticencias); }
+    const marcador=node('button',n); marcador.type='button'; marcador.className='paginacao-num';
+    if (n===pagina) { marcador.disabled=true; marcador.setAttribute('aria-current','page'); }
+    else marcador.addEventListener('click',()=>aoIr(n));
+    barra.append(marcador);
+  });
+  barra.append(nav('Próxima',pagina+1,false));
+  return barra;
+}
+window.criarPaginacao=criarPaginacao;
 function noArvore(chave,texto,comFilhos) {
   const li=node('li',''), linha=node('div',''), alvo=node('button',''), rotulo=node('span',texto);
   li.className='arvore-no'; linha.className='arvore-item'; alvo.type='button'; alvo.className='arvore-alvo'; rotulo.className='arvore-rotulo';
@@ -843,11 +874,14 @@ function fillDeleteTargets() {
     const s=find(subs,p.subgrupoId), n=documentosDaPasta(p.id); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${n?` (${n} documento(s) — irão para a Lixeira)`:''}`,'pasta:'+p.id)); }
   for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId); sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${p?' — Pasta: '+p.nome:''}`,'documento:'+d.id)); }
 }
-async function carregarLixeira() {
-  const itens=await api('lixeira');
+async function carregarLixeira(pagina=1) {
+  const dados=await api('lixeira?pagina='+pagina);
   if (view!=='lixeira') return;
-  const lista=$('lixeira-lista'), vazio=$('lixeira-vazio');
+  if (!dados.registros.length && dados.total>0 && pagina>1) return carregarLixeira(pagina-1);
+  lixeiraPagina=pagina;
+  const itens=dados.registros, lista=$('lixeira-lista'), vazio=$('lixeira-vazio'), paginacao=$('lixeira-paginacao');
   lista.replaceChildren();
+  paginacao.replaceChildren();
   vazio.hidden=itens.length>0;
   lista.hidden=!itens.length;
   if (!itens.length) return;
@@ -868,13 +902,15 @@ async function carregarLixeira() {
     }
   }
   lista.append(table);
+  const controles=criarPaginacao({pagina,total:dados.total,aoIr:p=>carregarLixeira(p)});
+  if (controles) paginacao.append(controles);
 }
 async function atualizarIndicadorLixeira() {
   const indicador=$('lixeira-indicador');
   if (!indicador || !allowed('lixeira')) { if (indicador) indicador.hidden=true; return; }
   try {
-    const itens=await api('lixeira');
-    const total=itens.reduce((n,item)=>n+1+(item.itens||0),0);
+    const dados=await api('lixeira');
+    const total=dados.itensTotal??0;
     indicador.textContent=String(total);
     indicador.hidden=total===0;
   } catch { indicador.hidden=true; }
@@ -883,13 +919,13 @@ async function restaurarItem(item) {
   if (!writer()) return;
   if (!confirm(`Restaurar “${item.nome}” para o local de origem?`)) return;
   await api('lixeira/'+item.id+'/restaurar','POST');
-  await carregarLixeira(); notice('Item restaurado.');
+  await carregarLixeira(lixeiraPagina); notice('Item restaurado.');
 }
 async function excluirItem(item) {
   if (!writer()) return;
   if (!confirm('Tem certeza de que deseja excluir permanentemente este item? Esta ação é irreversível e não será possível recuperar os dados excluídos.')) return;
   await api('lixeira/'+item.id,'DELETE');
-  await carregarLixeira(); notice('Item excluído permanentemente.');
+  await carregarLixeira(lixeiraPagina); notice('Item excluído permanentemente.');
 }
 function breadcrumb(tab) {
   const path=[['Biblioteca',irBiblioteca]];
