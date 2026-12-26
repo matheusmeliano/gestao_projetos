@@ -439,7 +439,7 @@
       const version = ++revision;
       active = i;
       menu.hidden = true;
-      voltar.hidden = titles[i] === 'Auditoria';
+      voltar.hidden = ['Auditoria','Hierarquia'].includes(titles[i]);
       panel.hidden = false;
       titulo.textContent = titles[i];
       onTab(titles[i]);
