@@ -330,13 +330,16 @@
         acoes.className = 'usuario-acoes';
         // Contas de administrador ficam sob o superadministrador: o administrador comum não as edita.
         if (superAdmin || row.perfil !== 'Administrador') {
-          const editar = button('Editar', () => edit(row));
-          editar.setAttribute('aria-label', 'Editar ' + (row.nomePreferido || row.email));
+          const editar = button('', () => edit(row));
+          const rotuloEditar = 'Editar ' + (row.nomePreferido || row.email);
+          editar.append(svg('m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4'));
+          editar.setAttribute('aria-label', rotuloEditar);
+          editar.title = rotuloEditar;
           acoes.append(editar);
         }
         // O administrador comum também exclui gestores e colaboradores; contas de administrador seguem restritas ao superadministrador.
         if ((superAdmin || row.perfil !== 'Administrador') && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
-          const remove = button('Excluir', async () => {
+          const remove = button('', async () => {
             const email = row.email?.trim();
             if (!email || window.prompt(`Para excluir ${row.nomePreferido || email}, digite o e-mail ${email}:`)?.trim() !== email) return;
             remove.disabled = true;
@@ -348,7 +351,10 @@
             finally { remove.disabled = false; }
           });
           remove.className = 'usuario-excluir';
-          remove.setAttribute('aria-label', 'Excluir ' + row.email);
+          const rotuloExcluir = 'Excluir ' + row.email;
+          remove.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'));
+          remove.setAttribute('aria-label', rotuloExcluir);
+          remove.title = rotuloExcluir;
           acoes.append(remove);
         }
         li.append(info, acoes);
