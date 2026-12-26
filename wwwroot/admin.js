@@ -288,7 +288,14 @@
         save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
           setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}));
       }
-      panel.append(button('Cadastrar usuário', () => edit()), editor, el('h3', 'Usuários cadastrados'), list);
+      const cabecalhoUsuarios = el('div');
+      cabecalhoUsuarios.className = 'titulo-usuarios';
+      const novo = button('+', () => edit());
+      novo.className = 'botao-novo-usuario';
+      novo.setAttribute('aria-label', 'Cadastrar usuário');
+      novo.title = 'Cadastrar usuário';
+      cabecalhoUsuarios.append(novo, el('h3', 'Usuários cadastrados'));
+      panel.append(editor, cabecalhoUsuarios, list);
       for (const row of rows) {
         const nome = row.nomePreferido || 'Nome pendente';
         const li = el('li');
