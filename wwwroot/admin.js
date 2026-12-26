@@ -230,7 +230,13 @@
     }
     function users([sectors, rows]) {
       const editor = el('div'), list = el('ul');
+      list.className = 'lista-usuarios';
       const names = new Map(sectors.map(s => [s.id, s.nome]));
+      const iniciais = row => {
+        const partes = String(row.nomePreferido || row.email || '').trim().split(/\s+/).filter(Boolean);
+        if (!partes.length) return '?';
+        return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+      };
       // Só o superadministrador vê o perfil Administrador: o administrador comum cadastra e edita apenas Gestor e Colaborador.
       const perfis = superAdmin ? ['Colaborador', 'Gestor', 'Administrador'] : ['Colaborador', 'Gestor'];
       function edit(row) {
@@ -289,9 +295,36 @@
       }
       panel.append(button('Cadastrar usuário', () => edit()), editor, el('h3', 'Usuários cadastrados'), list);
       for (const row of rows) {
-        const li = el('li', [row.nomePreferido || 'Nome pendente',row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor',row.bases?.length ? 'Bases: ' + row.bases.map(b => b.nome).join(', ') : 'Sem base'].join(' — ') + ' ');
+        const nome = row.nomePreferido || 'Nome pendente';
+        const li = el('li');
+        li.className = 'usuario-cartao';
+        const avatar = el('span', iniciais(row));
+        avatar.className = 'usuario-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        const info = el('div');
+        info.className = 'usuario-info';
+        const titulo = el('strong', nome);
+        titulo.className = 'usuario-nome';
+        const endereco = el('span', row.email);
+        endereco.className = 'usuario-email';
+        const tags = el('div');
+        tags.className = 'usuario-tags';
+        const perfil = el('span', row.perfil);
+        perfil.className = 'usuario-tag usuario-tag-perfil';
+        const setor = el('span', names.get(row.setorId) ?? 'Sem setor');
+        setor.className = 'usuario-tag';
+        const bases = el('span', row.bases?.length ? 'Bases: ' + row.bases.map(b => b.nome).join(', ') : 'Sem base');
+        bases.className = 'usuario-tag';
+        tags.append(perfil, setor, bases);
+        info.append(titulo, endereco, tags);
+        const acoes = el('div');
+        acoes.className = 'usuario-acoes';
         // Contas de administrador ficam sob o superadministrador: o administrador comum não as edita.
-        if (superAdmin || row.perfil !== 'Administrador') li.append(button('Editar ' + (row.nomePreferido || row.email), () => edit(row)));
+        if (superAdmin || row.perfil !== 'Administrador') {
+          const editar = button('Editar', () => edit(row));
+          editar.setAttribute('aria-label', 'Editar ' + (row.nomePreferido || row.email));
+          acoes.append(editar);
+        }
         // O administrador comum também exclui gestores e colaboradores; contas de administrador seguem restritas ao superadministrador.
         if ((superAdmin || row.perfil !== 'Administrador') && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
           const remove = button('Excluir', async () => {
@@ -305,9 +338,11 @@
             } catch (err) { if (version === revision && mounted()) report(err); }
             finally { remove.disabled = false; }
           });
+          remove.className = 'usuario-excluir';
           remove.setAttribute('aria-label', 'Excluir ' + row.email);
-          li.append(remove);
+          acoes.append(remove);
         }
+        li.append(avatar, info, acoes);
         list.append(li);
       }
       if (!rows.length) panel.append(el('p', 'Nenhum usuário cadastrado.'));
