@@ -201,12 +201,19 @@ function application(secure,certificado){
   r.me.baseId=row.id;r.me.baseNome=row.nome;r.base=row.id;
   s.json({baseId:row.id,baseNome:row.nome});
  });
- api.post('/usuarios',(r,s,next)=>r.me.superAdmin?next():s.status(403).json({erro:'Somente o superadministrador pode criar usuários.'}),...json,async(r,s)=>{
+ api.post('/usuarios',roles(admin),...json,async(r,s)=>{
   const {email:e,senha,perfil,setorId=null,bases}=r.body;
   if(!email(e)||!password(senha)||![admin,gestor,'Colaborador'].includes(perfil))return s.status(400).json({erro:'Verifique o e-mail, a senha e o perfil.'});
+  if(perfil===admin&&!r.me.superAdmin)return s.status(403).json({erro:'Somente o superadministrador pode criar administradores.'});
   if(reserved(e))return s.status(403).json({erro:'Este e-mail é reservado.'});
   if(setorId!==null&&!positive(setorId))return s.status(400).json({erro:'Setor inválido.'});
   if(!Array.isArray(bases)||!bases.length||bases.some(b=>!positive(b))||new Set(bases).size!==bases.length)return s.status(400).json({erro:'Informe pelo menos uma base válida, sem repetição.'});
+  // O superadministrador vincula qualquer base; os demais só podem vincular as bases que já possuem.
+  if(!r.me.superAdmin){
+   const minhas=await query('SELECT baseId FROM dbo.UsuarioBases WHERE usuarioId=@id',{id:r.me.id});
+   const permitidas=new Set(minhas.map(x=>x.baseId));
+   if(bases.some(b=>!permitidas.has(b)))return s.status(403).json({erro:'Vincule apenas bases às quais você tem acesso.'});
+  }
   const h=await hash(senha),tx=(await connection()).transaction();await tx.begin();
   try{
    let row;
@@ -286,6 +293,13 @@ function application(secure,certificado){
   if(!email(e)||![admin,gestor,'Colaborador'].includes(perfil)||!(setorId===null||positive(setorId)))fail(400);
   if(reserved(e))fail(403);
   if(id===sessions.get(r.token).id&&perfil!==admin)fail(409);
+  // Contas de administrador ficam sob o superadministrador: o administrador comum não promove ninguém a administrador
+  // nem altera contas que já são de administrador (a própria conta continua editável).
+  if(!r.me.superAdmin){
+   const [alvo]=await query('SELECT perfil FROM dbo.Usuarios WHERE id=@id',{id});
+   if(!alvo)fail(404);
+   if(id!==r.me.id&&(perfil===admin||alvo.perfil===admin))return s.status(403).json({erro:'Somente o superadministrador pode gerenciar contas de administrador.'});
+  }
   const rows=await query('UPDATE dbo.Usuarios SET email=@e,perfil=@p,setorId=@s OUTPUT inserted.id WHERE id=@id AND LOWER(LTRIM(RTRIM(email)))<>@protectedEmail',{id,e:e.trim(),p:perfil,s:setorId,protectedEmail});if(!rows.length)fail(404);
   revoke(id);s.status(204).end();
  });

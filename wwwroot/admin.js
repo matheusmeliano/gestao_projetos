@@ -231,9 +231,9 @@
     function users([sectors, rows]) {
       const editor = el('div'), list = el('ul');
       const names = new Map(sectors.map(s => [s.id, s.nome]));
-      const canAssignBases = superAdmin;
+      // Só o superadministrador vê o perfil Administrador: o administrador comum cadastra e edita apenas Gestor e Colaborador.
+      const perfis = superAdmin ? ['Colaborador', 'Gestor', 'Administrador'] : ['Colaborador', 'Gestor'];
       function edit(row) {
-        if (!row && !canAssignBases) return;
         const form = el('form');
         form.className = 'form-usuario';
         form.append(el('h3', row ? 'Editar usuário' : 'Cadastrar usuário'));
@@ -246,7 +246,7 @@
           password.autocomplete = 'new-password';
         }
         const role = field(form, 'Perfil', 'perfil', 'select');
-        for (const p of ['Colaborador','Gestor','Administrador']) role.add(new Option(p, p));
+        for (const p of perfis) role.add(new Option(p, p));
         role.value = row?.perfil ?? 'Colaborador';
         const sector = field(form, 'Setor (opcional)', 'setorId', 'select');
         sector.required = false;
@@ -255,7 +255,9 @@
         sector.value = row?.setorId ?? '';
         let selectedBases;
         editor.replaceChildren(form);
-        if (canAssignBases) {
+        // No cadastro as bases vão no próprio POST e o administrador comum vincula apenas as suas;
+        // na edição elas são alteradas por rota exclusiva do superadministrador.
+        if (!row || superAdmin) {
           const bases = row ? el('form') : form, group = el('fieldset'), opcoes = el('div');
           if (row) bases.className = 'form-usuario';
           group.className = 'campo-bases';
@@ -282,10 +284,11 @@
         save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
           setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}));
       }
-      panel.append(canAssignBases ? button('Cadastrar usuário', () => edit()) : el('p', 'Somente o superadministrador pode cadastrar usuários e atribuir bases.'), editor, el('h3', 'Usuários cadastrados'), list);
+      panel.append(button('Cadastrar usuário', () => edit()), editor, el('h3', 'Usuários cadastrados'), list);
       for (const row of rows) {
         const li = el('li', [row.nomePreferido || 'Nome pendente',row.email,row.perfil,names.get(row.setorId) ?? 'Sem setor',row.bases?.length ? 'Bases: ' + row.bases.map(b => b.nome).join(', ') : 'Sem base'].join(' — ') + ' ');
-        li.append(button('Editar ' + (row.nomePreferido || row.email), () => edit(row)));
+        // Contas de administrador ficam sob o superadministrador: o administrador comum não as edita.
+        if (superAdmin || row.perfil !== 'Administrador') li.append(button('Editar ' + (row.nomePreferido || row.email), () => edit(row)));
         if (superAdmin && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
           const remove = button('Excluir', async () => {
             const email = row.email?.trim();
