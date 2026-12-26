@@ -66,13 +66,13 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 .linha-dados dt{color:#3f4a59;font-weight:600}
 .linha-dados dd{margin:0;color:#1e3a56;overflow-wrap:anywhere}
 .pilula-base{color:#1e3a56}
-#configuracoes .blocos-config{display:grid;gap:1.1rem;max-width:42rem;margin:1.5rem 0 0}
+#configuracoes .blocos-config{display:grid;gap:1.1rem;margin:1.5rem 0 0}
 .bloco-config{margin:0;padding:1.25rem 1.4rem;border:1px solid #d4dfeb;border-radius:.7rem;background:#f8fbff}
 .bloco-config h3{margin:0}
 .bloco-config .desc-config{margin:.2rem 0 .9rem;color:#5a6b7d;font-weight:400}
 #senha.bloco-config{display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem;align-items:stretch}
 #senha.bloco-config label{gap:.35rem}
-#senha.bloco-config button{justify-self:start;min-width:11rem}
+#senha.bloco-config button{justify-self:end;min-width:11rem}
 .preferencia-linha{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .preferencia-texto{flex:1;min-width:0;display:grid;gap:.15rem}
 .preferencia-texto strong{color:#123e69}
