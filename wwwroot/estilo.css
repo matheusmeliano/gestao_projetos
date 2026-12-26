@@ -92,7 +92,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 @media(max-width:720px){.perfil-grid{grid-template-columns:minmax(0,1fr)}.linha-dados{grid-template-columns:auto minmax(0,1fr);row-gap:.2rem}.linha-dados .icone-linha{grid-row:span 2}.linha-dados dt,.linha-dados dd{grid-column:2}}
 @media(min-width:721px){.linha-dados dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .cabecalho-conta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;min-height:2.6rem}
-.cabecalho-conta h2{margin:0;flex:1;min-width:0;font-size:1rem;font-weight:600;color:#123e69}
+.cabecalho-conta h2{margin:0;flex:1;min-width:0;font-size:1.25rem;font-weight:600;color:#123e69}
 .cabecalho-conta:has(.botao-voltar) h2{text-align:right}
 #perfil .cabecalho-conta{padding:clamp(1rem,3vw,2rem);background:white;border:1px solid #d3e0ec;border-radius:.75rem;box-shadow:0 1px 2px rgba(16,62,105,.05)}
 .acoes-conta{display:flex;align-items:center;gap:.5rem;margin-left:auto}
