@@ -188,8 +188,8 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #menu{margin-left:auto;gap:.6rem}
 #menu button{display:grid;place-items:center;width:3rem;height:3rem;min-width:0;min-height:0;padding:0;border:0;border-radius:.7rem;background:#2f6db5;color:white}
 #menu button:hover:not(:disabled){background:#3f7fc7;color:white}
-#menu button[aria-current=page]{background:white;color:#1c5490}
-#menu button[aria-current=page]:hover:not(:disabled){background:#f1f6fb;color:#123e69}
+#menu button[aria-current=page]{background:#4a8ad0;color:white}
+#menu button[aria-current=page]:hover:not(:disabled){background:#5896da;color:white}
 #validacao{min-height:100svh;display:grid;place-content:center;text-align:center;color:#495f75}
 .barra-acoes{display:contents}
 @media(max-width:720px){
