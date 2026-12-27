@@ -310,7 +310,7 @@
         novo.title = rotulo;
       }
       definirIcone(false);
-      cabecalhoUsuarios.append(busca, novo, el('h3', 'Usuários cadastrados'));
+      cabecalhoUsuarios.append(novo, el('h3', 'Usuários cadastrados'), busca);
       const paginacaoBox = el('div');
       paginacaoBox.className = 'usuarios-paginacao';
       panel.append(editor, cabecalhoUsuarios, list, paginacaoBox);
