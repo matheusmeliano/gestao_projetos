@@ -358,21 +358,18 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .botao-novo-usuario.aberto .traco-mais{display:none}
 /* Tabela responsiva: no desktop e uma tabela; em telas estreitas empilha em cartoes. */
 .usuarios-registro{margin:1.5rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
-.usuarios-registro table{width:100%;border-collapse:collapse;font-size:.95rem;table-layout:fixed}
-.usuarios-registro thead th{padding:.7rem .85rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:left;white-space:nowrap;border-bottom:1px solid #c6d7e6}
-.usuarios-registro thead th:nth-child(1){width:32%}
-.usuarios-registro thead th:nth-child(2){width:13%}
-.usuarios-registro thead th:nth-child(3){width:16%}
-.usuarios-registro thead th:nth-child(4){width:27%}
-.usuarios-registro thead th:nth-child(5){width:12%;text-align:right}
-.usuarios-registro tbody td{padding:.8rem .85rem;border-top:1px solid #e6edf4;color:#1e3a56;vertical-align:middle;overflow-wrap:anywhere}
+.usuarios-registro table{width:100%;border-collapse:collapse;font-size:.95rem;table-layout:auto}
+.usuarios-registro thead th{padding:.7rem .9rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:left;white-space:nowrap;border-bottom:1px solid #c6d7e6}
+/* A coluna de acoes fica com a largura minima; a coluna Usuario absorve o espaco restante. */
+.usuarios-registro thead th:last-child{width:1%;text-align:right}
+.usuarios-registro tbody td{padding:.8rem .9rem;border-top:1px solid #e6edf4;color:#1e3a56;vertical-align:middle;overflow-wrap:anywhere}
 .usuarios-registro tbody tr:nth-child(even){background:#f7fbff}
 .usuarios-registro tbody tr:hover{background:#eef5fc}
 .usuarios-registro tbody td:last-child{text-align:right}
 .usuario-identidade{display:flex;flex-direction:column;gap:.15rem;min-width:0}
 .usuario-nome{font-size:1rem;font-weight:650;color:#123e69;overflow-wrap:anywhere}
 .usuario-email{color:#5a6b7d;font-size:.88rem;font-weight:400;overflow-wrap:anywhere}
-.usuario-tag{display:inline-flex;align-items:center;max-width:100%;padding:.18rem .65rem;border:1px solid #c6d7e6;border-radius:999px;background:white;color:#425d75;font-size:.8rem;font-weight:600}
+.usuario-tag{display:inline-flex;align-items:center;max-width:100%;padding:.18rem .65rem;border:1px solid #c6d7e6;border-radius:999px;background:white;color:#425d75;font-size:.8rem;font-weight:600;white-space:nowrap}
 .usuario-tag-perfil{background:#075599;border-color:#075599;color:white}
 .usuario-acoes{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:.5rem}
 .usuario-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
