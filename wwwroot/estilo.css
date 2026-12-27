@@ -356,16 +356,25 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .botao-novo-usuario{display:grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;min-width:0;min-height:0;padding:0;border-radius:.75rem}
 .botao-novo-usuario svg{display:block}
 .botao-novo-usuario.aberto .traco-mais{display:none}
-/* Precisa do seletor com #admin para vencer #admin ul{padding-inline-start:...} e os cartoes alinharem 100% com a section. */
-#admin ul.lista-usuarios{list-style:none;margin:1.5rem 0 0;padding:0;display:grid;gap:1.1rem}
-.usuario-cartao{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;flex-wrap:wrap;margin:0;padding:1.15rem 1.4rem;border:1px solid #d4dfeb;border-radius:.75rem;background:#f8fbff}
-.usuario-info{flex:1;min-width:14rem;display:grid;gap:.1rem}
-.usuario-nome{margin:0;font-size:1.1rem;color:#123e69}
-.usuario-email{margin:.15rem 0 0;color:#5a6b7d;font-size:.95rem;font-weight:400}
-.usuario-tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
-.usuario-tag{display:inline-flex;align-items:center;padding:.18rem .65rem;border:1px solid #c6d7e6;border-radius:999px;background:white;color:#425d75;font-size:.8rem;font-weight:600;white-space:nowrap}
+/* Tabela responsiva: no desktop e uma tabela; em telas estreitas empilha em cartoes. */
+.usuarios-registro{margin:1.5rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
+.usuarios-registro table{width:100%;border-collapse:collapse;font-size:.95rem;table-layout:fixed}
+.usuarios-registro thead th{padding:.7rem .85rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:left;white-space:nowrap;border-bottom:1px solid #c6d7e6}
+.usuarios-registro thead th:nth-child(1){width:32%}
+.usuarios-registro thead th:nth-child(2){width:13%}
+.usuarios-registro thead th:nth-child(3){width:16%}
+.usuarios-registro thead th:nth-child(4){width:27%}
+.usuarios-registro thead th:nth-child(5){width:12%;text-align:right}
+.usuarios-registro tbody td{padding:.8rem .85rem;border-top:1px solid #e6edf4;color:#1e3a56;vertical-align:middle;overflow-wrap:anywhere}
+.usuarios-registro tbody tr:nth-child(even){background:#f7fbff}
+.usuarios-registro tbody tr:hover{background:#eef5fc}
+.usuarios-registro tbody td:last-child{text-align:right}
+.usuario-identidade{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.usuario-nome{font-size:1rem;font-weight:650;color:#123e69;overflow-wrap:anywhere}
+.usuario-email{color:#5a6b7d;font-size:.88rem;font-weight:400;overflow-wrap:anywhere}
+.usuario-tag{display:inline-flex;align-items:center;max-width:100%;padding:.18rem .65rem;border:1px solid #c6d7e6;border-radius:999px;background:white;color:#425d75;font-size:.8rem;font-weight:600}
 .usuario-tag-perfil{background:#075599;border-color:#075599;color:white}
-.usuario-acoes{display:flex;flex-wrap:nowrap;flex:none;gap:.5rem}
+.usuario-acoes{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:.5rem}
 .usuario-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
 .usuario-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .usuario-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
@@ -373,12 +382,32 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .usuario-acoes .usuario-excluir:hover:not(:disabled){background:#83191d;color:white}
 /* Rotulo textual da acao: escondido no desktop, onde as acoes sao apenas icone. */
 .usuario-acao-rotulo{display:none}
-/* No mobile o cartao empilha e as acoes viram botoes de texto, um por linha. */
+.usuarios-vazio{margin:1.5rem 0 0;padding:1.25rem;color:#495f75;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
+/* Abaixo de 1250px a tabela vira cartoes empilhados com rotulos. */
+@media(max-width:1250px){
+  .usuarios-registro{border:0;border-radius:0;background:none;overflow:visible;margin:1.5rem 0 0}
+  .usuarios-registro table,.usuarios-registro tbody,.usuarios-registro tbody tr{display:block}
+  .usuarios-registro thead{display:none}
+  .usuarios-registro table{table-layout:auto}
+  .usuarios-registro tbody tr{margin:0 0 1rem;padding:1.15rem 1.25rem;border:1px solid #d4dfeb;border-radius:.9rem;background:white;box-shadow:0 1px 3px rgba(16,62,105,.06)}
+  .usuarios-registro tbody tr:last-child{margin-bottom:0}
+  .usuarios-registro tbody tr:nth-child(even),.usuarios-registro tbody tr:hover{background:white}
+  .usuarios-registro tbody td{display:grid;grid-template-columns:minmax(6.5rem,8.5rem) minmax(0,1fr);align-items:baseline;gap:.75rem;padding:.45rem 0;border:0;text-align:left}
+  .usuarios-registro tbody td+td{border-top:1px dashed #e6edf4}
+  .usuarios-registro tbody td::before{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6b8299}
+  .usuarios-registro tbody td:nth-child(1)::before{content:'Usuário'}
+  .usuarios-registro tbody td:nth-child(2)::before{content:'Perfil'}
+  .usuarios-registro tbody td:nth-child(3)::before{content:'Setor'}
+  .usuarios-registro tbody td:nth-child(4)::before{content:'Bases'}
+  .usuarios-registro tbody td:nth-child(5)::before{content:'Ações'}
+  .usuarios-registro tbody td:first-child{padding-top:0}
+  .usuarios-registro tbody td:last-child{align-items:center}
+  .usuario-acoes{justify-content:flex-start}
+}
+/* Em telas muito estreitas as acoes viram botoes de texto, um por linha. */
 @media(max-width:480px){
-  .usuario-cartao{gap:1rem}
-  .usuario-info{min-width:0}
-  .usuario-email{overflow-wrap:anywhere}
-  .usuario-acoes{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;padding-top:1rem;border-top:1px solid #e6edf4}
+  .usuarios-registro tbody td:last-child{grid-template-columns:minmax(0,1fr);gap:.6rem}
+  .usuario-acoes{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem}
   .usuario-acoes button{width:100%;height:auto;min-height:2.75rem;padding:.6rem .9rem}
   .usuario-acoes button svg{display:none}
   .usuario-acao-rotulo{display:inline}
@@ -764,7 +793,15 @@ html[data-tema=escuro] .campo-bases label{background:var(--fundo-suave);border-c
 html[data-tema=escuro] .campo-bases label:hover{background:#33373b}
 html[data-tema=escuro] .campo-bases label:has(input:checked){background:#075599;border-color:#075599;color:#fff}
 /* Usuários cadastrados */
-html[data-tema=escuro] .usuario-cartao{background:#191c1e;border-color:var(--borda)}
+html[data-tema=escuro] .usuarios-registro{border-color:var(--borda);background:var(--fundo-cartao)}
+html[data-tema=escuro] .usuarios-registro thead th{background:#202327;color:var(--titulo);border-bottom-color:var(--borda)}
+html[data-tema=escuro] .usuarios-registro tbody td{border-top-color:var(--borda-suave);color:var(--texto)}
+html[data-tema=escuro] .usuarios-registro tbody tr:nth-child(even){background:#191c1e}
+html[data-tema=escuro] .usuarios-registro tbody tr:hover{background:#232b33}
+html[data-tema=escuro] .usuarios-registro tbody tr{background:var(--fundo-cartao);border-color:var(--borda)}
+html[data-tema=escuro] .usuarios-registro tbody tr:nth-child(even),html[data-tema=escuro] .usuarios-registro tbody tr:hover{background:var(--fundo-cartao)}
+html[data-tema=escuro] .usuarios-registro tbody td+td{border-top-color:var(--borda-suave)}
+html[data-tema=escuro] .usuarios-registro tbody td::before{color:var(--texto-suave)}
 html[data-tema=escuro] .usuario-nome{color:var(--titulo)}
 html[data-tema=escuro] .usuario-email{color:var(--texto-suave)}
 html[data-tema=escuro] .usuario-tag{background:var(--fundo-cartao);border-color:var(--borda);color:var(--texto-suave)}
@@ -773,7 +810,7 @@ html[data-tema=escuro] .usuario-acoes button{background:var(--fundo-suave);color
 html[data-tema=escuro] .usuario-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .usuario-acoes .usuario-excluir{background:#a52327;color:#fff;border-color:#a52327}
 html[data-tema=escuro] .usuario-acoes .usuario-excluir:hover:not(:disabled){background:#83191d;color:#fff}
-html[data-tema=escuro] .usuario-acoes{border-top-color:var(--borda-suave)}
+html[data-tema=escuro] .usuarios-vazio{background:var(--fundo-cartao);border-color:var(--borda);color:var(--texto-suave)}
 html[data-tema=escuro] #rotuloArquivo{background:#191c1e;border-color:#3c4146}
 html[data-tema=escuro] #rotuloArquivo.over{background:#2f353b}
 html[data-tema=escuro] .anexo{background:var(--fundo-cartao);border-color:var(--borda)}
