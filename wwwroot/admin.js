@@ -297,6 +297,15 @@
       busca.className = 'busca-usuarios';
       busca.placeholder = 'Buscar usuário';
       busca.setAttribute('aria-label', 'Buscar usuário');
+      // Mesmo campo de busca da Biblioteca: a lupa fica dentro do campo.
+      const campoBusca = el('div');
+      campoBusca.className = 'campo-busca-usuarios';
+      const lupa = button('', () => busca.focus());
+      lupa.className = 'botao-busca-usuarios';
+      lupa.setAttribute('aria-label', 'Buscar usuário');
+      lupa.title = 'Buscar usuário';
+      lupa.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>';
+      campoBusca.append(busca, lupa);
       const novo = button('', () => {
         if (editor.childElementCount) { editor.replaceChildren(); definirIcone(false); }
         else edit();
@@ -310,7 +319,7 @@
         novo.title = rotulo;
       }
       definirIcone(false);
-      cabecalhoUsuarios.append(novo, el('h3', 'Usuários cadastrados'), busca);
+      cabecalhoUsuarios.append(novo, el('h3', 'Usuários cadastrados'), campoBusca);
       const paginacaoBox = el('div');
       paginacaoBox.className = 'usuarios-paginacao';
       panel.append(editor, cabecalhoUsuarios, list, paginacaoBox);
