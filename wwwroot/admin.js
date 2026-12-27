@@ -228,7 +228,7 @@
       ];
       for (const {parentKey, li} of nodes) (parentKey === null ? tree : lists.get(parentKey)?.children)?.append(li);
     }
-    function users([sectors, rows]) {
+    function users([sectors, rows], pagina = 1) {
       const editor = el('div'), list = el('div');
       list.className = 'usuarios-registro';
       const names = new Map(sectors.map(s => [s.id, s.nome]));
@@ -306,7 +306,10 @@
       definirIcone(false);
       cabecalhoUsuarios.append(novo, el('h3', 'Usuários cadastrados'));
       panel.append(editor, cabecalhoUsuarios, list);
-      if (!rows.length) {
+      // Mesma paginacao da Lixeira e da Auditoria: 15 linhas por pagina.
+      const porPagina = 15, total = rows.length;
+      const visiveis = rows.slice((pagina - 1) * porPagina, pagina * porPagina);
+      if (!total) {
         const vazio = el('p', 'Nenhum usuário cadastrado.');
         vazio.className = 'usuarios-vazio';
         list.append(vazio);
@@ -315,7 +318,7 @@
         const header = table.createTHead().insertRow();
         for (const title of ['Usuário', 'Perfil', 'Setor', 'Bases', 'Ações']) header.append(el('th', title));
         const body = table.createTBody();
-        for (const row of rows) {
+        for (const row of visiveis) {
           const line = body.insertRow();
           const identidade = line.insertCell();
           identidade.className = 'usuario-identidade';
@@ -373,6 +376,8 @@
         }
         list.append(table);
       }
+      const paginacao = window.criarPaginacao({ pagina, total, aoIr: n => load(1, n) });
+      if (paginacao) panel.append(paginacao);
     }
     function audit({registros, total, dias}, pagina) {
       const preencher = (campo, filtro) => {
@@ -492,7 +497,7 @@
         const data = i === 2 ? await api(`auditoria?pagina=${pagina}&tz=${-new Date().getTimezoneOffset()}${intervalo.length ? '&' + intervalo.join('&') : ''}`) : await Promise.all((i ? ['setores','usuarios'] : ['hierarquia/setores','hierarquia/grupos','hierarquia/subgrupos']).map(path => api(path)));
         if (version !== revision || !mounted()) return;
         panel.replaceChildren();
-        if (i === 2) audit(data, pagina); else if (i === 1) users(data); else hierarchy(data);
+        if (i === 2) audit(data, pagina); else if (i === 1) users(data, pagina); else hierarchy(data);
       } catch (err) {
         if (version !== revision || !mounted()) return;
         panel.replaceChildren(el('p', 'Não foi possível carregar os dados.'), button('Tentar novamente', () => load(i, pagina)));

@@ -359,7 +359,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 /* Tabela responsiva: no desktop e uma tabela; em telas estreitas empilha em cartoes. */
 .usuarios-registro{margin:1.5rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
 .usuarios-registro table{width:100%;border-collapse:collapse;font-size:.95rem;table-layout:auto}
-.usuarios-registro thead th{padding:.7rem .9rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
+.usuarios-registro thead th{position:sticky;top:-2.5rem;z-index:1;padding:.7rem .9rem;background:#e8f1f9;color:#123e69;font-weight:650;text-align:center;white-space:nowrap;border-bottom:1px solid #c6d7e6}
 .usuarios-registro tbody td{padding:.8rem .9rem;border-top:1px solid #e6edf4;color:#1e3a56;text-align:center;vertical-align:middle;overflow-wrap:anywhere}
 .usuarios-registro tbody tr:nth-child(even){background:#f7fbff}
 .usuarios-registro tbody tr:hover{background:#eef5fc}
