@@ -386,7 +386,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .usuarios-registro tbody tr{margin:0 0 1rem;padding:1.15rem 1.25rem;border:1px solid #d4dfeb;border-radius:.9rem;background:white;box-shadow:0 1px 3px rgba(16,62,105,.06)}
   .usuarios-registro tbody tr:last-child{margin-bottom:0}
   .usuarios-registro tbody tr:nth-child(even),.usuarios-registro tbody tr:hover{background:white}
-  .usuarios-registro tbody td{display:grid;grid-template-columns:minmax(6.5rem,8.5rem) minmax(0,1fr);align-items:baseline;gap:.75rem;padding:.45rem 0;border:0;text-align:left}
+  .usuarios-registro tbody td{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;padding:.55rem 0;border:0;text-align:left}
   .usuarios-registro tbody td+td{border-top:1px dashed #e6edf4}
   .usuarios-registro tbody td::before{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6b8299}
   .usuarios-registro tbody td:nth-child(1)::before{content:'Usuário'}
@@ -395,7 +395,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .usuarios-registro tbody td:nth-child(4)::before{content:'Bases'}
   .usuarios-registro tbody td:nth-child(5)::before{content:'Ações'}
   .usuarios-registro tbody td:first-child{padding-top:0}
-  .usuarios-registro tbody td:last-child{align-items:center}
   .usuario-acoes{justify-content:flex-start}
 }
 .auditoria-paineis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:1.25rem;margin:1.5rem 0;align-items:start}
