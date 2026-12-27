@@ -291,6 +291,12 @@
       }
       const cabecalhoUsuarios = el('div');
       cabecalhoUsuarios.className = 'titulo-usuarios';
+      // Busca local: filtra os usuários já carregados por nome, e-mail, perfil, setor ou base.
+      const busca = el('input');
+      busca.type = 'search';
+      busca.className = 'busca-usuarios';
+      busca.placeholder = 'Buscar usuário';
+      busca.setAttribute('aria-label', 'Buscar usuário');
       const novo = button('', () => {
         if (editor.childElementCount) { editor.replaceChildren(); definirIcone(false); }
         else edit();
@@ -304,80 +310,91 @@
         novo.title = rotulo;
       }
       definirIcone(false);
-      cabecalhoUsuarios.append(novo, el('h3', 'Usuários cadastrados'));
-      panel.append(editor, cabecalhoUsuarios, list);
-      // Mesma paginacao da Lixeira e da Auditoria: 15 linhas por pagina.
-      const porPagina = 15, total = rows.length;
-      const visiveis = rows.slice((pagina - 1) * porPagina, pagina * porPagina);
-      if (!total) {
-        const vazio = el('p', 'Nenhum usuário cadastrado.');
-        vazio.className = 'usuarios-vazio';
-        list.append(vazio);
-      } else {
-        const table = el('table');
-        const header = table.createTHead().insertRow();
-        for (const title of ['Usuário', 'Perfil', 'Setor', 'Bases', 'Ações']) header.append(el('th', title));
-        const body = table.createTBody();
-        for (const row of visiveis) {
-          const line = body.insertRow();
-          const identidade = line.insertCell();
-          identidade.className = 'usuario-identidade';
-          const nome = el('span', row.nomePreferido || 'Nome pendente');
-          nome.className = 'usuario-nome';
-          const endereco = el('span', row.email);
-          endereco.className = 'usuario-email';
-          identidade.append(nome, endereco);
-          const perfil = el('span', row.perfil);
-          perfil.className = 'usuario-tag usuario-tag-perfil';
-          line.insertCell().append(perfil);
-          const setor = el('span', names.get(row.setorId) ?? 'Sem setor');
-          setor.className = 'usuario-tag';
-          line.insertCell().append(setor);
-          const bases = el('span', row.bases?.length ? row.bases.map(b => b.nome).join(', ') : 'Sem base');
-          bases.className = 'usuario-tag';
-          line.insertCell().append(bases);
-          const celulaAcoes = line.insertCell();
-          const acoes = el('div');
-          acoes.className = 'usuario-acoes';
-          // Contas de administrador ficam sob o superadministrador: o administrador comum não as edita.
-          if (superAdmin || row.perfil !== 'Administrador') {
-            const editar = button('', () => edit(row));
-            const rotuloEditar = 'Editar ' + (row.nomePreferido || row.email);
-            const textoEditar = el('span', 'Editar');
-            textoEditar.className = 'usuario-acao-rotulo';
-            editar.append(svg('m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4'), textoEditar);
-            editar.setAttribute('aria-label', rotuloEditar);
-            editar.title = rotuloEditar;
-            acoes.append(editar);
+      cabecalhoUsuarios.append(busca, novo, el('h3', 'Usuários cadastrados'));
+      const paginacaoBox = el('div');
+      paginacaoBox.className = 'usuarios-paginacao';
+      panel.append(editor, cabecalhoUsuarios, list, paginacaoBox);
+      let termo = '', paginaAtual = pagina;
+      const desenhar = () => {
+        const alvo = termo.trim().toLowerCase();
+        const filtradas = alvo ? rows.filter(row => [row.nomePreferido, row.email, row.perfil, names.get(row.setorId), ...(row.bases ?? []).map(b => b.nome)].filter(Boolean).join(' ').toLowerCase().includes(alvo)) : rows;
+        // Mesma paginacao da Lixeira e da Auditoria: 15 linhas por pagina.
+        const total = filtradas.length;
+        const visiveis = filtradas.slice((paginaAtual - 1) * 15, paginaAtual * 15);
+        list.replaceChildren();
+        if (!total) {
+          const vazio = el('p', alvo ? 'Nenhum usuário encontrado.' : 'Nenhum usuário cadastrado.');
+          vazio.className = 'usuarios-vazio';
+          list.append(vazio);
+        } else {
+          const table = el('table');
+          const header = table.createTHead().insertRow();
+          for (const title of ['Usuário', 'Perfil', 'Setor', 'Bases', 'Ações']) header.append(el('th', title));
+          const body = table.createTBody();
+          for (const row of visiveis) {
+            const line = body.insertRow();
+            const identidade = line.insertCell();
+            identidade.className = 'usuario-identidade';
+            const nome = el('span', row.nomePreferido || 'Nome pendente');
+            nome.className = 'usuario-nome';
+            const endereco = el('span', row.email);
+            endereco.className = 'usuario-email';
+            identidade.append(nome, endereco);
+            const perfil = el('span', row.perfil);
+            perfil.className = 'usuario-tag usuario-tag-perfil';
+            line.insertCell().append(perfil);
+            const setor = el('span', names.get(row.setorId) ?? 'Sem setor');
+            setor.className = 'usuario-tag';
+            line.insertCell().append(setor);
+            const bases = el('span', row.bases?.length ? row.bases.map(b => b.nome).join(', ') : 'Sem base');
+            bases.className = 'usuario-tag';
+            line.insertCell().append(bases);
+            const celulaAcoes = line.insertCell();
+            const acoes = el('div');
+            acoes.className = 'usuario-acoes';
+            // Contas de administrador ficam sob o superadministrador: o administrador comum não as edita.
+            if (superAdmin || row.perfil !== 'Administrador') {
+              const editar = button('', () => edit(row));
+              const rotuloEditar = 'Editar ' + (row.nomePreferido || row.email);
+              const textoEditar = el('span', 'Editar');
+              textoEditar.className = 'usuario-acao-rotulo';
+              editar.append(svg('m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4'), textoEditar);
+              editar.setAttribute('aria-label', rotuloEditar);
+              editar.title = rotuloEditar;
+              acoes.append(editar);
+            }
+            // O administrador comum também exclui gestores e colaboradores; contas de administrador seguem restritas ao superadministrador.
+            if ((superAdmin || row.perfil !== 'Administrador') && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
+              const remove = button('', async () => {
+                const email = row.email?.trim();
+                if (!email || window.prompt(`Para excluir ${row.nomePreferido || email}, digite o e-mail ${email}:`)?.trim() !== email) return;
+                remove.disabled = true;
+                const version = revision;
+                try {
+                  await api(`usuarios/${encodeURIComponent(row.id)}`, 'DELETE');
+                  if (version === revision && mounted()) { notice('Usuário excluído.'); await load(1); }
+                } catch (err) { if (version === revision && mounted()) report(err); }
+                finally { remove.disabled = false; }
+              });
+              remove.className = 'usuario-excluir';
+              const rotuloExcluir = 'Excluir ' + row.email;
+              const textoExcluir = el('span', 'Excluir');
+              textoExcluir.className = 'usuario-acao-rotulo';
+              remove.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'), textoExcluir);
+              remove.setAttribute('aria-label', rotuloExcluir);
+              remove.title = rotuloExcluir;
+              acoes.append(remove);
+            }
+            celulaAcoes.append(acoes);
           }
-          // O administrador comum também exclui gestores e colaboradores; contas de administrador seguem restritas ao superadministrador.
-          if ((superAdmin || row.perfil !== 'Administrador') && row.contaProtegida === false && sessao.id != null && row.id != null && String(row.id) !== String(sessao.id)) {
-            const remove = button('', async () => {
-              const email = row.email?.trim();
-              if (!email || window.prompt(`Para excluir ${row.nomePreferido || email}, digite o e-mail ${email}:`)?.trim() !== email) return;
-              remove.disabled = true;
-              const version = revision;
-              try {
-                await api(`usuarios/${encodeURIComponent(row.id)}`, 'DELETE');
-                if (version === revision && mounted()) { notice('Usuário excluído.'); await load(1); }
-              } catch (err) { if (version === revision && mounted()) report(err); }
-              finally { remove.disabled = false; }
-            });
-            remove.className = 'usuario-excluir';
-            const rotuloExcluir = 'Excluir ' + row.email;
-            const textoExcluir = el('span', 'Excluir');
-            textoExcluir.className = 'usuario-acao-rotulo';
-            remove.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'), textoExcluir);
-            remove.setAttribute('aria-label', rotuloExcluir);
-            remove.title = rotuloExcluir;
-            acoes.append(remove);
-          }
-          celulaAcoes.append(acoes);
+          list.append(table);
         }
-        list.append(table);
-      }
-      const paginacao = window.criarPaginacao({ pagina, total, aoIr: n => load(1, n) });
-      if (paginacao) panel.append(paginacao);
+        paginacaoBox.replaceChildren();
+        const paginacao = window.criarPaginacao({ pagina: paginaAtual, total, aoIr: n => { paginaAtual = n; desenhar(); } });
+        if (paginacao) paginacaoBox.append(paginacao);
+      };
+      busca.addEventListener('input', () => { termo = busca.value; paginaAtual = 1; desenhar(); });
+      desenhar();
     }
     function audit({registros, total, dias}, pagina) {
       const preencher = (campo, filtro) => {
