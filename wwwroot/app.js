@@ -1586,15 +1586,17 @@ const semelhancaDestino=(alvo,caminho)=>{
 };
 function blocoDestino(base,alvo){
   const sec=node('section',''); sec.className='destino-base'; sec.dataset.base=String(base.id);
-  const ref=node('p',`Caminho na base atual: ${alvo.join(' / ')}`); ref.className='destino-referencia';
+  const ref=node('p','Caminho na base atual: '); ref.className='destino-referencia';
+  ref.append(node('strong',alvo.join(' / ')));
   const opcoes=node('div',''); opcoes.className='destino-opcoes';
   const grupo=`destino-${base.id}`;
   const linha=(valor,texto)=>{
     const label=node('label',''), input=document.createElement('input'), span=node('span',texto);
     input.type='radio'; input.name=grupo; input.value=valor; span.className='destino-caminho';
-    label.append(input,span); return {label,input};
+    label.append(input,span); return {label,input,span};
   };
-  const criar=linha('criar',`Criar o mesmo caminho da base atual (${alvo.join(' / ')})`);
+  const criar=linha('criar','Criar o mesmo caminho da base atual (');
+  criar.span.append(node('strong',alvo.join(' / ')),')');
   criar.input.checked=true;
   opcoes.append(criar.label,linha('ignorar','Não publicar nesta base').label);
   const destinos=[...base.destinos].sort((a,b)=>semelhancaDestino(alvo,b.caminho)-semelhancaDestino(alvo,a.caminho));
