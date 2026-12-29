@@ -373,7 +373,8 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-nome{font-weight:650;color:#19344e}
 .hierarquia-contagem{margin-inline-start:auto;font-size:.82rem;font-weight:500;color:#5b7288}
 .hierarquia-corpo{display:grid;gap:.75rem;padding:.7rem .85rem .85rem}
-.hierarquia-item-acoes{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:.5rem}
+.hierarquia-linha{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.hierarquia-item-acoes{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:.5rem;margin-inline-start:auto}
 .hierarquia-item-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
 .hierarquia-item-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hierarquia-item-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}

@@ -209,7 +209,7 @@
         nome.className = 'hierarquia-nome';
         const contagem = el('span', blocked ? 'vínculos indisponíveis' : keys.map(k => `${row[k] ?? 0} ${resumo[k]}`).join(' · '));
         contagem.className = 'hierarquia-contagem';
-        summary.append(rotulo, nome, contagem);
+        summary.append(rotulo, contagem);
         // Painel de exclusão: fica dentro do item e só aparece ao escolher Excluir.
         const exclusao = el('div');
         exclusao.className = 'hierarquia-exclusao';
@@ -320,9 +320,13 @@
         abrir.title = 'Excluir';
         abrir.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'));
         acoes.append(abrir);
+        // Nome do setor/grupo/subgrupo abaixo do resumo, à esquerda, oposto às ações (à direita).
+        const linha = el('div');
+        linha.className = 'hierarquia-linha';
+        linha.append(nome, acoes);
         const corpo = el('div');
         corpo.className = 'hierarquia-corpo';
-        corpo.append(acoes, exclusao, children);
+        corpo.append(linha, exclusao, children);
         details.append(summary, corpo);
         li.append(details);
         return {parentKey, li};
