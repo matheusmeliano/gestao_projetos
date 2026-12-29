@@ -1215,6 +1215,30 @@ for (const el of [$('q'),$('termo-topo')]) el.addEventListener('input',()=>{
   if (el.value.trim() || qf!==el.id || !q) return;
   q=''; if (view==='biblioteca') search();
 });
+// No mobile a barra inferior e estreita demais para digitar: tocar no campo de busca do topo abre a
+// janela #modal-busca. No desktop nada muda — o campo continua sendo editado no proprio topo.
+const telaEstreita=matchMedia('(max-width:720px)');
+const modalBusca=$('modal-busca'), termoMobile=$('termo-mobile');
+const ajustarTermoTopo=()=>{ $('termo-topo').readOnly=telaEstreita.matches; };
+ajustarTermoTopo();
+telaEstreita.addEventListener('change',ajustarTermoTopo);
+// Aqui nao vale o helper listen: ele sempre cancela o evento, o que impediria a busca de enviar no desktop.
+$('busca-topo').addEventListener('click',event=>{
+  if (!telaEstreita.matches) return;
+  event.preventDefault();
+  if (modalBusca.open) return;
+  termoMobile.value=$('termo-topo').value;
+  modalBusca.showModal();
+  termoMobile.focus();
+  termoMobile.select();
+});
+listen($('fechar-busca'),'click',()=>modalBusca.close());
+listen($('busca-mobile'),'submit',async()=>{
+  modalBusca.close();
+  $('termo-topo').value=termoMobile.value.trim();
+  qf='termo-topo'; q=$('termo-topo').value;
+  if (view==='biblioteca') await search(); else await navigate('biblioteca');
+});
 listen($('abrir-filtros'),'click',()=>{
   $('situacao').value=applied.situacao;
   $('fs').value=applied.fs; filters();

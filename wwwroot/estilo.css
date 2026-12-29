@@ -194,6 +194,7 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
   .barra-acoes #menu{flex-wrap:nowrap;gap:.25rem;margin:0}
   .barra-acoes #menu button,.barra-acoes #termo-topo{min-height:44px}
   .barra-acoes #menu button{min-width:44px}
+  .barra-acoes #termo-topo{cursor:pointer}
   body:has(#menu:not([hidden])) main{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
   body:has(#menu:not([hidden])):not(:has(#modal-envio[open])) #enviar #doc .acoes-envio{bottom:calc(4.5rem + env(safe-area-inset-bottom))}
   body:has(#menu:not([hidden])):not(:has(#modal-envio[open])) #envio-anexos{bottom:calc(7.7rem + env(safe-area-inset-bottom));max-height:calc(100dvh - 9.2rem - env(safe-area-inset-bottom))}
@@ -233,6 +234,19 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
 #fechar-filtros{position:absolute;top:.9rem;right:.9rem;display:grid;place-items:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;line-height:0;cursor:pointer}
 #fechar-filtros svg{fill:none;stroke:currentColor}
 #fechar-filtros:hover:not(:disabled){background:#dbe7f3;color:#123e69}
+/* So no mobile: a barra inferior e estreita demais para digitar, entao o campo de busca do topo
+   abre esta janela com o mesmo campo da Biblioteca. No desktop ela nunca e aberta. */
+#modal-busca{position:relative;width:min(30rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
+#modal-busca::backdrop{background:rgba(13,53,96,.45)}
+#fechar-busca{position:absolute;top:.9rem;right:.9rem;display:grid;place-items:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;line-height:0;cursor:pointer}
+#fechar-busca svg{fill:none;stroke:currentColor}
+#fechar-busca:hover:not(:disabled){background:#dbe7f3;color:#123e69}
+#busca-mobile{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin:0}
+#busca-mobile label{pointer-events:none}
+#busca-mobile .campo-titulo{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem;border:1px solid #123e69;border-radius:.75rem;background:white}
+#busca-mobile #termo-mobile{width:100%;padding-inline:.75rem;border:0;border-radius:.75rem;background:transparent;outline:none}
+#busca-mobile button{display:grid;place-items:center;min-height:2.75rem;border:0;border-radius:.75rem;background:transparent;color:#123e69}
+#busca-mobile button:focus-visible{outline-offset:-4px}
 dialog h2:focus{outline:none}
 #form-filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-bottom:0}
 #form-filtros label{gap:.35rem}
@@ -859,12 +873,15 @@ html[data-tema=escuro] .previa-estado-icone{background:#2a2e31;color:#8b9096}
 html[data-tema=escuro] .previa-estado-titulo{color:var(--titulo)}
 /* Diálogos */
 html[data-tema=escuro] dialog{background:var(--fundo-cartao);color:var(--texto)}
-html[data-tema=escuro] :is(#modal-filtros,#modal-pasta,#modal-renomear,#modal-envio,#modal-informacoes,#modal-previa)::backdrop{background:rgba(0,0,0,.65)}
+html[data-tema=escuro] :is(#modal-filtros,#modal-pasta,#modal-renomear,#modal-envio,#modal-informacoes,#modal-previa,#modal-busca)::backdrop{background:rgba(0,0,0,.65)}
 html[data-tema=escuro] #modal-nome::backdrop{background:#17191b}
 html[data-tema=escuro] :is(#modal-pasta .local-pasta,#modal-envio .local-envio,#modal-informacoes .local-informacoes,.previa-estado-texto){color:var(--texto-suave)}
-html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa){color:var(--texto)}
-html[data-tema=escuro] #fechar-filtros{background:#2a2e31}
-html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa):hover{background:#33373b}
+html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa,#fechar-busca){color:var(--texto)}
+html[data-tema=escuro] :is(#fechar-filtros,#fechar-busca){background:#2a2e31}
+html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa,#fechar-busca):hover{background:#33373b}
+html[data-tema=escuro] #busca-mobile .campo-titulo{background:#1a1d1f;border-color:#3c4146}
+html[data-tema=escuro] #busca-mobile #termo-mobile{background:transparent;color:var(--texto)}
+html[data-tema=escuro] #busca-mobile button{color:#93b8e0}
 /* Login */
 html[data-tema=escuro] #acesso{color:var(--titulo)}
 html[data-tema=escuro] #titulo-login{color:var(--titulo)}
