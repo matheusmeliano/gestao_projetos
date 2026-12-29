@@ -309,6 +309,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .marca-trancado{background:#f6e6e7;color:#a52327}
 .marca-item svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #biblioteca.pasta #lista{margin-top:1.5rem}
+/* Pasta aberta e vazia: a margem de cima da lista some (ela somava ao recuo do cartão e à margem do aviso,
+   abrindo um vão grande sobre o texto). Assim o topo fica na mesma proporção do rodapé, como no subgrupo. */
+#biblioteca #lista:has(> li.pasta-vazia){margin-top:0}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .acao-documento{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;min-height:0;padding:0;border:0;border-radius:.5rem;background:transparent;color:#075599;font:inherit;text-decoration:none;cursor:pointer}
 @media (hover:hover){:is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .acao-documento:hover{background:#eef3f9;color:#075599}}
 :is(#biblioteca,#subgrupo) :is(#lista,#lista-subgrupo,#lista-recentes) .item-acoes .acao-documento{display:flex;align-items:center;justify-content:flex-start;gap:.6rem;width:100%;height:auto;min-height:0;padding:.5rem .6rem;border-radius:.45rem;color:#19344e;font-size:.92rem;font-weight:500;text-align:left;white-space:nowrap}
