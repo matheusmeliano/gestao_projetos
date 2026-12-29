@@ -652,14 +652,16 @@ async function resolverDestino(tx,base,nomes,semPasta){
   }
   if(pendentes.length)return semDecisao(pendentes);
   if(!alvos.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
-  const gravadas=[],criadas=[];
+  const gravadas=[],criadasPorBase=new Map();
   for(const alvo of alvos){
    const [novo]=await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:n.slice(0,240),sub:alvo.subgrupoId,pastaId:alvo.pastaId,n,file});
-   criadas.push(novo.id); gravadas.push(baseName(r.me,alvo.base));
+   const lista=criadasPorBase.get(alvo.base)??[];
+   lista.push(novo.id); criadasPorBase.set(alvo.base,lista); gravadas.push(baseName(r.me,alvo.base));
   }
   const ignoradas=ignoradasBases.map(b=>baseName(r.me,b));
-  // O alvo guarda os IDs criados (e não os nomes das bases): é o que permite recuperar depois a data de publicação e o autor do documento.
-  await audit(r.base,r.actor,'POST /documentos',`documentos ${criadas.join(', ')}`,tx);
+  // A publicação é auditada na base onde cada documento foi criado (e não na base da sessão): o alvo guarda os
+  // IDs daquela base e é o que permite recuperar depois a data de publicação e o autor do documento na própria base.
+  for(const [base,ids] of criadasPorBase)await audit(base,r.actor,'POST /documentos',`documentos ${ids.join(', ')}`,tx);
   await tx.commit();
   s.status(201).json({bases:gravadas,ignoradas});
  }catch(err){await tx.rollback();throw err;}
