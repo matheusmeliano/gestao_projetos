@@ -472,7 +472,9 @@
       panel.append(editor, cabecalhoUsuarios, list, paginacaoBox);
       let termo = '', paginaAtual = pagina;
       const desenhar = () => {
-        const alvo = termo.trim().toLowerCase();
+        const digitado = termo.trim().toLowerCase();
+        // Filtra apenas a partir da terceira letra; com menos que isso a lista fica completa.
+        const alvo = digitado.length >= 3 ? digitado : '';
         const filtradas = alvo ? rows.filter(row => [row.nomePreferido, row.email, row.perfil, names.get(row.setorId), ...(row.bases ?? []).map(b => b.nome)].filter(Boolean).join(' ').toLowerCase().includes(alvo)) : rows;
         // Mesma paginacao da Lixeira e da Auditoria: 15 linhas por pagina.
         const total = filtradas.length;
