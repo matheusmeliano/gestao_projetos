@@ -363,13 +363,14 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .botao-novo-usuario svg{display:block}
 .botao-novo-usuario.aberto .traco-mais{display:none}
 /* Edicao de usuario em modal, no mesmo padrao dos demais modais da aplicacao. */
-.modal-usuario{position:relative;width:min(42rem,92vw);border:0;border-radius:.7rem;padding:1.25rem 1.5rem 1.5rem}
+.modal-usuario{position:relative;width:min(42rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
 .modal-usuario::backdrop{background:rgba(13,53,96,.45)}
 #admin .modal-usuario .form-usuario{margin:0}
 #admin .modal-usuario .form-usuario + .form-usuario{margin-top:1.25rem}
-.fechar-modal{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
-.fechar-modal:hover{background:#eef3f9}
-.fechar-modal svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* Botao de fechar igual ao da Biblioteca (#fechar-filtros); o escopo em #admin vence os estilos do formulario. */
+#admin .modal-usuario .fechar-modal{position:absolute;top:.9rem;right:.9rem;display:grid;place-items:center;width:2.25rem;height:2.25rem;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;line-height:0;cursor:pointer}
+#admin .modal-usuario .fechar-modal:hover:not(:disabled){background:#dbe7f3;color:#123e69}
+#admin .modal-usuario .fechar-modal svg{fill:none;stroke:currentColor}
 /* Tabela responsiva: no desktop e uma tabela; em telas estreitas empilha em cartoes. */
 .usuarios-registro{margin:1.5rem 0 0;border:1px solid #d4dfeb;border-radius:.75rem;background:white;overflow:clip}
 .usuarios-registro table{width:100%;border-collapse:collapse;font-size:.95rem;table-layout:auto}
@@ -804,8 +805,8 @@ html[data-tema=escuro] .campo-busca-usuarios:focus-within{border-color:#93b8e0}
 html[data-tema=escuro] .botao-busca-usuarios{color:#93b8e0}
 html[data-tema=escuro] .botao-busca-usuarios:hover:not(:disabled){background:#2a2e31;color:#b7d4f2}
 html[data-tema=escuro] .modal-usuario::backdrop{background:rgba(0,0,0,.65)}
-html[data-tema=escuro] .fechar-modal{color:#93b8e0}
-html[data-tema=escuro] .fechar-modal:hover{background:#2a2e31}
+html[data-tema=escuro] #admin .modal-usuario .fechar-modal{background:#2a2e31;color:var(--texto)}
+html[data-tema=escuro] #admin .modal-usuario .fechar-modal:hover:not(:disabled){background:#33373b}
 html[data-tema=escuro] .usuarios-registro{border-color:var(--borda);background:var(--fundo-cartao)}
 html[data-tema=escuro] .usuarios-registro thead th{background:#202327;color:var(--titulo);border-bottom-color:var(--borda)}
 html[data-tema=escuro] .usuarios-registro tbody td{border-top-color:var(--borda-suave);color:var(--texto)}
