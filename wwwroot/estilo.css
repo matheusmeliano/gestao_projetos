@@ -350,7 +350,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 #admin form.form-usuario > h3,#admin form.form-usuario > .campo-bases{flex:0 0 100%}
 #admin form.form-usuario > h3{margin:0}
 /* As bases ficavam em um formulario separado, que tinha uma folga extra acima; somada ao gap, mantem a distancia anterior. */
-#admin form.form-usuario > .campo-bases{margin-top:1.25rem}
+#admin form.form-usuario > .campo-bases{margin-top:.5rem}
 #admin form.form-usuario > label{flex:1 1 13rem;min-width:0}
 #admin form.form-usuario > button{flex:0 0 auto;margin-left:auto;min-width:11rem}
 /* Mesmo arredondamento da pagina Enviar documento (.75rem) para todos os campos e botoes do usuario. */
