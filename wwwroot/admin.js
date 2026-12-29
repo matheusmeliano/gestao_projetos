@@ -181,7 +181,7 @@
         const nome = el('span', row.nome);
         nome.className = 'hierarquia-nome';
         const contagem = el('span', blocked ? 'vínculos indisponíveis' : keys.map(k => `${row[k] ?? 0} ${resumo[k]}`).join(' · '));
-        contagem.className = 'hierarquia-contagem' + (linked ? ' tem-vinculo' : '');
+        contagem.className = 'hierarquia-contagem';
         summary.append(rotulo, nome, contagem);
         // Painel de exclusão: fica dentro do item e só aparece ao escolher Excluir.
         const exclusao = el('div');

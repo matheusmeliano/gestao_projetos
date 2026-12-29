@@ -374,7 +374,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-rotulo{font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:#075599;background:#dceafd;border-radius:999px;padding:.15rem .55rem}
 .hierarquia-nome{font-weight:650;color:#19344e}
 .hierarquia-contagem{margin-inline-start:auto;font-size:.82rem;font-weight:500;color:#5b7288}
-.hierarquia-contagem.tem-vinculo{color:#a15c00}
 .hierarquia-corpo{display:grid;gap:.75rem;padding:.7rem .85rem .85rem}
 .hierarquia-item-acoes{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .hierarquia-item-acoes button{min-height:2.2rem;padding:.35rem .85rem;font-size:.9rem}
@@ -966,7 +965,6 @@ html[data-tema=escuro] .hierarquia-lista details[open]>summary{background:#2e323
 html[data-tema=escuro] .hierarquia-rotulo{background:#20303f;color:#9cc2ea}
 html[data-tema=escuro] .hierarquia-nome{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-contagem{color:#8b9096}
-html[data-tema=escuro] .hierarquia-contagem.tem-vinculo{color:#d9a441}
 html[data-tema=escuro] .hierarquia-exclusao{background:#241a1b;border-color:#5a2a2d;border-inline-start-color:#a52327}
 html[data-tema=escuro] .hierarquia-filhos{border-inline-start-color:#2c3033}
 /* Pré-visualização */
