@@ -614,7 +614,7 @@ function render() {
     if (query && !d.titulo.toLowerCase().includes(query.toLowerCase())) continue;
     list.append(cartaoDocumento(d));
   }
-  if (aberta && !query && !list.children.length) { const linha=node('li',''); linha.className='pasta-vazia'; linha.append(node('small','Pasta vazia')); list.append(linha); }
+  if (aberta && !query && !list.children.length) { const linha=node('li','Pasta vazia.'); linha.className='pasta-vazia'; list.append(linha); }
   if (!list.children.length) { const vazio=node('li',(!aberta && !query)?'Nenhuma pasta encontrada.':'Nenhum documento encontrado.'); vazio.className='lista-vazio'; list.append(vazio); }
   $('banner-pastas').hidden=aberta!=null || !!query;
   renderRecentes();
