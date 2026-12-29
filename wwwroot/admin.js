@@ -135,7 +135,7 @@
       const cabecalho = el('div'), intro = el('div');
       cabecalho.className = 'hierarquia-cabecalho';
       intro.className = 'hierarquia-titulo';
-      // Botão "+" ao lado do título, no mesmo estilo do usado em Usuários: abre e fecha o formulário.
+      // Botão "+" à esquerda do título, no mesmo estilo do usado em Usuários: abre e fecha o formulário.
       const novo = button('', () => editor.hidden ? edit('Novo setor', 'setores', {}) : fecharEditor());
       novo.className = 'botao-novo-usuario';
       novo.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path class="traco-mais" d="M12 5v14"/></svg>';
@@ -146,13 +146,29 @@
         novo.title = rotulo;
       }
       definirIcone(false);
-      intro.append(el('h2', 'Estrutura organizacional'), novo);
-      cabecalho.append(intro);
+      intro.append(novo, el('h2', 'Estrutura organizacional'));
+      // Campo de busca igual ao de Usuários, para filtrar os setores pelo nome.
+      const busca = el('input');
+      busca.type = 'search';
+      busca.className = 'busca-usuarios';
+      busca.placeholder = 'Buscar setor';
+      busca.setAttribute('aria-label', 'Buscar setor');
+      const campoBusca = el('div');
+      campoBusca.className = 'campo-busca-usuarios';
+      const lupa = button('', () => busca.focus());
+      lupa.className = 'botao-busca-usuarios';
+      lupa.setAttribute('aria-label', 'Buscar setor');
+      lupa.title = 'Buscar setor';
+      lupa.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>';
+      campoBusca.append(busca, lupa);
+      cabecalho.append(intro, campoBusca);
       panel.append(cabecalho, editor, tree);
       if (!sectors.length) panel.append(el('p', 'Nenhum setor cadastrado.'));
       const lists = new Map();
       const rows = {setores:sectors, grupos:groups, subgrupos:subs};
       const byKey = new Map(Object.entries(rows).flatMap(([type, items]) => items.map(item => [`${type}/${item.id}`, item])));
+      // Durante a busca os resultados são abertos automaticamente, sem gravar na memória de expansão.
+      let abrirTudo = false;
       function ancestry(type, item) {
         const chain = new Map();
         while (item) {
@@ -173,8 +189,9 @@
         const children = el('ul');
         children.className = 'hierarquia-filhos';
         lists.set(key, {li, children});
-        details.open = expanded.has(key);
+        details.open = abrirTudo || expanded.has(key);
         details.addEventListener('toggle', () => {
+          if (abrirTudo) return;
           if (details.open) expanded.add(key); else expanded.delete(key);
         });
         const tipo = tipoNome[path];
@@ -300,12 +317,41 @@
         li.append(details);
         return {parentKey, li};
       }
-      const nodes = [
-        ...sectors.map(s => add(s, 'setores', null, 'grupos', 'Novo grupo', {setorId:s.id})),
-        ...groups.map(g => add(g, 'grupos', `setores/${g.setorId}`, 'subgrupos', 'Novo subgrupo', {grupoId:g.id, paiId:null})),
-        ...subs.map(s => add(s, 'subgrupos', `grupos/${s.grupoId}`))
-      ];
-      for (const {parentKey, li} of nodes) (parentKey === null ? tree : lists.get(parentKey)?.children)?.append(li);
+      // Monta a árvore aplicando o filtro de busca por nome (setor, grupo ou subgrupo).
+      function montar(termo = '') {
+        const alvo = termo.trim().toLowerCase();
+        const bate = nome => String(nome).toLowerCase().includes(alvo);
+        const subsDoGrupo = g => subs.filter(x => x.grupoId === g.id);
+        const gruposDoSetor = s => groups.filter(g => g.setorId === s.id);
+        const grupoVisivel = (g, setorBate) => setorBate || bate(g.nome) || subsDoGrupo(g).some(x => bate(x.nome));
+        const setoresVisiveis = sectors.filter(s => bate(s.nome) || gruposDoSetor(s).some(g => grupoVisivel(g, false)));
+        const gruposVisiveis = groups.filter(g => {
+          const s = sectors.find(x => x.id === g.setorId), setorBate = s ? bate(s.nome) : false;
+          return setorBate || grupoVisivel(g, setorBate);
+        });
+        const subsVisiveis = subs.filter(x => {
+          const g = groups.find(y => y.id === x.grupoId);
+          const s = g ? sectors.find(z => z.id === g.setorId) : null;
+          return Boolean(g) && (bate(s?.nome ?? '') || bate(g.nome) || bate(x.nome));
+        });
+        // Busca ativa abre todos os resultados; sem busca volta a respeitar a expansão manual.
+        abrirTudo = Boolean(alvo);
+        lists.clear();
+        tree.replaceChildren();
+        const nodes = [
+          ...setoresVisiveis.map(s => add(s, 'setores', null, 'grupos', 'Novo grupo', {setorId:s.id})),
+          ...gruposVisiveis.map(g => add(g, 'grupos', `setores/${g.setorId}`, 'subgrupos', 'Novo subgrupo', {grupoId:g.id, paiId:null})),
+          ...subsVisiveis.map(s => add(s, 'subgrupos', `grupos/${s.grupoId}`))
+        ];
+        for (const {parentKey, li} of nodes) (parentKey === null ? tree : lists.get(parentKey)?.children)?.append(li);
+        if (alvo && !setoresVisiveis.length) {
+          const vazio = el('li', 'Nenhum setor encontrado.');
+          vazio.className = 'hierarquia-vazio';
+          tree.append(vazio);
+        }
+      }
+      busca.addEventListener('input', () => montar(busca.value));
+      montar('');
     }
     function users([sectors, rows], pagina = 1) {
       const editor = el('div'), list = el('div');
