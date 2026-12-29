@@ -154,7 +154,7 @@
         const alvo = `${tipo}: ${row.nome} (ID ${row.id})`;
         const actions = el('div');
         actions.className = 'hierarquia-acoes';
-        const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'filhos diretos', documentos:'documentos (incluindo arquivados)', pastas:'pastas'};
+        const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos (incluindo arquivados)', pastas:'pastas'};
         const keys = {setores:['grupos','usuarios'], grupos:['subgrupos'], subgrupos:['filhos','documentos','pastas']}[path];
         const chain = ancestry(path, row);
         const blocked = !chain || keys.some(k => !Number.isInteger(row[k]) || row[k] < 0);
@@ -162,26 +162,58 @@
         const links = el('p', keys.map(k => `${labels[k]}: ${row[k] ?? 'indisponível'}`).join(' · '));
         const origin = chain ? breadcrumb(chain) : row.nome;
         const destination = el('select');
-        let consequence = 'Não há vínculos a transferir.';
+        let consequence = 'Não há vínculos a transferir: a exclusão é imediata.';
         actions.append(el('p', `Origem: ${origin}`));
         if (blocked) actions.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
         else if (linked) {
-          consequence = {setores:'Os usuários e grupos passarão para o setor de destino.', grupos:'Os subgrupos passarão para o grupo de destino.', subgrupos:'Os filhos diretos, as pastas (inclusive Geral) e os documentos (inclusive arquivados) passarão para o subgrupo de destino.'}[path];
+          consequence = {setores:'Os grupos e os usuários passarão para o setor de destino antes da exclusão.', grupos:'Os subgrupos passarão para o grupo de destino antes da exclusão.', subgrupos:'Os subgrupos filhos, as pastas e os documentos (inclusive arquivados) passarão para o subgrupo de destino antes da exclusão.'}[path];
           destination.add(new Option('Selecione um destino', ''));
           const filhos = path === 'subgrupos' ? rows.subgrupos.filter(s => s.paiId === row.id) : [];
           for (const candidate of rows[path]) {
             if (path === 'grupos' && candidate.setorId !== row.setorId) continue;
-            if (path === 'subgrupos' && (candidate.grupoId !== row.grupoId || filhos.length !== row.filhos || filhos.some(f => candidate.id >= f.id))) continue;
-            const target = ancestry(path, candidate);
-            if (target && !target.has(key)) destination.add(new Option(`${breadcrumb(target)} (ID ${candidate.id})`, candidate.id));
+            if (path === 'subgrupos' && (candidate.grupoId !== row.grupoId || filhos.some(f => candidate.id >= f.id))) continue;
+            const alvoDestino = ancestry(path, candidate);
+            if (alvoDestino && !alvoDestino.has(key)) destination.add(new Option(`${breadcrumb(alvoDestino)} (ID ${candidate.id})`, candidate.id));
           }
           const label = el('label', `${tipo} de destino: `);
           label.append(destination);
-          actions.append(el('p', consequence), label);
+          actions.append(el('p', `Existem vínculos. ${consequence}`), label);
           if (destination.options.length === 1) {
             destination.disabled = true;
-            actions.append(el('p', 'Nenhum destino compatível disponível. A exclusão não pode prosseguir.'));
+            if (path === 'subgrupos' && Number(row.filhos) > 0) {
+              actions.append(el('p', 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'));
+            } else {
+              // Sem destino pronto: o administrador cria um agora e o conteúdo é transferido para ele.
+              actions.append(el('p', 'Não há destino compatível nesta base. Crie um novo destino abaixo para transferir o conteúdo e excluir.'));
+              const criar = el('div');
+              criar.className = 'hierarquia-criar-destino';
+              const entrada = el('input');
+              entrada.type = 'text';
+              entrada.maxLength = 160;
+              entrada.placeholder = `Nome do novo ${tipo.toLowerCase()}`;
+              const criarBotao = button('Criar destino', async () => {
+                const nome = entrada.value.trim();
+                if (!nome) { entrada.focus(); return; }
+                criarBotao.disabled = true;
+                const version = revision;
+                try {
+                  const corpo = path === 'grupos' ? {nome, setorId: row.setorId} : path === 'subgrupos' ? {nome, grupoId: row.grupoId, paiId: null} : {nome};
+                  const novo = await api(path, 'POST', corpo);
+                  if (version !== revision || !mounted()) return;
+                  destination.add(new Option(`${nome} (ID ${novo.id})`, novo.id));
+                  destination.value = novo.id;
+                  destination.disabled = false;
+                  remove.disabled = false;
+                  criar.hidden = true;
+                  notice(`Destino "${nome}" criado. Selecione Excluir para transferir o conteúdo.`);
+                } catch (err) { if (version === revision && mounted()) report(err); }
+                finally { criarBotao.disabled = false; }
+              });
+              criar.append(entrada, criarBotao);
+              actions.append(criar);
+            }
           }
+          if (Number(row.geraisVazias) > 0) actions.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
         }
         const remove = button('Excluir', async () => {
           if (remove.disabled) return;

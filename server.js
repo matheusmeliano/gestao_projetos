@@ -13,7 +13,7 @@ const password=s=>typeof s==='string' && s.length>=6 && s.length<=256;
 const positive=n=>Number.isInteger(n)&&n>0&&n<=2147483647;
 // Antecedência, em dias, do aviso de renovação do certificado exibido a superadministrador e administradores.
 const avisoCertificadoDias=30;
-function fail(status){throw Object.assign(new Error(),{status});}
+function fail(status,body){throw Object.assign(new Error(),{status,body});}
 // Cabeçalho de nome de arquivo preservando acentos: valor ASCII para compatibilidade e filename* (RFC 5987) em UTF-8.
 const anexo=(nome,tipo='attachment')=>{const limpo=String(nome).replace(/["\\\r\n]/g,'_');const ascii=limpo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'_');return tipo+'; filename="'+ascii+'"; filename*=UTF-8\'\''+encodeURIComponent(limpo).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());};
 let pool;
@@ -311,10 +311,24 @@ function application(secure,certificado){
  const rename={setores:' FROM dbo.Setores x WHERE x.id=@id AND x.baseId=@base',grupos:' FROM dbo.Grupos x JOIN dbo.Setores t ON t.id=x.setorId WHERE x.id=@id AND t.baseId=@base',subgrupos:' FROM dbo.Subgrupos x JOIN dbo.Grupos g ON g.id=x.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE x.id=@id AND t.baseId=@base'};
  const tables={setores:'Setores',grupos:'Grupos',subgrupos:'Subgrupos'};
  const geral="nome COLLATE Latin1_General_100_BIN2=N'Geral' AND DATALENGTH(nome)=DATALENGTH(N'Geral')";
+// Pasta "Geral" vazia: criada sozinha no primeiro envio do subgrupo, sem documentos e sem subpastas.
+// Não é conteúdo: não impede a exclusão em nenhum nível e é removida junto com o subgrupo.
+ const geralVazia=`(p.nome COLLATE Latin1_General_100_BIN2=N'Geral' AND DATALENGTH(p.nome)=DATALENGTH(N'Geral') AND NOT EXISTS(SELECT 1 FROM dbo.Documentos d WHERE d.pastaId=p.id) AND NOT EXISTS(SELECT 1 FROM dbo.Pastas f WHERE f.paiId=p.id))`;
  const counts={
   setores:'(SELECT COUNT(*) FROM dbo.Grupos WHERE setorId=x.id) grupos,(SELECT COUNT(*) FROM dbo.Usuarios WHERE setorId=x.id) usuarios',
   grupos:'(SELECT COUNT(*) FROM dbo.Subgrupos WHERE grupoId=x.id) subgrupos',
-  subgrupos:`(SELECT COUNT(*) FROM dbo.Subgrupos WHERE paiId=x.id) filhos,(SELECT COUNT(*) FROM dbo.Documentos WHERE subgrupoId=x.id) documentos,(SELECT COUNT(*) FROM dbo.Pastas WHERE subgrupoId=x.id) pastas,(SELECT id FROM dbo.Pastas WHERE subgrupoId=x.id AND ${geral}) geralId`
+  subgrupos:`(SELECT COUNT(*) FROM dbo.Subgrupos WHERE paiId=x.id) filhos,(SELECT COUNT(*) FROM dbo.Documentos WHERE subgrupoId=x.id) documentos,(SELECT COUNT(*) FROM dbo.Pastas p WHERE p.subgrupoId=x.id AND NOT ${geralVazia}) pastas,(SELECT COUNT(*) FROM dbo.Pastas p WHERE p.subgrupoId=x.id AND ${geralVazia}) geraisVazias`
+ };
+// Vínculos que exigem transferência antes da exclusão (a pasta "Geral" vazia fica de fora).
+ const vinculos={
+  setores:'(SELECT COUNT(*) FROM dbo.Grupos gg WHERE gg.setorId=x.id)+(SELECT COUNT(*) FROM dbo.Usuarios u WHERE u.setorId=x.id)',
+  grupos:'(SELECT COUNT(*) FROM dbo.Subgrupos ss WHERE ss.grupoId=x.id)',
+  subgrupos:`(SELECT COUNT(*) FROM dbo.Subgrupos ss WHERE ss.paiId=x.id)+(SELECT COUNT(*) FROM dbo.Documentos d WHERE d.subgrupoId=x.id)+(SELECT COUNT(*) FROM dbo.Pastas p WHERE p.subgrupoId=x.id AND NOT ${geralVazia})`
+ };
+ const motivoVinculo={
+  setores:'Este setor tem grupos ou usuários vinculados. Escolha um setor de destino (ou crie um novo) para transferir o conteúdo e concluir a exclusão.',
+  grupos:'Este grupo tem subgrupos vinculados. Escolha um grupo de destino (ou crie um novo) para transferir os subgrupos e concluir a exclusão.',
+  subgrupos:'Este subgrupo tem subgrupos, documentos ou pastas vinculados. Escolha um subgrupo de destino (ou crie um novo) para transferir o conteúdo e concluir a exclusão.'
  };
  const hier={setores:' FROM dbo.Setores x WHERE x.baseId=@base',grupos:' FROM dbo.Grupos x JOIN dbo.Setores t ON t.id=x.setorId WHERE t.baseId=@base',subgrupos:' FROM dbo.Subgrupos x JOIN dbo.Grupos g ON g.id=x.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base'};
  const scoped={setores:' FROM dbo.Setores x WITH(UPDLOCK,HOLDLOCK) WHERE x.id IN (@id,@sub) AND x.baseId=@base',grupos:' FROM dbo.Grupos x WITH(UPDLOCK,HOLDLOCK) JOIN dbo.Setores t ON t.id=x.setorId WHERE x.id IN (@id,@sub) AND t.baseId=@base',subgrupos:' FROM dbo.Subgrupos x WITH(UPDLOCK,HOLDLOCK) JOIN dbo.Grupos g ON g.id=x.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE x.id IN (@id,@sub) AND t.baseId=@base'};
@@ -330,9 +344,11 @@ function application(secure,certificado){
   let row;
   try{
    const table=`dbo.${tables[level]}`;
-   const items=await run(`SELECT x.*${scoped[level]}`);
+   const items=await run(`SELECT x.*,${vinculos[level]} AS vinculos${scoped[level]}`);
    const source=items.find(x=>x.id===id),target=items.find(x=>x.id===sub);
    if(!source||sub!==null&&!target)fail(404);
+   // Sem destino a exclusão só pode ocorrer quando não há vínculos (a pasta "Geral" vazia não conta).
+   if(sub===null&&source.vinculos>0)fail(409,{codigo:'VINCULOS_PENDENTES',mensagem:motivoVinculo[level]});
    if(target){
     if(level==='grupos'&&source.setorId!==target.setorId||level==='subgrupos'&&source.grupoId!==target.grupoId)fail(409);
     if(level==='setores')await run(`UPDATE dbo.Grupos SET setorId=@sub WHERE setorId=@id;
@@ -348,8 +364,10 @@ function application(secure,certificado){
       JOIN dbo.Pastas t ON t.subgrupoId=@sub AND t.nome=p.nome WHERE d.subgrupoId=@id;
       DELETE dbo.Pastas WHERE subgrupoId=@id`);
     }
+   }else if(level==='subgrupos'){
+    // Sem destino e sem vínculos: só a pasta "Geral" vazia pode ainda referenciar o subgrupo.
+    await run(`DELETE p FROM dbo.Pastas p WHERE p.subgrupoId=@id AND ${geralVazia}`);
    }
-   // Sem destino, as FKs recusam qualquer vínculo, inclusive uma pasta sem documentos.
    [row]=await run(`DELETE ${table} OUTPUT deleted.id,deleted.nome WHERE id=@id`);
    await audit(r.base,r.actor,`DELETE /${level}/:id`,`${level} ${id}${target?' -> '+sub:''}`,tx);
    await tx.commit();
@@ -730,7 +748,7 @@ async function resolverDestino(tx,base,nomes,semPasta){
  });
  api.delete('/lixeira/:id',roles(admin,gestor),async(r,s)=>{const rows=await query(`DELETE dbo.Lixeira OUTPUT deleted.id WHERE baseId=@base AND grupo=(SELECT x.grupo FROM dbo.Lixeira x WHERE x.id=@id AND x.raiz=1 AND x.baseId=@base AND ${donoNaLixeira('x.excluidoPor')})`,{id:+r.params.id,base:r.base,me:r.me.id});if(!rows.length)fail(404);s.json({excluidos:rows.length});});
  api.delete('/lixeira',roles(admin,gestor),async(r,s)=>{const rows=await query(`DELETE dbo.Lixeira OUTPUT deleted.id WHERE baseId=@base AND ${donoNaLixeira('excluidoPor')}`,{base:r.base,me:r.me.id});s.json({excluidos:rows.length});});
- app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547,50001].includes(err.number)?409:err.status||500;s.status(code).end();});return app;
+ app.use(express.static(path.join(__dirname,'wwwroot')));app.use((err,r,s,next)=>{const code=[2601,2627,547,50001].includes(err.number)?409:err.status||500;err.body?s.status(code).json(err.body):s.status(code).end();});return app;
 }
 async function main(){if(process.argv[2]==='bootstrap-admin'){try{await bootstrap(...process.argv.slice(3));}finally{if(pool)await (await pool).close();}return;}
  // TLS aceita certificado no formato PEM (GP_TLS_CERT + GP_TLS_KEY) ou no formato PFX do Windows (GP_TLS_PFX + GP_TLS_PFX_PASS).
