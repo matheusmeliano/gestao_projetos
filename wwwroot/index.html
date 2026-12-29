@@ -102,6 +102,14 @@
   <button type="button" id="fechar-envio" aria-label="Fechar" title="Fechar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
   <div id="modal-envio-corpo"></div>
 </dialog>
+<dialog id="modal-destino" aria-labelledby="titulo-destino">
+  <button type="button" id="fechar-destino" aria-label="Fechar" title="Fechar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+  <h2 id="titulo-destino" tabindex="-1" autofocus>Escolher o destino nas bases selecionadas</h2>
+  <p class="local-destino">O caminho da base atual não existe nestas bases. Escolha, em cada uma, onde o documento deve ficar — assim evitamos criar estruturas repetidas.</p>
+  <div id="destino-bases" class="destino-bases"></div>
+  <p id="erro-destino" role="alert" hidden></p>
+  <div class="acoes-modal"><button type="button" id="confirmar-destino">Enviar documento</button><button type="button" id="cancelar-destino">Cancelar</button></div>
+</dialog>
 <dialog id="modal-informacoes" aria-labelledby="titulo-informacoes">
   <button type="button" id="fechar-informacoes" aria-label="Fechar" title="Fechar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
   <h2 id="titulo-informacoes" tabindex="-1" autofocus></h2>

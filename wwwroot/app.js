@@ -1367,26 +1367,30 @@ listen(doc,'submit',async()=>{
     data.delete('arquivo');
     return data;
   };
-  let criar=null, r=null;
+  let decisoes=null, r=null, cancelado=false;
   for (let i=0;i<lista.length;i++){
     const arq=lista[i], data=montar();
     if (arq) data.set('arquivo',arq,arq.name);
-    if (criar) data.set('criar',criar);
+    if (decisoes) data.set('decisoes',decisoes);
     r=arq ? await enviarArquivo('documentos','POST',data,arq,cards[i]) : await api('documentos','POST',data);
-    if (r?.confirmar?.length) {
-      const faltantes=r.confirmar.map(b=>b.nome), plural=faltantes.length>1;
-      const onde=`${plural?'nas bases':'na base'} ${faltantes.join(', ')}`;
-      const estrutura=doc.elements.pastaId.value?'setor, grupo, subgrupo e pasta':'setor, grupo e subgrupo';
-      criar=confirm(`O caminho da base atual não existe ${onde}. Deseja criar a mesma estrutura de ${estrutura} ${plural?'nessas bases':'nessa base'} para cadastrar o documento?`)?'1':'0';
-      data.set('criar',criar);
+    // Caminho ausente nas bases selecionadas: o servidor nada gravou e devolveu os destinos de cada base.
+    // O usuário decide por base (destino existente, replicar o caminho ou não publicar); a decisão vale para
+    // todos os arquivos deste envio, então não é preciso perguntar de novo na próxima volta.
+    while (r?.confirmar?.length) {
+      const escolha=await escolherDestinos(r.confirmar);
+      if (!escolha) { cancelado=true; break; }
+      decisoes=JSON.stringify({...(decisoes?JSON.parse(decisoes):{}),...escolha});
+      data.set('decisoes',decisoes);
       r=arq ? await enviarArquivo('documentos','POST',data,arq,cards[i]) : await api('documentos','POST',data);
     }
+    if (cancelado) break;
   }
+  if (cancelado) return notice('Envio cancelado.');
   if (arquivos.length) { anexoGuardar(arquivos.map(a=>({nome:a.name,situacao:'Arquivo enviado',pct:1}))); anexoSumir(10000); }
   if (envioModal) await atualizarLocalEnvio(); else await navigate('biblioteca');
   const salvas=r?.bases ?? [];
   let aviso=arquivos.length>1 ? `${arquivos.length} documentos enviados.` : salvas.length ? `Documento salvo em ${salvas.join(', ')}.` : 'Documento salvo.';
-  if (r?.ignoradas?.length) aviso+=` Caminho não encontrado em: ${r.ignoradas.join(', ')}.`;
+  if (r?.ignoradas?.length) aviso+=` Não publicado em: ${r.ignoradas.join(', ')}.`;
   notice(aviso);
 });
 const menuCtx=$('menu-contexto');
@@ -1559,6 +1563,90 @@ modalEnvio.addEventListener('close',()=>{
 $('fechar-envio').addEventListener('click',fecharModalEnvio);
 modalEnvio.addEventListener('click',e=>{ if (e.target===modalEnvio) fecharModalEnvio(); });
 prepararArraste(modalEnvio);
+// Modal de destino por base (2ª etapa do envio): quando o caminho da base atual não existe na base
+// selecionada, o servidor devolve os destinos possíveis dela e nada é gravado. Aqui o usuário escolhe,
+// base por base, entre um destino existente, replicar o mesmo caminho da base atual ou não publicar —
+// o que evita criar estruturas repetidas (ex.: um subgrupo de mesmo nome aninhado em outro grupo).
+const modalDestino=$('modal-destino'), destinoBases=$('destino-bases'), erroDestino=$('erro-destino');
+let resolverDestino=null;
+const caminhoEnvio=()=>{
+  const p=find(pastas,doc.elements.pastaId.value);
+  return [nomeOpcao($('es'),setores),nomeOpcao($('eg'),grupos),nomeOpcao(doc.elements.subgrupoId,subs),
+    ...(p?cadeiaPastas(p).filter(x=>!ehGeral(x)).map(x=>x.nome):[])].filter(Boolean);
+};
+// Quanto maior a pontuação, mais parecido o destino é com o caminho da base atual. O nome final
+// (subgrupo ou pasta) pesa mais: é ele que costuma se repetir em níveis diferentes.
+const semelhancaDestino=(alvo,caminho)=>{
+  const a=alvo.map(semAcento).filter(Boolean), d=String(caminho).split(' / ').map(semAcento).filter(Boolean);
+  let pontos=0;
+  for(const seg of new Set(a)) if(d.includes(seg)) pontos+=2;
+  if(a[0]&&d[0]===a[0]) pontos+=1;
+  if(a.length&&a[a.length-1]===d[d.length-1]) pontos+=3;
+  return pontos;
+};
+function blocoDestino(base,alvo){
+  const sec=node('section',''); sec.className='destino-base'; sec.dataset.base=String(base.id);
+  const ref=node('p',`Caminho na base atual: ${alvo.join(' / ')}`); ref.className='destino-referencia';
+  const opcoes=node('div',''); opcoes.className='destino-opcoes';
+  const grupo=`destino-${base.id}`;
+  const linha=(valor,texto)=>{
+    const label=node('label',''), input=document.createElement('input'), span=node('span',texto);
+    input.type='radio'; input.name=grupo; input.value=valor; span.className='destino-caminho';
+    label.append(input,span); return {label,input};
+  };
+  const criar=linha('criar',`Criar o mesmo caminho da base atual (${alvo.join(' / ')})`);
+  criar.input.checked=true;
+  opcoes.append(criar.label,linha('ignorar','Não publicar nesta base').label);
+  const destinos=[...base.destinos].sort((a,b)=>semelhancaDestino(alvo,b.caminho)-semelhancaDestino(alvo,a.caminho));
+  if(destinos.length){
+    const subtitulo=node('p','Destinos existentes nesta base (do mais parecido ao menos parecido)');
+    subtitulo.className='destino-subtitulo';
+    const busca=document.createElement('input');
+    busca.type='search'; busca.className='destino-busca'; busca.placeholder='Pesquisar setor, grupo, subgrupo ou pasta';
+    busca.setAttribute('aria-label',`Pesquisar destino na base ${base.nome}`);
+    const lista=node('div',''); lista.className='destino-lista';
+    for(const d of destinos){
+      const r=linha(`${d.subgrupoId}:${d.pastaId??''}`,d.caminho);
+      r.label.dataset.busca=semAcento(d.caminho); lista.append(r.label);
+    }
+    const vazio=node('p','Nenhum destino corresponde à busca.'); vazio.className='destino-vazio'; vazio.hidden=true;
+    busca.addEventListener('input',()=>{
+      const termo=semAcento(busca.value.trim()); let visiveis=0;
+      for(const l of lista.children){ const mostra=!termo||l.dataset.busca.includes(termo); l.hidden=!mostra; if(mostra) visiveis++; }
+      vazio.hidden=visiveis>0;
+    });
+    opcoes.append(subtitulo,busca,lista,vazio);
+  } else {
+    const vazio=node('p','Esta base não tem setor, grupo, subgrupo ou pasta cadastrado. Só é possível criar o caminho ou não publicar.');
+    vazio.className='destino-vazio'; opcoes.append(vazio);
+  }
+  sec.append(node('h3',`Base: ${base.nome}`),ref,opcoes);
+  return sec;
+}
+function escolherDestinos(confirmar){
+  return new Promise(resolve=>{
+    resolverDestino=resolve;
+    const alvo=caminhoEnvio();
+    destinoBases.replaceChildren(...confirmar.map(b=>blocoDestino(b,alvo)));
+    erroDestino.hidden=true; erroDestino.textContent='';
+    if(!modalDestino.open) modalDestino.showModal();
+    destinoBases.scrollTop=0;
+  });
+}
+const encerrarDestino=r=>{ const f=resolverDestino; resolverDestino=null; if(modalDestino.open) modalDestino.close(); f?.(r); };
+modalDestino.addEventListener('close',()=>{ const f=resolverDestino; resolverDestino=null; f?.(null); });
+$('fechar-destino').addEventListener('click',()=>encerrarDestino(null));
+$('cancelar-destino').addEventListener('click',()=>encerrarDestino(null));
+$('confirmar-destino').addEventListener('click',()=>{
+  const decisoes={};
+  for(const sec of destinoBases.querySelectorAll('.destino-base')){
+    const base=sec.dataset.base, sel=sec.querySelector(`input[name="destino-${base}"]:checked`), v=sel?.value??'criar';
+    if(v==='criar') decisoes[base]={criar:true};
+    else if(v==='ignorar') decisoes[base]={ignorar:true};
+    else { const [sub,pasta]=v.split(':'); decisoes[base]={subgrupoId:+sub,pastaId:pasta?+pasta:null}; }
+  }
+  encerrarDestino(decisoes);
+});
 // Modal "Informações": reúne situação, caminho e a trilha de auditoria do item (publicação).
 const modalInfo=$('modal-informacoes'), tituloInfo=$('titulo-informacoes'), localInfo=$('local-informacoes'), dadosInfo=$('dados-informacoes'), erroInfo=$('erro-informacoes');
 let infoSerial=0;

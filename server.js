@@ -548,6 +548,34 @@ async function resolverDestino(tx,base,nomes,semPasta){
   const pastaId=semPasta?await pastaGeral(tx,u.id):await garantirPasta(tx,u.id,pastaCaminho);
   return {subgrupoId:u.id,pastaId};
  }
+ // Destinos possíveis numa base: cada subgrupo (nível em que o documento pode ficar) e cada pasta dele,
+ // com o caminho completo. É o que permite escolher o destino sem exigir nomes idênticos aos da base atual
+ // e sem criar estruturas repetidas.
+ async function listarDestinos(tx,base){
+  const subs=await txQuery(tx,'SELECT s.id,s.nome,s.paiId,g.nome AS grupo,t.nome AS setor FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY s.id',{base});
+  const pastas=await txQuery(tx,'SELECT p.id,p.nome,p.paiId,p.subgrupoId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base ORDER BY p.id',{base});
+  const subPorId=new Map(subs.map(x=>[x.id,x])),pastaPorId=new Map(pastas.map(x=>[x.id,x]));
+  const caminhoSub=s=>{const c=[];for(let x=s;x;x=subPorId.get(x.paiId))c.unshift(x.nome);return c.join(' / ');};
+  const caminhoPasta=p=>{const c=[];for(let x=p;x;x=pastaPorId.get(x.paiId))c.unshift(x.nome);return c.join(' / ');};
+  const lista=[];
+  for(const s of subs)lista.push({subgrupoId:s.id,pastaId:null,caminho:`${s.setor} / ${s.grupo} / ${caminhoSub(s)}`});
+  for(const p of pastas){
+   const s=subPorId.get(p.subgrupoId);
+   // A pasta "Geral" é a própria raiz do subgrupo (já oferecida acima), então não aparece como destino.
+   if(!s||/^geral$/i.test(p.nome.trim()))continue;
+   lista.push({subgrupoId:s.id,pastaId:p.id,caminho:`${s.setor} / ${s.grupo} / ${caminhoSub(s)} / ${caminhoPasta(p)}`});
+  }
+  return lista;
+ }
+ // Destino escolhido pelo usuário: confirma que o subgrupo (e a pasta, quando informada) pertencem mesmo à base.
+ async function destinoEscolhido(tx,base,subgrupoId,pastaId){
+  const sub=Number(subgrupoId);if(!positive(sub))return null;
+  const [u]=await txQuery(tx,'SELECT TOP(1) s.id AS subgrupoId FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base AND s.id=@sub',{base,sub});
+  if(!u)return null;
+  const pasta=Number(pastaId);if(!positive(pasta))return {subgrupoId:u.subgrupoId,pastaId:await pastaGeral(tx,u.subgrupoId)};
+  const [p]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@sub AND id=@pastaId',{sub:u.subgrupoId,pastaId:pasta});
+  return p?{subgrupoId:u.subgrupoId,pastaId:p.id}:null;
+ }
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:105*1024*1024}),async(r,s)=>{
  let form;try{form=await new Response(r.body,{headers:{'Content-Type':r.get('Content-Type')}}).formData();}catch{fail(400);}
  const f=form.get('arquivo'),id=r.params.id===undefined?null:+r.params.id,remover=form.get('removerArquivo')==='1';
@@ -578,7 +606,11 @@ async function resolverDestino(tx,base,nomes,semPasta){
  if(!bases.length||new Set(bases).size!==bases.length)fail(400);
  const permitidas=new Set((r.me.bases??[]).map(b=>b.id));
  if(bases.some(b=>!permitidas.has(b)))fail(403);
- const criar=form.get('criar'),nomes={setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pastaCaminho:pastaCaminho.map(n=>n.trim())};
+ const nomes={setor:setor.trim(),grupo:grupo.trim(),subgrupo:subgrupo.trim(),pastaCaminho:pastaCaminho.map(n=>n.trim())};
+ // Decisão do usuário por base de destino (2ª etapa): { "<baseId>": {criar:true} | {ignorar:true} | {subgrupoId,pastaId} }.
+ const decisoesBruto=form.get('decisoes');
+ let decisoes=null;
+ if(typeof decisoesBruto==='string'&&decisoesBruto){try{decisoes=JSON.parse(decisoesBruto);}catch{fail(400);}if(!decisoes||typeof decisoes!=='object'||Array.isArray(decisoes))fail(400);}
  // Destino exato (IDs) quando o envio parte de um local conhecido (menu de contexto): a base atual usa os IDs
  // informados; as demais bases continuam sendo resolvidas/criadas pelo caminho de nomes.
  const idSub=form.get('subgrupoId'),idPasta=form.get('pastaId');
@@ -598,20 +630,34 @@ async function resolverDestino(tx,base,nomes,semPasta){
    const destino=await exato(base)??await resolverDestino(tx,base,nomes,semPasta);
    if(destino)presentes.push({base,...destino});else faltantes.push(base);
   }
-  // Sem resposta do usuário: informa as bases faltantes e não grava nada (aguarda confirmação).
-  if(faltantes.length&&criar!=='1'&&criar!=='0'){
+  // Sem decisão do usuário: devolve as bases faltantes com os destinos possíveis de cada uma e não grava nada.
+  // O cliente escolhe, base por base, entre os destinos existentes, criar o mesmo caminho ou não publicar.
+  const semDecisao=async lista=>{
+   const confirmar=[];
+   for(const base of lista)confirmar.push({id:base,nome:baseName(r.me,base),destinos:await listarDestinos(tx,base)});
    await tx.rollback();
-   return s.status(200).json({confirmar:faltantes.map(b=>({id:b,nome:baseName(r.me,b)}))});
+   return s.status(200).json({confirmar});
+  };
+  if(faltantes.length&&!decisoes)return semDecisao(faltantes);
+  const alvos=presentes.slice(),ignoradasBases=[],pendentes=[];
+  for(const base of faltantes){
+   const d=decisoes[String(base)];
+   if(!d)pendentes.push(base);
+   else if(d.criar===true)alvos.push({base,...await ensurePath(tx,base,nomes,semPasta)});
+   else if(d.ignorar===true)ignoradasBases.push(base);
+   else{
+    const destino=await destinoEscolhido(tx,base,d.subgrupoId,d.pastaId);
+    if(destino)alvos.push({base,...destino});else pendentes.push(base);
+   }
   }
-  const alvos=presentes.slice();
-  if(criar==='1')for(const base of faltantes)alvos.push({base,...await ensurePath(tx,base,nomes,semPasta)});
+  if(pendentes.length)return semDecisao(pendentes);
   if(!alvos.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
   const gravadas=[],criadas=[];
   for(const alvo of alvos){
    const [novo]=await txQuery(tx,'INSERT dbo.Documentos(titulo,subgrupoId,pastaId,nomeArquivo,arquivo) OUTPUT inserted.id VALUES(@t,@sub,@pastaId,@n,@file)',{t:n.slice(0,240),sub:alvo.subgrupoId,pastaId:alvo.pastaId,n,file});
    criadas.push(novo.id); gravadas.push(baseName(r.me,alvo.base));
   }
-  const ignoradas=criar==='0'?faltantes.map(b=>baseName(r.me,b)):[];
+  const ignoradas=ignoradasBases.map(b=>baseName(r.me,b));
   // O alvo guarda os IDs criados (e não os nomes das bases): é o que permite recuperar depois a data de publicação e o autor do documento.
   await audit(r.base,r.actor,'POST /documentos',`documentos ${criadas.join(', ')}`,tx);
   await tx.commit();

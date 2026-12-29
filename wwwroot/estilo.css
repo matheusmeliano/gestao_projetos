@@ -689,6 +689,34 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 #fechar-envio:hover{background:#eef3f9}
 #fechar-envio svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media(max-width:650px){#modal-envio{padding:2.9rem 1.25rem 1.25rem}#modal-envio #doc{grid-template-columns:minmax(0,1fr)}}
+/* Modal de destino por base: aberto sobre o modal de envio para escolher onde o documento entra em cada
+   base que não tem o caminho da base atual, evitando duplicar setores, grupos ou subgrupos. */
+#modal-destino:not([open]){display:none}
+#modal-destino{width:min(44rem,94vw);max-height:calc(100dvh - 2rem);display:flex;flex-direction:column;border:0;border-radius:.7rem;padding:3rem 1.5rem 1.5rem}
+#modal-destino::backdrop{background:rgba(13,53,96,.45)}
+#modal-destino h2{margin:0 0 .35rem}
+#modal-destino .local-destino{margin:0 0 1rem;color:#495f75;font-size:.9rem;font-weight:400}
+#fechar-destino{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
+#fechar-destino:hover{background:#eef3f9}
+#fechar-destino svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#destino-bases{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1.1rem;padding:0 .7rem .2rem 0;scrollbar-gutter:stable}
+.destino-base{border:1px solid #d3e0ec;border-radius:.7rem;padding:1rem}
+.destino-base h3{margin:0 0 .2rem;font-size:1rem}
+.destino-base .destino-referencia{margin:0 0 .75rem;color:#495f75;font-size:.85rem;font-weight:400;overflow-wrap:anywhere}
+.destino-opcoes{display:flex;flex-direction:column;gap:.15rem}
+.destino-opcoes label{display:flex;align-items:flex-start;gap:.6rem;padding:.45rem .55rem;border-radius:.5rem;font-weight:400;cursor:pointer}
+.destino-opcoes label:hover{background:#eef3f9}
+.destino-opcoes input{margin:.2rem 0 0;flex:none}
+.destino-opcoes .destino-caminho{overflow-wrap:anywhere}
+.destino-subtitulo{margin:.6rem 0 .3rem;color:#3f4a59;font-size:.85rem;font-weight:600}
+.destino-busca{width:100%;border-radius:.75rem;margin-bottom:.35rem}
+.destino-lista{display:flex;flex-direction:column;gap:.15rem;max-height:13rem;overflow-y:auto}
+.destino-lista label[hidden]{display:none}
+.destino-vazio{margin:.25rem 0;color:#495f75;font-size:.9rem;font-weight:400}
+#modal-destino .acoes-modal{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.75rem;margin-top:1rem}
+#cancelar-destino{background:white;color:#075599;border-color:#a3b9cd}
+#cancelar-destino:hover:not(:disabled){background:#edf4fa}
+@media(max-width:650px){#modal-destino{padding:2.9rem 1.25rem 1.25rem}}
 #modal-informacoes{position:relative;width:min(30rem,92vw);border:0;border-radius:.7rem;padding:3rem 1.5rem 1.5rem}
 #modal-informacoes::backdrop{background:rgba(13,53,96,.45)}
 #modal-informacoes h2{margin:0 0 .35rem;overflow-wrap:anywhere}
@@ -904,14 +932,18 @@ html[data-tema=escuro] .previa-estado-icone{background:#2a2e31;color:#8b9096}
 html[data-tema=escuro] .previa-estado-titulo{color:var(--titulo)}
 /* Diálogos */
 html[data-tema=escuro] dialog{background:var(--fundo-cartao);color:var(--texto)}
-html[data-tema=escuro] :is(#modal-filtros,#modal-pasta,#modal-renomear,#modal-envio,#modal-informacoes,#modal-previa,#modal-busca)::backdrop{background:rgba(0,0,0,.65)}
+html[data-tema=escuro] :is(#modal-filtros,#modal-pasta,#modal-renomear,#modal-envio,#modal-destino,#modal-informacoes,#modal-previa,#modal-busca)::backdrop{background:rgba(0,0,0,.65)}
 html[data-tema=escuro] #modal-nome::backdrop{background:#17191b}
-html[data-tema=escuro] :is(#modal-pasta .local-pasta,#modal-envio .local-envio,#modal-informacoes .local-informacoes,.previa-estado-texto){color:var(--texto-suave)}
-html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa,#fechar-busca){color:var(--texto)}
+html[data-tema=escuro] :is(#modal-pasta .local-pasta,#modal-envio .local-envio,#modal-destino .local-destino,#modal-informacoes .local-informacoes,.previa-estado-texto){color:var(--texto-suave)}
+html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-destino,#fechar-informacoes,#fechar-previa,#fechar-busca){color:var(--texto)}
 html[data-tema=escuro] :is(#fechar-filtros,#fechar-busca){background:#2a2e31}
 /* O hover precisa repetir a cor: no tema claro #fechar-filtros/#fechar-busca fixam o X em azul-escuro
    num seletor mais forte, que sem isto venceria e deixaria o X apagado no fundo escuro do tema escuro. */
-html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa,#fechar-busca):hover{background:#33373b;color:var(--texto)}
+html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-destino,#fechar-informacoes,#fechar-previa,#fechar-busca):hover{background:#33373b;color:var(--texto)}
+html[data-tema=escuro] .destino-base{border-color:var(--borda)}
+html[data-tema=escuro] :is(.destino-base .destino-referencia,.destino-vazio){color:var(--texto-suave)}
+html[data-tema=escuro] .destino-subtitulo{color:var(--texto)}
+html[data-tema=escuro] .destino-opcoes label:hover{background:#33373b}
 html[data-tema=escuro] #busca-mobile .campo-titulo{background:#1a1d1f;border-color:#3c4146}
 html[data-tema=escuro] #busca-mobile #termo-mobile{background:transparent;color:var(--texto)}
 html[data-tema=escuro] #busca-mobile button{color:#93b8e0}
