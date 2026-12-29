@@ -481,6 +481,8 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 @media(max-width:650px){
   .titulo-usuarios{justify-content:center;text-align:center}
   .campo-busca-usuarios{margin-left:0}
+  /* No mobile os botoes do formulario ocupam toda a largura, um por linha. */
+  #admin form.form-usuario > button{flex:1 1 100%;margin-left:0;min-width:0}
 }
 /* Em telas largas titulo e busca ficam sempre na mesma linha: o titulo encolhe e a busca se ajusta, sem quebrar. */
 @media(min-width:651px){
