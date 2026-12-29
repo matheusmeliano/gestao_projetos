@@ -162,7 +162,8 @@
       lupa.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>';
       campoBusca.append(busca, lupa);
       cabecalho.append(intro, campoBusca);
-      panel.append(cabecalho, editor, tree);
+      // O formulário abre acima do título, como no cadastro de usuários.
+      panel.append(editor, cabecalho, tree);
       if (!sectors.length) panel.append(el('p', 'Nenhum setor cadastrado.'));
       const lists = new Map();
       const rows = {setores:sectors, grupos:groups, subgrupos:subs};
