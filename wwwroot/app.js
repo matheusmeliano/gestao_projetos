@@ -1599,25 +1599,15 @@ function blocoDestino(base,alvo){
   criar.span.append(node('strong',alvo.join(' / ')),')');
   criar.input.checked=true;
   opcoes.append(criar.label,linha('ignorar','Não publicar nesta base').label);
-  const destinos=[...base.destinos].sort((a,b)=>semelhancaDestino(alvo,b.caminho)-semelhancaDestino(alvo,a.caminho));
+  // Só entram os destinos que compartilham algum trecho com o caminho da base atual (setor, grupo,
+  // subgrupo ou pasta), do mais parecido ao menos parecido.
+  const destinos=base.destinos.map(d=>({...d,pontos:semelhancaDestino(alvo,d.caminho)})).filter(d=>d.pontos>0).sort((a,b)=>b.pontos-a.pontos);
   if(destinos.length){
     const subtitulo=node('p','Destinos semelhantes encontrados nesta base.');
     subtitulo.className='destino-subtitulo';
-    const busca=document.createElement('input');
-    busca.type='search'; busca.className='destino-busca'; busca.placeholder='Pesquisar setor, grupo, subgrupo ou pasta';
-    busca.setAttribute('aria-label',`Pesquisar destino na base ${base.nome}`);
     const lista=node('div',''); lista.className='destino-lista';
-    for(const d of destinos){
-      const r=linha(`${d.subgrupoId}:${d.pastaId??''}`,d.caminho);
-      r.label.dataset.busca=semAcento(d.caminho); lista.append(r.label);
-    }
-    const vazio=node('p','Nenhum destino corresponde à busca.'); vazio.className='destino-vazio'; vazio.hidden=true;
-    busca.addEventListener('input',()=>{
-      const termo=semAcento(busca.value.trim()); let visiveis=0;
-      for(const l of lista.children){ const mostra=!termo||l.dataset.busca.includes(termo); l.hidden=!mostra; if(mostra) visiveis++; }
-      vazio.hidden=visiveis>0;
-    });
-    opcoes.append(subtitulo,busca,lista,vazio);
+    for(const d of destinos)lista.append(linha(`${d.subgrupoId}:${d.pastaId??''}`,d.caminho).label);
+    opcoes.append(subtitulo,lista);
   }
   sec.append(node('h3',`Base: ${base.nome}`),ref,opcoes);
   return sec;

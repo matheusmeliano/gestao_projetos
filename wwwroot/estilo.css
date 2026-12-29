@@ -714,11 +714,7 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 .destino-opcoes input{flex:none;width:1.05rem;height:1.05rem;min-height:0;margin:.15rem 0 0;padding:0;accent-color:#075599}
 .destino-opcoes .destino-caminho{overflow-wrap:anywhere}
 .destino-subtitulo{margin:.75rem 0 .35rem;padding-top:.7rem;border-top:1px solid #e3ebf4;color:#3f4a59;font-size:.8rem;font-weight:600}
-.destino-busca{width:100%;min-height:2.3rem;border-color:#c6d7e6;border-radius:.75rem;margin-bottom:.35rem}
-.destino-busca:focus{border-color:#123e69;outline:none}
 .destino-lista{display:flex;flex-direction:column;gap:.1rem;max-height:12rem;overflow-y:auto;overscroll-behavior:contain}
-.destino-lista label[hidden]{display:none}
-.destino-vazio{margin:.2rem 0 0;color:#495f75;font-size:.88rem;font-weight:400}
 #modal-destino .acoes-modal{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.75rem;margin-top:1rem}
 #cancelar-destino{background:white;color:#075599;border-color:#a3b9cd}
 #cancelar-destino:hover:not(:disabled){background:#edf4fa}
@@ -952,7 +948,7 @@ html[data-tema=escuro] :is(#fechar-filtros,#fechar-busca){background:#2a2e31}
    num seletor mais forte, que sem isto venceria e deixaria o X apagado no fundo escuro do tema escuro. */
 html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-destino,#fechar-informacoes,#fechar-previa,#fechar-busca):hover{background:#33373b;color:var(--texto)}
 html[data-tema=escuro] .destino-base{border-color:var(--borda)}
-html[data-tema=escuro] :is(.destino-base .destino-referencia,.destino-vazio){color:var(--texto-suave)}
+html[data-tema=escuro] .destino-base .destino-referencia{color:var(--texto-suave)}
 html[data-tema=escuro] :is(.destino-base .destino-referencia,.destino-opcoes .destino-caminho) strong{color:var(--texto)}
 html[data-tema=escuro] .destino-subtitulo{color:var(--texto);border-top-color:var(--borda)}
 html[data-tema=escuro] .destino-opcoes label:hover{background:#33373b}
