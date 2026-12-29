@@ -1264,10 +1264,10 @@ listen($('form-filtros'),'submit',async()=>{
   filterDialog.close(); await search();
 });
 for (const b of document.querySelectorAll('[data-page]')) listen(b,'click',()=>{
-  // O atalho "Criar pasta" fica dentro do formulário de envio. Com o modal de envio aberto, navegar
-  // esconderia o formulário sob o modal (top layer) e deixaria a caixa vazia; então abre o modal de
-  // criar pasta por cima do envio, para a pasta ser criada sem sair do envio.
-  if (b.classList.contains('atalho-criar-pasta') && envioModal) {
+  // O atalho "Criar pasta" fica no campo Pasta do formulário de envio (na página cheia e no modal).
+  // Ele abre o modal de criar pasta em vez de navegar para a página "Criar pasta": assim a pasta é
+  // criada sem sair do envio (e, no modal, sem deixar o formulário escondido sob o top layer).
+  if (b.classList.contains('atalho-criar-pasta')) {
     const subgrupoId=+$('subgrupoId').value;
     if (!subgrupoId) return notice('Selecione um subgrupo para criar a pasta.');
     return abrirModalPasta({subgrupoId,paiId:null,envio:true});
@@ -1465,9 +1465,9 @@ listen(formPasta,'submit',async()=>{
   modalPasta.close();
   await hierarchy();
   if (view==='subgrupo') renderPaginaNo(); else if (view==='biblioteca') render();
-  // Criada pelo atalho do modal de envio: a pasta nova entra na lista do subgrupo e já fica
-  // selecionada no envio, que permanece aberto.
-  if (destino.envio && envioModal) {
+  // Criada pelo atalho do formulário de envio (página cheia ou modal): a pasta nova entra na
+  // lista do subgrupo e já fica selecionada no envio, que permanece aberto.
+  if (destino.envio) {
     comboP.trocar(pastas.filter(x=>String(x.subgrupoId)===String(destino.subgrupoId)),pastaCaminho);
     comboP.ativo(true); comboP.travar(false);
     comboP.definir(find(pastas,nova?.id));
