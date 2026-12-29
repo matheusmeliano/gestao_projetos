@@ -485,6 +485,12 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .titulo-usuarios{justify-content:center;text-align:center}
   .campo-busca-usuarios{margin-left:0}
 }
+/* Em telas largas titulo e busca ficam sempre na mesma linha: o titulo encolhe e a busca se ajusta, sem quebrar. */
+@media(min-width:651px){
+  .hierarquia-cabecalho,.hierarquia-titulo,.titulo-usuarios{flex-wrap:nowrap}
+  .titulo-usuarios h3,.hierarquia-titulo h3,.hierarquia-titulo{min-width:0}
+  .titulo-usuarios h3,.hierarquia-titulo h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 .auditoria-paineis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:1.25rem;margin:1.5rem 0;align-items:start}
 .auditoria-bloco{margin:0;padding:1rem 1.25rem 1.25rem;border:1px solid #d4dfeb;border-radius:.75rem;background:white;box-shadow:0 1px 2px rgba(16,62,105,.05)}
 .auditoria-bloco > strong{flex:0 0 100%;display:flex;align-items:center;gap:.55rem;margin:0 0 .35rem;color:#123e69;font-size:1.05rem}
