@@ -699,6 +699,8 @@ body:has(#modal-previa[open]) main{overflow:hidden}
 #fechar-previa:hover{background:#eef3f9}
 #fechar-previa svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media(max-width:650px){#modal-previa{width:96vw;height:calc(100vh - 2.5rem);max-height:calc(100vh - 2.5rem);padding:2.9rem 1rem 1rem}}
+/* No mobile a imagem sobe colada no topo e deixa um vazio grande embaixo: centraliza nos dois eixos dentro da área do modal. */
+@media(max-width:650px){#modal-previa-corpo:has(> img){display:flex;align-items:center;justify-content:center}}
 .lista-informacoes{margin:0}
 .linha-info{display:grid;grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);align-items:baseline;gap:.85rem;padding:.7rem 0;border-top:1px solid #e3eaf1}
 .linha-info:first-child{border-top:0}
