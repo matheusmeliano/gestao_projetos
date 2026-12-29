@@ -845,6 +845,10 @@ function renderPaginaNoCapa() {
   if (!g) for (const x of gruposDe(st.id)) itens.push({nome:x.nome,descricao:st.nome,icone:iconeGrupoNivel,go:()=>abrirPaginaNo(st.id,x.id,null)});
   else if (!s) for (const x of subs.filter(u=>String(u.grupoId)===String(g.id))) itens.push({nome:x.nome,descricao:groupPath(g),icone:iconePastaNivel,go:()=>abrirPaginaNo(st.id,g.id,x.id)});
   renderCartoes($('nivel-subgrupo'),itens);
+  // Aviso do nivel vazio: no setor sem grupos ou no grupo sem subgrupos. Some sozinho quando o nivel ganha conteudo.
+  const vazioNivel=$('nivel-subgrupo-vazio');
+  vazioNivel.hidden=!!s || itens.length>0;
+  vazioNivel.textContent=vazioNivel.hidden ? '' : g ? 'Nenhum subgrupo criado para este grupo.' : 'Nenhum grupo criado para este setor.';
 }
 function renderPaginaNo() {
   const ctx=paginaNoCtx();
@@ -855,7 +859,7 @@ function renderPaginaNo() {
   // Nível de conteúdo: pastas e documentos deste subgrupo.
   for (const p of pastas.filter(p=>p.paiId==null && matchPaginaNo(p.subgrupoId)).sort((a,b)=>b.id-a.id)) lista.append(cartaoPasta(p,()=>irParaPasta(p.id)));
   for (const d of docs) { if (d.pastaId!=null || !matchPaginaNo(d.subgrupoId)) continue; lista.append(cartaoDocumento(d)); }
-  if (!lista.children.length) lista.append(node('li','Nenhum item encontrado.'));
+  if (!lista.children.length) { const vazio=node('li','Nenhuma pasta ou documento disponível.'); vazio.className='lista-vazio'; lista.append(vazio); }
 }
 function renderRecentes() {
   const caixa=$('recentes'), lista=$('lista-recentes');
