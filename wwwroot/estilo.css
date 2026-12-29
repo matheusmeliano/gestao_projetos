@@ -233,6 +233,8 @@ main:has(#acesso:not([hidden]))>#aviso[hidden]{margin:0}
    não fica duplamente afastado da linha de cima. */
 #subgrupo #lista-subgrupo > li.lista-vazio{grid-column:1/-1;margin:2rem 0 .75rem;padding:0;border:0;color:#495f75}
 #subgrupo #lista-subgrupo:has(> .lista-vazio){margin-top:0}
+/* Pasta aberta e vazia: só o aviso "Pasta vazia" aparece, sem a linha divisória que a lista aplica a cada item. */
+#biblioteca #lista > li.pasta-vazia{border-top:0}
 #cabecalho-pasta h2,#cabecalho-subgrupo h2{margin:0;font-size:clamp(1.05rem,1.9vw,1.25rem);line-height:1.25;color:#123e69}
 #cabecalho-pasta p,#cabecalho-subgrupo p{margin:0;color:#495f75;font-size:.85rem}
 .conteudo-biblioteca > #busca{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin:1.25rem 0 1.5rem;border-bottom:1px solid #dce2e8;padding-bottom:1.5rem}
