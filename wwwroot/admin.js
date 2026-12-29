@@ -121,6 +121,8 @@
       function abrirEditor(node) { editor.replaceChildren(node); editor.hidden = false; definirIcone(true); }
       function edit(title, path, parent, row) {
         const form = el('form');
+        // Mesmo design do cadastro de usuários.
+        form.className = 'form-usuario';
         form.append(el('h3', title));
         const name = field(form, 'Nome', 'nome', 'text', row?.nome);
         name.maxLength = 160;
