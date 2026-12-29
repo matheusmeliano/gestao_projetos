@@ -712,14 +712,13 @@ body:has(#modal-previa[open]) main{overflow:hidden}
 .detalhe-meta .detalhe-caminho{flex:0 1 auto}
 .detalhe-meta .selo{flex:none}
 /* Mobile: o botão Voltar fica sozinho na primeira linha e a identificação (título e caminho) vem
-   empilhada abaixo, alinhada à esquerda. Sem a disputa de espaço da linha do botão, o texto quebra
-   em vez de ser cortado com reticências. Vale para a pasta, o subgrupo e o documento aberto. */
+   empilhada abaixo, centralizada. Sem a disputa de espaço da linha do botão, o texto quebra em vez
+   de ser cortado com reticências. Vale para a pasta, o subgrupo e o documento aberto. */
 @media(max-width:650px){
-  #cabecalho-pasta,#cabecalho-subgrupo,.detalhe-topo{flex-direction:column;align-items:stretch;gap:.5rem}
-  #cabecalho-pasta .botao-voltar,#cabecalho-subgrupo .botao-voltar,.detalhe-topo .botao-voltar{align-self:flex-start}
-  .pasta-identificacao,.detalhe-identidade{flex:0 0 auto;width:100%;margin-left:0;min-width:0;justify-content:flex-start;text-align:left}
-  .detalhe-titulos{text-align:left}
-  .detalhe-meta{justify-content:flex-start}
+  #cabecalho-pasta,#cabecalho-subgrupo,.detalhe-topo{flex-direction:column;align-items:center;gap:.5rem}
+  .pasta-identificacao,.detalhe-identidade{flex:0 0 auto;width:100%;margin-left:0;min-width:0;justify-content:center;text-align:center}
+  .detalhe-titulos{text-align:center}
+  .detalhe-meta{justify-content:center}
   #cabecalho-pasta h2,#cabecalho-subgrupo h2,#cabecalho-pasta p,#cabecalho-subgrupo p,.detalhe-titulos h2,.detalhe-meta,.detalhe-meta .detalhe-caminho{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
   .botao-voltar{padding:.35rem .65rem;font-size:.85rem}
   #cabecalho-pasta h2,#cabecalho-subgrupo h2,.detalhe-titulos h2{font-size:.9rem;line-height:1.2}

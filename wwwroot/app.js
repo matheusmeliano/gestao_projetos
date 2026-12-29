@@ -510,8 +510,11 @@ function previaEstado(titulo,texto,acao) {
 function renderDetalhe(d) {
   $('titulo-detalhe').textContent=d.titulo;
   const pasta=d.pastaId!=null?find(pastas,d.pastaId):null, sub=d.subgrupoId!=null?find(subs,d.subgrupoId):null, g=sub && find(grupos,sub.grupoId);
-  pintarVoltar($('voltar-detalhe'),()=> pasta ? irParaPasta(pasta.id) : (sub && g) ? abrirPaginaNo(g.setorId,g.id,sub.id) : irBiblioteca());
-  const caminho=pasta?pastaCaminho(pasta):(sub?rotuloSub(sub):''), itens=[];
+  // Documento guardado na pasta padrão "Geral" (enviado sem pasta) não é um nível de navegação:
+  // o retorno e o caminho apontam para o subgrupo, e não para a pasta oculta.
+  const pastaVisivel=pasta && !ehGeral(pasta) ? pasta : null;
+  pintarVoltar($('voltar-detalhe'),()=> pastaVisivel ? irParaPasta(pastaVisivel.id) : (sub && g) ? abrirPaginaNo(g.setorId,g.id,sub.id) : irBiblioteca());
+  const caminho=pastaVisivel?pastaCaminho(pastaVisivel):(sub?rotuloSub(sub):''), itens=[];
   if (caminho) { const p=node('span',caminho); p.className='detalhe-caminho'; itens.push(p); }
   if (d.temArquivo===false) { const s=node('span','Sem arquivo'); s.className='selo sem-arquivo'; itens.push(s); }
   $('detalhe-meta').replaceChildren(...itens);
@@ -956,7 +959,7 @@ function breadcrumb(tab) {
       path.push([s.nome,()=>abrirPaginaNo(st?.id ?? g?.setorId,g?.id,s.id)]);
     }
     const atual=view==='detalhe' ? (item ? find(pastas,item.pastaId) : folder) : folder;
-    for (const p of cadeiaPastas(atual)) path.push([p.nome,()=>irParaPasta(p.id)]);
+    for (const p of cadeiaPastas(atual).filter(p=>!ehGeral(p))) path.push([p.nome,()=>irParaPasta(p.id)]);
     if (view==='detalhe') path.push([$('titulo-detalhe').textContent]);
   } else if (view==='subgrupo') {
     const {fs,fg,fu}=paginaNo ?? {};
