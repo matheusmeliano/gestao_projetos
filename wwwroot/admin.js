@@ -114,16 +114,31 @@
     }
     function hierarchy([sectors, groups, subs]) {
       const editor = el('div'), tree = el('ul');
+      // O editor guarda o formulário de criar/renomear, sempre no topo e escondido quando vazio.
+      editor.className = 'hierarquia-editor';
+      editor.hidden = true;
       function edit(title, path, parent, row) {
         const form = el('form');
         form.append(el('h3', title));
         const name = field(form, 'Nome', 'nome', 'text', row?.nome);
         name.maxLength = 160;
         save(form, row ? `${path}/${row.id}` : path, row ? 'PUT' : 'POST', () => ({...parent, nome:name.value.trim()}));
+        const cancelar = button('Cancelar', () => { editor.hidden = true; editor.replaceChildren(); });
+        cancelar.className = 'hierarquia-cancelar';
+        form.append(cancelar);
         editor.replaceChildren(form);
+        editor.hidden = false;
+        name.focus();
       }
       tree.className = 'hierarquia-lista';
-      panel.append(el('h2', 'Estrutura organizacional'), el('p', 'Expanda um item para ver seus vínculos e as ações disponíveis.'), button('Novo setor', () => edit('Novo setor', 'setores', {})), editor, tree);
+      const cabecalho = el('div'), intro = el('div');
+      cabecalho.className = 'hierarquia-cabecalho';
+      intro.append(
+        el('h2', 'Estrutura organizacional'),
+        el('p', 'Cada item mostra seus vínculos. Use as ações dentro do item para renomear, criar subitens ou excluir.')
+      );
+      cabecalho.append(intro, button('+ Novo setor', () => edit('Novo setor', 'setores', {})));
+      panel.append(cabecalho, editor, tree);
       if (!sectors.length) panel.append(el('p', 'Nenhum setor cadastrado.'));
       const lists = new Map();
       const rows = {setores:sectors, grupos:groups, subgrupos:subs};
@@ -142,29 +157,43 @@
         return null;
       }
       const breadcrumb = chain => [...chain.values()].reverse().join(' › ');
+      const tipoNome = {setores:'Setor', grupos:'Grupo', subgrupos:'Subgrupo'};
       function add(row, path, parentKey, childPath, childLabel, body) {
         const li = el('li'), details = el('details'), key = `${path}/${row.id}`;
         const children = el('ul');
+        children.className = 'hierarquia-filhos';
         lists.set(key, {li, children});
         details.open = expanded.has(key);
         details.addEventListener('toggle', () => {
           if (details.open) expanded.add(key); else expanded.delete(key);
         });
-        const tipo = {setores:'Setor', grupos:'Grupo', subgrupos:'Subgrupo'}[path];
+        const tipo = tipoNome[path];
         const alvo = `${tipo}: ${row.nome} (ID ${row.id})`;
-        const actions = el('div');
-        actions.className = 'hierarquia-acoes';
         const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos (incluindo arquivados)', pastas:'pastas'};
+        const resumo = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos', pastas:'pastas'};
         const keys = {setores:['grupos','usuarios'], grupos:['subgrupos'], subgrupos:['filhos','documentos','pastas']}[path];
         const chain = ancestry(path, row);
         const blocked = !chain || keys.some(k => !Number.isInteger(row[k]) || row[k] < 0);
         const linked = keys.some(k => row[k] > 0);
         const links = el('p', keys.map(k => `${labels[k]}: ${row[k] ?? 'indisponível'}`).join(' · '));
         const origin = chain ? breadcrumb(chain) : row.nome;
+        // O resumo mostra tipo, nome e contagem de vínculos sem precisar expandir o item.
+        const summary = el('summary');
+        const rotulo = el('span', tipo);
+        rotulo.className = 'hierarquia-rotulo';
+        const nome = el('span', row.nome);
+        nome.className = 'hierarquia-nome';
+        const contagem = el('span', blocked ? 'vínculos indisponíveis' : keys.map(k => `${row[k] ?? 0} ${resumo[k]}`).join(' · '));
+        contagem.className = 'hierarquia-contagem' + (linked ? ' tem-vinculo' : '');
+        summary.append(rotulo, nome, contagem);
+        // Painel de exclusão: fica dentro do item e só aparece ao escolher Excluir.
+        const exclusao = el('div');
+        exclusao.className = 'hierarquia-exclusao';
+        exclusao.hidden = true;
         const destination = el('select');
         let consequence = 'Não há vínculos a transferir: a exclusão é imediata.';
-        actions.append(el('p', `Origem: ${origin}`));
-        if (blocked) actions.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
+        exclusao.append(el('p', `Origem: ${origin}`));
+        if (blocked) exclusao.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
         else if (linked) {
           consequence = {setores:'Os grupos e os usuários passarão para o setor de destino antes da exclusão.', grupos:'Os subgrupos passarão para o grupo de destino antes da exclusão.', subgrupos:'Os subgrupos filhos, as pastas e os documentos (inclusive arquivados) passarão para o subgrupo de destino antes da exclusão.'}[path];
           destination.add(new Option('Selecione um destino', ''));
@@ -177,14 +206,14 @@
           }
           const label = el('label', `${tipo} de destino: `);
           label.append(destination);
-          actions.append(el('p', `Existem vínculos. ${consequence}`), label);
+          exclusao.append(el('p', `Existem vínculos. ${consequence}`), label);
           if (destination.options.length === 1) {
             destination.disabled = true;
             if (path === 'subgrupos' && Number(row.filhos) > 0) {
-              actions.append(el('p', 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'));
+              exclusao.append(el('p', 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'));
             } else {
               // Sem destino pronto: o administrador cria um agora e o conteúdo é transferido para ele.
-              actions.append(el('p', 'Não há destino compatível nesta base. Crie um novo destino abaixo para transferir o conteúdo e excluir.'));
+              exclusao.append(el('p', 'Não há destino compatível nesta base. Crie um novo destino abaixo para transferir o conteúdo e excluir.'));
               const criar = el('div');
               criar.className = 'hierarquia-criar-destino';
               const entrada = el('input');
@@ -210,10 +239,10 @@
                 finally { criarBotao.disabled = false; }
               });
               criar.append(entrada, criarBotao);
-              actions.append(criar);
+              exclusao.append(criar);
             }
           }
-          if (Number(row.geraisVazias) > 0) actions.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
+          if (Number(row.geraisVazias) > 0) exclusao.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
         }
         const remove = button('Excluir', async () => {
           if (remove.disabled) return;
@@ -236,22 +265,28 @@
         destination.addEventListener('change', () => { remove.disabled = !destination.value; });
         remove.className = 'hierarquia-excluir';
         remove.setAttribute('aria-label', `Excluir ${alvo}`);
-        actions.prepend(links);
-        actions.append(remove, button('Cancelar', () => editor.replaceChildren()));
-        const summary = el('summary', `${tipo}: ${row.nome}`);
-        summary.addEventListener('click', () => {
-          const botoes = el('div');
-          botoes.className = 'hierarquia-botoes';
-          const excluir = button('Excluir', () => { destination.value = ''; remove.disabled = blocked || linked; editor.replaceChildren(actions); });
-          excluir.className = 'hierarquia-excluir';
-          excluir.setAttribute('aria-label', `Excluir ${alvo}`);
-          botoes.append(
-            button('Renomear ' + row.nome, () => edit('Renomear ' + row.nome, path, {}, row)),
-            ...(childPath ? [button(childLabel + ' em ' + row.nome, () => edit(childLabel + ' em ' + row.nome, childPath, body))] : []),
-            excluir);
-          editor.replaceChildren(el('h3', `${tipo}: ${row.nome}`), botoes);
+        const cancelarExclusao = button('Cancelar', () => { exclusao.hidden = true; destination.value = ''; remove.disabled = blocked || linked; });
+        const rodape = el('div');
+        rodape.className = 'hierarquia-exclusao-acoes';
+        rodape.append(remove, cancelarExclusao);
+        exclusao.prepend(links);
+        exclusao.append(rodape);
+        // Barra de ações do próprio item: renomear, criar subitem e excluir.
+        const acoes = el('div');
+        acoes.className = 'hierarquia-item-acoes';
+        acoes.append(button('Renomear', () => edit(`Renomear ${tipo.toLowerCase()} "${row.nome}"`, path, {}, row)));
+        if (childPath) acoes.append(button(childLabel, () => edit(`${childLabel} em ${row.nome}`, childPath, body)));
+        const abrir = button('Excluir', () => {
+          exclusao.hidden = !exclusao.hidden;
+          if (!exclusao.hidden) exclusao.scrollIntoView({block:'nearest'});
         });
-        details.append(summary, children);
+        abrir.className = 'hierarquia-excluir';
+        abrir.setAttribute('aria-label', `Excluir ${alvo}`);
+        acoes.append(abrir);
+        const corpo = el('div');
+        corpo.className = 'hierarquia-corpo';
+        corpo.append(acoes, exclusao, children);
+        details.append(summary, corpo);
         li.append(details);
         return {parentKey, li};
       }
