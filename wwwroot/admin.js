@@ -127,9 +127,6 @@
         const name = field(form, 'Nome', 'nome', 'text', row?.nome);
         name.maxLength = 160;
         save(form, row ? `${path}/${row.id}` : path, row ? 'PUT' : 'POST', () => ({...parent, nome:name.value.trim()}));
-        const cancelar = button('Cancelar', fecharEditor);
-        cancelar.className = 'hierarquia-cancelar';
-        form.append(cancelar);
         abrirEditor(form);
         name.focus();
       }
