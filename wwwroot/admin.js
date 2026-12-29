@@ -207,9 +207,13 @@
         rotulo.className = 'hierarquia-rotulo';
         const nome = el('span', row.nome);
         nome.className = 'hierarquia-nome';
+        // Nome em texto pequeno logo à direita do rótulo, para identificar o setor/grupo/subgrupo
+        // sem precisar expandir o item.
+        const nomeResumo = el('span', row.nome);
+        nomeResumo.className = 'hierarquia-nome-resumo';
         const contagem = el('span', blocked ? 'vínculos indisponíveis' : keys.map(k => `${row[k] ?? 0} ${resumo[k]}`).join(' · '));
         contagem.className = 'hierarquia-contagem';
-        summary.append(rotulo, contagem);
+        summary.append(rotulo, nomeResumo, contagem);
         // Painel de exclusão: fica dentro do item e só aparece ao escolher Excluir.
         const exclusao = el('div');
         exclusao.className = 'hierarquia-exclusao';
