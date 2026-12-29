@@ -316,7 +316,9 @@
       }
       // Monta a árvore aplicando o filtro de busca por nome (setor, grupo ou subgrupo).
       function montar(termo = '') {
-        const alvo = termo.trim().toLowerCase();
+        const digitado = termo.trim().toLowerCase();
+        // Filtra apenas a partir da terceira letra; com menos que isso a árvore fica completa.
+        const alvo = digitado.length >= 3 ? digitado : '';
         const bate = nome => String(nome).toLowerCase().includes(alvo);
         const subsDoGrupo = g => subs.filter(x => x.grupoId === g.id);
         const gruposDoSetor = s => groups.filter(g => g.setorId === s.id);
