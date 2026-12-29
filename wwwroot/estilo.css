@@ -366,7 +366,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .modal-usuario{position:relative;width:min(42rem,92vw);border:0;border-radius:.7rem;padding:1.5rem}
 .modal-usuario::backdrop{background:rgba(13,53,96,.45)}
 #admin .modal-usuario .form-usuario{margin:0}
-#admin .modal-usuario .form-usuario + .form-usuario{margin-top:1.25rem}
 /* Botao de fechar igual ao da Biblioteca (#fechar-filtros); o escopo em #admin vence os estilos do formulario. */
 #admin .modal-usuario .fechar-modal{position:absolute;top:.9rem;right:.9rem;display:grid;place-items:center;width:2.25rem;height:2.25rem;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:#eef3f9;color:#123e69;line-height:0;cursor:pointer}
 #admin .modal-usuario .fechar-modal:hover:not(:disabled){background:#dbe7f3;color:#123e69}

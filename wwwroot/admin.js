@@ -76,7 +76,7 @@
       return d.toISOString().slice(0, 19);
     };
     const expanded = new Set();
-    function save(form, path, method, payload, aoSalvar) {
+    function save(form, path, method, payload, aoSalvar, depois) {
       const submit = el('button', 'Salvar');
       submit.type = 'submit';
       form.append(submit);
@@ -88,6 +88,7 @@
         try {
           await api(path, method, payload());
           if (version === revision && mounted()) {
+            await depois?.();
             if (['setores','grupos','subgrupos'].includes(path.split('/')[0])) onHierarquia?.();
             aoSalvar?.();
             notice('Alterações salvas.');
@@ -264,11 +265,10 @@
         if (modal) modal.className = 'modal-usuario';
         const destino = modal ?? editor;
         destino.replaceChildren(form);
-        // No cadastro as bases vão no próprio POST e o administrador comum vincula apenas as suas;
-        // na edição elas são alteradas por rota exclusiva do superadministrador.
+        // As bases fazem parte do mesmo formulario e do mesmo botao Salvar: no cadastro vao no POST
+        // e na edicao numa rota exclusiva do superadministrador (o administrador comum nao as altera).
         if (!row || superAdmin) {
-          const bases = row ? el('form') : form, group = el('fieldset'), opcoes = el('div');
-          if (row) bases.className = 'form-usuario';
+          const group = el('fieldset'), opcoes = el('div');
           group.className = 'campo-bases';
           opcoes.className = 'bases-opcoes';
           group.append(el('legend', row ? 'Bases de ' + row.email : 'Bases (selecione pelo menos uma)'), opcoes);
@@ -278,20 +278,18 @@
             input.checked = row?.bases?.some(b => String(b.id) === String(base.id)) ?? false;
             label.append(input, ' ' + base.nome); opcoes.append(label);
           }
-          bases.append(group);
+          form.append(group);
           selectedBases = () => Array.from(group.querySelectorAll('input:checked'), input => Number(input.value));
-          if (row) {
-            save(bases, `usuarios/${encodeURIComponent(row.id)}/bases`, 'PUT', () => ({bases:selectedBases()}), () => modal.close());
-            bases.querySelector('button').textContent = 'Salvar bases';
-            destino.append(bases);
-          } else {
-            const first = group.querySelector('input');
+          const first = group.querySelector('input');
+          if (first) {
             const sync = () => first.setCustomValidity(selectedBases().length ? '' : 'Selecione pelo menos uma base.');
             sync(); group.addEventListener('change', sync);
           }
         }
+        // Na edicao do superadministrador as bases sao gravadas logo apos os dados, com o mesmo botao Salvar.
+        const salvarBases = row && superAdmin ? () => api(`usuarios/${encodeURIComponent(row.id)}/bases`, 'PUT', {bases:selectedBases()}) : null;
         save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
-          setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}), row ? () => modal.close() : null);
+          setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}), row ? () => modal.close() : null, salvarBases);
         if (modal) {
           const fechar = button('', () => modal.close());
           fechar.className = 'fechar-modal';
