@@ -1618,9 +1618,6 @@ function blocoDestino(base,alvo){
       vazio.hidden=visiveis>0;
     });
     opcoes.append(subtitulo,busca,lista,vazio);
-  } else {
-    const vazio=node('p','Esta base não tem setor, grupo, subgrupo ou pasta cadastrado. Só é possível criar o caminho ou não publicar.');
-    vazio.className='destino-vazio'; opcoes.append(vazio);
   }
   sec.append(node('h3',`Base: ${base.nome}`),ref,opcoes);
   return sec;
