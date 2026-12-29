@@ -70,6 +70,9 @@ function anexoSalvo() {
     return Array.isArray(s) ? s.filter(x=>x && typeof x.nome==='string' && typeof x.situacao==='string') : null;
   } catch { return null; }
 }
+// O aviso "Arquivo enviado" só vale enquanto a página está aberta: descarta o que ficou gravado na sessão
+// para ele não ressurgir quando o usuário recarrega a página (F5) antes do aviso sumir sozinho.
+anexoGuardar(null);
 function anexoAtualizar(item,fracao,situacao,ocultar) {
   if (!item) return;
   if (situacao!=null) item.situacao.textContent=situacao;
