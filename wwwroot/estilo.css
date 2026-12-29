@@ -674,6 +674,11 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 @media(min-width:651px){#modal-envio #doc .acoes-envio button{flex:0 0 auto;width:auto}}
 /* A lista de anexos não rola sozinha no modal (a barra dela é oculta): quem rola é o corpo, sem cortar o último cartão. */
 #modal-envio #envio-anexos{position:static;left:auto;bottom:auto;transform:none;width:auto;max-height:none;overflow:visible;margin:1rem 0 0;padding:0}
+/* Envio a partir do subgrupo/pasta (modal): o cartão grande do anexo já mostra o arquivo escolhido, então a
+   linha compacta fica oculta enquanto ele estiver visível. Ao clicar em "Salvar documento" o cartão é
+   recolhido (anexoFecharTodos) e sobra apenas a linha compacta. Regra restrita ao modal: a página Enviar
+   documento permanece intacta. */
+#modal-envio:has(#envio-anexos:not([hidden])) #arquivos-escolhidos{display:none}
 #fechar-envio{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#123e69;line-height:0;cursor:pointer}
 #fechar-envio:hover{background:#eef3f9}
 #fechar-envio svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
