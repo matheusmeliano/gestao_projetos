@@ -76,7 +76,7 @@
       return d.toISOString().slice(0, 19);
     };
     const expanded = new Set();
-    function save(form, path, method, payload) {
+    function save(form, path, method, payload, aoSalvar) {
       const submit = el('button', 'Salvar');
       submit.type = 'submit';
       form.append(submit);
@@ -89,6 +89,7 @@
           await api(path, method, payload());
           if (version === revision && mounted()) {
             if (['setores','grupos','subgrupos'].includes(path.split('/')[0])) onHierarquia?.();
+            aoSalvar?.();
             notice('Alterações salvas.');
             await load(active);
           }
@@ -258,7 +259,11 @@
         syncSetor();
         sector.addEventListener('change', syncSetor);
         let selectedBases;
-        editor.replaceChildren(form);
+        // Na edicao o formulario abre em um modal; no cadastro ele permanece embutido no painel.
+        const modal = row ? el('dialog') : null;
+        if (modal) modal.className = 'modal-usuario';
+        const destino = modal ?? editor;
+        destino.replaceChildren(form);
         // No cadastro as bases vão no próprio POST e o administrador comum vincula apenas as suas;
         // na edição elas são alteradas por rota exclusiva do superadministrador.
         if (!row || superAdmin) {
@@ -276,9 +281,9 @@
           bases.append(group);
           selectedBases = () => Array.from(group.querySelectorAll('input:checked'), input => Number(input.value));
           if (row) {
-            save(bases, `usuarios/${encodeURIComponent(row.id)}/bases`, 'PUT', () => ({bases:selectedBases()}));
+            save(bases, `usuarios/${encodeURIComponent(row.id)}/bases`, 'PUT', () => ({bases:selectedBases()}), () => modal.close());
             bases.querySelector('button').textContent = 'Salvar bases';
-            editor.append(bases);
+            destino.append(bases);
           } else {
             const first = group.querySelector('input');
             const sync = () => first.setCustomValidity(selectedBases().length ? '' : 'Selecione pelo menos uma base.');
@@ -286,8 +291,20 @@
           }
         }
         save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
-          setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}));
-        definirIcone(true);
+          setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}), row ? () => modal.close() : null);
+        if (modal) {
+          const fechar = button('', () => modal.close());
+          fechar.className = 'fechar-modal';
+          fechar.setAttribute('aria-label', 'Fechar');
+          fechar.title = 'Fechar';
+          fechar.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6 18 18M18 6 6 18"/></svg>';
+          form.prepend(fechar);
+          modal.addEventListener('close', () => modal.remove());
+          panel.append(modal);
+          modal.showModal();
+        } else {
+          definirIcone(true);
+        }
       }
       const cabecalhoUsuarios = el('div');
       cabecalhoUsuarios.className = 'titulo-usuarios';
