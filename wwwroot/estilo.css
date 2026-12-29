@@ -886,7 +886,9 @@ html[data-tema=escuro] #modal-nome::backdrop{background:#17191b}
 html[data-tema=escuro] :is(#modal-pasta .local-pasta,#modal-envio .local-envio,#modal-informacoes .local-informacoes,.previa-estado-texto){color:var(--texto-suave)}
 html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa,#fechar-busca){color:var(--texto)}
 html[data-tema=escuro] :is(#fechar-filtros,#fechar-busca){background:#2a2e31}
-html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa,#fechar-busca):hover{background:#33373b}
+/* O hover precisa repetir a cor: no tema claro #fechar-filtros/#fechar-busca fixam o X em azul-escuro
+   num seletor mais forte, que sem isto venceria e deixaria o X apagado no fundo escuro do tema escuro. */
+html[data-tema=escuro] :is(#fechar-filtros,#fechar-envio,#fechar-informacoes,#fechar-previa,#fechar-busca):hover{background:#33373b;color:var(--texto)}
 html[data-tema=escuro] #busca-mobile .campo-titulo{background:#1a1d1f;border-color:#3c4146}
 html[data-tema=escuro] #busca-mobile #termo-mobile{background:transparent;color:var(--texto)}
 html[data-tema=escuro] #busca-mobile button{color:#93b8e0}
