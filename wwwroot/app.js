@@ -1616,6 +1616,10 @@ function escolherDestinos(confirmar){
   return new Promise(resolve=>{
     resolverDestino=resolve;
     const alvo=caminhoEnvio();
+    // Título e descrição acompanham a quantidade de bases em análise: com uma só base, o texto vai para o singular.
+    const plural=confirmar.length>1;
+    $('titulo-destino').textContent=plural?'Escolha um destino para as bases selecionadas':'Escolha um destino para a base selecionada';
+    modalDestino.querySelector('.local-destino').textContent=plural?'Exatamente o mesmo caminho não existe nas bases selecionadas. O que deseja fazer?':'Exatamente o mesmo caminho não existe na base selecionada. O que deseja fazer?';
     destinoBases.replaceChildren(...confirmar.map(b=>blocoDestino(b,alvo)));
     erroDestino.hidden=true; erroDestino.textContent='';
     if(!modalDestino.open) modalDestino.showModal();
