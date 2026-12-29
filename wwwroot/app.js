@@ -1506,7 +1506,9 @@ function montarEnvioModal(destino) {
   file.required=true; $('legenda').textContent='Arquivo';
   $('editor').textContent='Enviar arquivo(s)';
   localEnvio.textContent=p?`Em: ${pastaCaminho(p)}`:s?`Em: ${rotuloSub(s)}`:'';
-  fillBasesDestino($('bases-doc-opcoes'),true);
+  // As bases ficam selecionáveis no modal: a base atual já vem marcada e é possível acrescentar
+  // outras, de modo que o mesmo arquivo também seja enviado para elas (o caminho é replicado).
+  fillBasesDestino($('bases-doc-opcoes'),false);
   comboS.trocar(setores); comboS.ativo(true);
   comboG.ativo(false); comboU.ativo(false); comboP.ativo(false);
   comboS.travar(false); comboG.travar(false); comboU.travar(false); comboP.travar(false);
