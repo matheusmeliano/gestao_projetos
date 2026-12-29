@@ -527,7 +527,7 @@ async function garantirPasta(tx,subgrupoId,nomes){
 async function pastaGeral(tx,subgrupoId){
  const [g]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@sub AND '+geral+' ORDER BY id',{sub:subgrupoId});
  if(g)return g.id;
- const [n]=await first(tx,"INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(N'Geral',@sub)",{sub:subgrupoId});
+ const n=await first(tx,"INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(N'Geral',@sub)",{sub:subgrupoId});
  return n.id;
 }
 async function resolverDestino(tx,base,nomes,semPasta){
