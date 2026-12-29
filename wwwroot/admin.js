@@ -167,8 +167,6 @@
       const lists = new Map();
       const rows = {setores:sectors, grupos:groups, subgrupos:subs};
       const byKey = new Map(Object.entries(rows).flatMap(([type, items]) => items.map(item => [`${type}/${item.id}`, item])));
-      // Durante a busca os resultados são abertos automaticamente, sem gravar na memória de expansão.
-      let abrirTudo = false;
       function ancestry(type, item) {
         const chain = new Map();
         while (item) {
@@ -189,9 +187,8 @@
         const children = el('ul');
         children.className = 'hierarquia-filhos';
         lists.set(key, {li, children});
-        details.open = abrirTudo || expanded.has(key);
+        details.open = expanded.has(key);
         details.addEventListener('toggle', () => {
-          if (abrirTudo) return;
           if (details.open) expanded.add(key); else expanded.delete(key);
         });
         const tipo = tipoNome[path];
@@ -334,8 +331,6 @@
           const s = g ? sectors.find(z => z.id === g.setorId) : null;
           return Boolean(g) && (bate(s?.nome ?? '') || bate(g.nome) || bate(x.nome));
         });
-        // Busca ativa abre todos os resultados; sem busca volta a respeitar a expansão manual.
-        abrirTudo = Boolean(alvo);
         lists.clear();
         tree.replaceChildren();
         const nodes = [
