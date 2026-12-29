@@ -357,7 +357,6 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-lista,.hierarquia-lista ul{list-style:none}
 .hierarquia-cabecalho{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.75rem 1rem;margin:1.5rem 0 1rem}
 .hierarquia-cabecalho h2{margin:0}
-.hierarquia-cabecalho p{margin:.35rem 0 0;color:#495f75;max-width:62ch}
 .hierarquia-editor{margin:0 0 1rem;padding:1rem 1.15rem;border:1px solid #97b7d1;border-radius:.75rem;background:#f4f8fc}
 .hierarquia-editor[hidden]{display:none}
 .hierarquia-editor form{margin:0}
@@ -957,7 +956,6 @@ html[data-tema=escuro] .linha-anexo{background:var(--fundo-cartao);border-color:
 html[data-tema=escuro] .nome-anexo{color:var(--titulo)}
 html[data-tema=escuro] .remover-anexo:hover:not(:disabled){background:#3a1f22;color:#f0a0a0}
 /* Hierarquia administrativa */
-html[data-tema=escuro] .hierarquia-cabecalho p{color:#8b9096}
 html[data-tema=escuro] .hierarquia-editor{background:#191c1e;border-color:var(--borda)}
 html[data-tema=escuro] .hierarquia-lista details{background:#191c1e;border-color:#34383c}
 html[data-tema=escuro] .hierarquia-lista details[open]{border-color:#45494e}

@@ -133,10 +133,7 @@
       tree.className = 'hierarquia-lista';
       const cabecalho = el('div'), intro = el('div');
       cabecalho.className = 'hierarquia-cabecalho';
-      intro.append(
-        el('h2', 'Estrutura organizacional'),
-        el('p', 'Cada item mostra seus vínculos. Use as ações dentro do item para renomear, criar subitens ou excluir.')
-      );
+      intro.append(el('h2', 'Estrutura organizacional'));
       cabecalho.append(intro, button('+ Novo setor', () => edit('Novo setor', 'setores', {})));
       panel.append(cabecalho, editor, tree);
       if (!sectors.length) panel.append(el('p', 'Nenhum setor cadastrado.'));
