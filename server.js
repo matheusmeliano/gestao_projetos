@@ -522,21 +522,30 @@ async function garantirPasta(tx,subgrupoId,nomes){
  }
  return pai;
 }
-async function resolverDestino(tx,base,nomes){
+// Pasta padrão "Geral" do subgrupo: guarda os documentos enviados sem pasta escolhida. É criada sob demanda
+// e oculta na interface — os arquivos aparecem na raiz do subgrupo, sem exigir criar uma pasta antes.
+async function pastaGeral(tx,subgrupoId){
+ const [g]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@sub AND '+geral+' ORDER BY id',{sub:subgrupoId});
+ if(g)return g.id;
+ const [n]=await first(tx,"INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(N'Geral',@sub)",{sub:subgrupoId});
+ return n.id;
+}
+async function resolverDestino(tx,base,nomes,semPasta){
  const [u]=await txQuery(tx,pathSub,{base,setor:nomes.setor,grupo:nomes.grupo,subgrupo:nomes.subgrupo});
  if(!u)return null;
+ if(semPasta)return {subgrupoId:u.subgrupoId,pastaId:await pastaGeral(tx,u.subgrupoId)};
  const pastaId=await resolverPasta(tx,u.subgrupoId,nomes.pastaCaminho);
  return pastaId==null?null:{subgrupoId:u.subgrupoId,pastaId};
 }
 // Cria apenas o que falta (aproveita setores, grupos, subgrupos e pastas existentes) na base de destino.
- async function ensurePath(tx,base,{setor,grupo,subgrupo,pastaCaminho}){
+ async function ensurePath(tx,base,{setor,grupo,subgrupo,pastaCaminho},semPasta){
   let [s]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Setores WHERE baseId=@base AND nome=@setor ORDER BY id',{base,setor});
   if(!s)s=await first(tx,'INSERT dbo.Setores(nome,baseId) OUTPUT inserted.id VALUES(@setor,@base)',{base,setor});
   let [g]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Grupos WHERE setorId=@parent AND nome=@grupo ORDER BY id',{parent:s.id,grupo});
   if(!g)g=await first(tx,'INSERT dbo.Grupos(nome,setorId) OUTPUT inserted.id VALUES(@grupo,@parent)',{parent:s.id,grupo});
   let [u]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Subgrupos WHERE grupoId=@parent AND nome=@subgrupo AND paiId IS NULL ORDER BY id',{parent:g.id,subgrupo});
   if(!u)u=await first(tx,'INSERT dbo.Subgrupos(nome,grupoId,paiId) OUTPUT inserted.id VALUES(@subgrupo,@parent,NULL)',{parent:g.id,subgrupo});
-  const pastaId=await garantirPasta(tx,u.id,pastaCaminho);
+  const pastaId=semPasta?await pastaGeral(tx,u.id):await garantirPasta(tx,u.id,pastaCaminho);
   return {subgrupoId:u.id,pastaId};
  }
  const save=[(r,s,next)=>r.is('multipart/form-data')?next():s.sendStatus(415),express.raw({type:'multipart/form-data',inflate:false,limit:105*1024*1024}),async(r,s)=>{
@@ -548,17 +557,23 @@ async function resolverDestino(tx,base,nomes){
  let n=null,file=null;if(f!==null){if(typeof f==='string'||!f.size||f.size>104857600)fail(400);const nome=form.get('nomeArquivo');n=path.win32.basename(typeof nome==='string'&&nome?nome:f.name);if(!text(n,255)||/\p{Cc}/u.test(n))fail(400);file=Buffer.from(await f.arrayBuffer());}
  // O título deixou de ser digitado no envio: o documento novo assume o nome original do arquivo (a coluna aceita 240 caracteres) e, na edição, o título atual é mantido.
  if(id!==null){
-  const value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId'),pastaId=pastaValue===null?null:Number(pastaValue);
-  if(typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub)||typeof pastaValue!=='string'||!/^\+?\d+$/.test(pastaValue.trim())||!positive(pastaId))fail(400);
+  const value=form.get('subgrupoId'),sub=Number(value),pastaValue=form.get('pastaId');
+  if(typeof value!=='string'||!/^\+?\d+$/.test(value.trim())||!positive(sub))fail(400);
+  // Sem pasta escolhida na edição: o documento fica na raiz do subgrupo (pasta padrão "Geral").
+  const semPastaEdicao=!(typeof pastaValue==='string'&&/^\d+$/.test(pastaValue.trim())&&positive(Number(pastaValue)));
+  const pastaId=semPastaEdicao?await pastaGeral(null,sub):Number(pastaValue);
   const [row]=await query('UPDATE d SET subgrupoId=@sub,pastaId=@pastaId,nomeArquivo=CASE WHEN @n IS NOT NULL THEN @n WHEN @remover=1 THEN NULL ELSE d.nomeArquivo END,arquivo=CASE WHEN @file IS NOT NULL THEN @file WHEN @remover=1 THEN NULL ELSE d.arquivo END OUTPUT inserted.id'+docs+' AND d.id=@id AND EXISTS('+dest+') AND EXISTS(SELECT 1 FROM dbo.Pastas p WHERE p.id=@pastaId AND p.subgrupoId=@sub)',{sub,pastaId,n,file,remover:remover?1:0,id,base:r.base});
   if(!row)fail(404);
   return s.status(200).json(row);
  }
  const setor=form.get('setor'),grupo=form.get('grupo'),subgrupo=form.get('subgrupo'),pasta=form.get('pasta');
- if(!text(setor,160)||!text(grupo,160)||!text(subgrupo,160)||!text(pasta,160))fail(400);
+ if(!text(setor,160)||!text(grupo,160)||!text(subgrupo,160))fail(400);
+ // Sem pasta escolhida: o arquivo vai para a raiz do subgrupo (pasta padrão "Geral"), sem exigir criar uma pasta antes.
+ const semPasta=!text(pasta,160);
  // Cadeia de pastas (do subgrupo até a pasta escolhida): resolve o destino sem ambiguidade de nomes repetidos.
  let pastaCaminho=null;try{pastaCaminho=JSON.parse(form.get('caminhoPasta')??'null');}catch{}
- if(!Array.isArray(pastaCaminho)||!pastaCaminho.length||!pastaCaminho.every(n=>text(n,160)))pastaCaminho=[pasta.trim()];
+ if(semPasta)pastaCaminho=[];
+ else if(!Array.isArray(pastaCaminho)||!pastaCaminho.length||!pastaCaminho.every(n=>text(n,160)))pastaCaminho=[pasta.trim()];
  const bases=String(form.get('bases')??'').split(',').map(Number).filter(positive);
  if(!bases.length||new Set(bases).size!==bases.length)fail(400);
  const permitidas=new Set((r.me.bases??[]).map(b=>b.id));
@@ -567,13 +582,20 @@ async function resolverDestino(tx,base,nomes){
  // Destino exato (IDs) quando o envio parte de um local conhecido (menu de contexto): a base atual usa os IDs
  // informados; as demais bases continuam sendo resolvidas/criadas pelo caminho de nomes.
  const idSub=form.get('subgrupoId'),idPasta=form.get('pastaId');
- const usarIds=typeof idSub==='string'&&/^\d+$/.test(idSub.trim())&&positive(+idSub)&&typeof idPasta==='string'&&/^\d+$/.test(idPasta.trim())&&positive(+idPasta);
- const exato=async base=>usarIds&&base===r.base?((await txQuery(tx,'SELECT TOP(1) s.id AS subgrupoId,p.id AS pastaId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base AND s.id=@sub AND p.id=@pastaId',{base,sub:+idSub,pastaId:+idPasta}))[0]??null):null;
+ const usarIds=typeof idSub==='string'&&/^\d+$/.test(idSub.trim())&&positive(+idSub)&&(semPasta||typeof idPasta==='string'&&/^\d+$/.test(idPasta.trim())&&positive(+idPasta));
+ const exato=async base=>{
+  if(!usarIds||base!==r.base)return null;
+  if(semPasta){
+   const [u]=await txQuery(tx,'SELECT TOP(1) s.id AS subgrupoId FROM dbo.Subgrupos s JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base AND s.id=@sub',{base,sub:+idSub});
+   return u?{subgrupoId:u.subgrupoId,pastaId:await pastaGeral(tx,u.subgrupoId)}:null;
+  }
+  return (await txQuery(tx,'SELECT TOP(1) s.id AS subgrupoId,p.id AS pastaId FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE t.baseId=@base AND s.id=@sub AND p.id=@pastaId',{base,sub:+idSub,pastaId:+idPasta}))[0]??null;
+ };
  const tx=(await connection()).transaction();await tx.begin();
  try{
   const presentes=[],faltantes=[];
   for(const base of bases){
-   const destino=await exato(base)??await resolverDestino(tx,base,nomes);
+   const destino=await exato(base)??await resolverDestino(tx,base,nomes,semPasta);
    if(destino)presentes.push({base,...destino});else faltantes.push(base);
   }
   // Sem resposta do usuário: informa as bases faltantes e não grava nada (aguarda confirmação).
@@ -582,7 +604,7 @@ async function resolverDestino(tx,base,nomes){
    return s.status(200).json({confirmar:faltantes.map(b=>({id:b,nome:baseName(r.me,b)}))});
   }
   const alvos=presentes.slice();
-  if(criar==='1')for(const base of faltantes)alvos.push({base,...await ensurePath(tx,base,nomes)});
+  if(criar==='1')for(const base of faltantes)alvos.push({base,...await ensurePath(tx,base,nomes,semPasta)});
   if(!alvos.length){await tx.rollback();return s.status(404).json({erro:'O caminho escolhido não existe nas bases selecionadas.'});}
   const gravadas=[],criadas=[];
   for(const alvo of alvos){
@@ -625,8 +647,7 @@ async function resolverDestino(tx,base,nomes){
  const pastaNaBase=(tx,sub,pastaId,base)=>txQuery(tx,'SELECT TOP(1) p.id FROM dbo.Pastas p JOIN dbo.Subgrupos s ON s.id=p.subgrupoId JOIN dbo.Grupos g ON g.id=s.grupoId JOIN dbo.Setores t ON t.id=g.setorId WHERE p.id=@pastaId AND p.subgrupoId=@sub AND t.baseId=@base',{pastaId,sub,base});
  const pastaDestino=async(tx,sub,pastaId,base)=>{
   const [p]=await pastaNaBase(tx,sub,pastaId,base); if(p)return p.id;
-  const [g]=await txQuery(tx,'SELECT TOP(1) id FROM dbo.Pastas WHERE subgrupoId=@sub AND '+geral+' ORDER BY id',{sub}); if(g)return g.id;
-  const [n]=await txQuery(tx,"INSERT dbo.Pastas(nome,subgrupoId) OUTPUT inserted.id VALUES(N'Geral',@sub)",{sub}); return n.id;
+  return pastaGeral(tx,sub);
  };
  // Restaura o item ao local de origem. Pasta = item único (devolve a pasta e todo o conteúdo).
  api.post('/lixeira/:id/restaurar',roles(admin,gestor),async(r,s)=>{

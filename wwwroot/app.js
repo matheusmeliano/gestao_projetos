@@ -297,7 +297,10 @@ const find=(items,id)=>items.find(x=>String(x.id)===String(id));
 const groupPath=g=>[find(setores,g.setorId)?.nome,g.nome].filter(Boolean).join(' / ');
 const subPath=s=>[find(grupos,s.grupoId) && groupPath(find(grupos,s.grupoId)),s.nome].filter(Boolean).join(' / ');
 const cadeiaPastas=p=>{ const c=[]; for (let x=p; x; x=find(pastas,x.paiId)) c.unshift(x); return c; };
-const pastaCaminho=p=>{ const s=p && find(subs,p.subgrupoId); return [s && subPath(s),...cadeiaPastas(p).map(x=>x.nome)].filter(Boolean).join(' / '); };
+// Pasta padrão "Geral" criada pelo servidor para guardar arquivos enviados na raiz do subgrupo: é oculta,
+// e o seu conteúdo aparece como documento solto no nível do subgrupo.
+const ehGeral=p=>!!p && p.nome.trim().toLowerCase()==='geral';
+const pastaCaminho=p=>{ const s=p && find(subs,p.subgrupoId); return [s && subPath(s),...cadeiaPastas(p).filter(x=>!ehGeral(x)).map(x=>x.nome)].filter(Boolean).join(' / '); };
 const semAcento=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const caminhoSub=s=>{ const p=[]; for (let x=s; x; x=find(subs,x.paiId)) p.unshift(x.nome); return p.join(' / '); };
 const rotuloSub=s=>{ const g=find(grupos,s.grupoId); return [g && groupPath(g),caminhoSub(s)].filter(Boolean).join(' / '); };
@@ -349,7 +352,7 @@ const comboU=criarCombo('subgrupoId','filtro-subgrupo','opcoes-subgrupo',{
   onChange:s=>{
     const g=find(grupos,s.grupoId), st=g && find(setores,g.setorId);
     if (g) { comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g); }
-    comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id)),pastaCaminho); comboP.ativo(true);
+    comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id) && !ehGeral(p)),pastaCaminho); comboP.ativo(true);
   }
 });
 const comboG=criarCombo('eg','eg-busca','eg-opcoes',{
@@ -599,10 +602,12 @@ function render() {
   const query=q.trim();
   if (aberta && !query) {
     for (const p of pastas.filter(p=>String(p.paiId)===String(aberta) && (incluirArquivados() || !!p.arquivado===exibirArquivadas())).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))) list.append(cartaoPasta(p));
-  } else if (!aberta && !query) for (const p of [...pastas].filter(p=>p.paiId==null && (incluirArquivados() || !!p.arquivado===exibirArquivadas()) && matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
+  } else if (!aberta && !query) for (const p of [...pastas].filter(p=>p.paiId==null && !ehGeral(p) && (incluirArquivados() || !!p.arquivado===exibirArquivadas()) && matches(p.subgrupoId)).sort((a,b)=>b.id-a.id).slice(0,8)) list.append(cartaoPasta(p));
   for (const d of docs) {
     if (!matches(d.subgrupoId)) continue;
-    if (aberta ? String(d.pastaId)!==String(aberta) : (!query && d.pastaId!=null)) continue;
+    // Documentos na pasta padrão "Geral" aparecem como soltos, no mesmo nível dos que não têm pasta.
+    const naRaiz=d.pastaId==null || ehGeral(find(pastas,d.pastaId));
+    if (aberta ? String(d.pastaId)!==String(aberta) : (!query && !naRaiz)) continue;
     if (query && !d.titulo.toLowerCase().includes(query.toLowerCase())) continue;
     list.append(cartaoDocumento(d));
   }
@@ -856,9 +861,10 @@ function renderPaginaNo() {
   renderPaginaNoCapa();
   const lista=$('lista-subgrupo'); lista.replaceChildren();
   if (!ctx.s) return;
-  // Nível de conteúdo: pastas e documentos deste subgrupo.
-  for (const p of pastas.filter(p=>p.paiId==null && matchPaginaNo(p.subgrupoId)).sort((a,b)=>b.id-a.id)) lista.append(cartaoPasta(p,()=>irParaPasta(p.id)));
-  for (const d of docs) { if (d.pastaId!=null || !matchPaginaNo(d.subgrupoId)) continue; lista.append(cartaoDocumento(d)); }
+  // Nível de conteúdo: pastas e documentos deste subgrupo. A pasta padrão "Geral" é oculta e os seus
+  // documentos aparecem soltos na raiz do subgrupo.
+  for (const p of pastas.filter(p=>p.paiId==null && !ehGeral(p) && matchPaginaNo(p.subgrupoId)).sort((a,b)=>b.id-a.id)) lista.append(cartaoPasta(p,()=>irParaPasta(p.id)));
+  for (const d of docs) { if (!matchPaginaNo(d.subgrupoId)) continue; if (d.pastaId!=null && !ehGeral(find(pastas,d.pastaId))) continue; lista.append(cartaoDocumento(d)); }
   if (!lista.children.length) { const vazio=node('li','Nenhuma pasta ou documento disponível.'); vazio.className='lista-vazio'; lista.append(vazio); }
 }
 function renderRecentes() {
@@ -879,9 +885,9 @@ function documentosDaPasta(id) {
 function fillDeleteTargets() {
   const sel=$('alvo'); sel.replaceChildren(new Option('Selecione um item para excluir',''));
   for (const p of pastas) {
-    if (p.nome.trim().toLowerCase()==='geral') continue;
+    if (ehGeral(p)) continue;
     const s=find(subs,p.subgrupoId), n=documentosDaPasta(p.id); sel.add(new Option(`Pasta: ${p.nome}${s?' — '+subPath(s):''}${n?` (${n} documento(s) — irão para a Lixeira)`:''}`,'pasta:'+p.id)); }
-  for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId); sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${p?' — Pasta: '+p.nome:''}`,'documento:'+d.id)); }
+  for (const d of docs) { if (d.arquivado) continue; const s=find(subs,d.subgrupoId), p=find(pastas,d.pastaId), pastaVisivel=p&&!ehGeral(p)?p:null; sel.add(new Option(`Documento: ${d.titulo}${s?' — '+subPath(s):''}${pastaVisivel?' — Pasta: '+pastaVisivel.nome:''}`,'documento:'+d.id)); }
 }
 async function carregarLixeira(pagina=1) {
   const dados=await api('lixeira?pagina='+pagina);
@@ -1015,15 +1021,15 @@ async function navigate(v,d=null,initialTab) {
       if (g) {
         comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g);
         comboU.trocar(subsDe(g.id)); comboU.ativo(true); comboU.definir(s);
-        comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id)),pastaCaminho); comboP.ativo(true);
-        if (d.pastaId!=null) comboP.definir(find(pastas,d.pastaId));
+        comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id) && !ehGeral(p)),pastaCaminho); comboP.ativo(true);
+        const atual=find(pastas,d.pastaId); if (atual && !ehGeral(atual)) comboP.definir(atual);
       }
     } else if (travado) {
       const s=find(subs,alvo.subgrupoId), g=s && find(grupos,s.grupoId), st=g && find(setores,g.setorId);
       if (s && g) {
         comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g);
         comboU.trocar(subsDe(g.id)); comboU.ativo(true); comboU.definir(s);
-        comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id)),pastaCaminho); comboP.ativo(true);
+        comboP.trocar(pastas.filter(p=>String(p.subgrupoId)===String(s.id) && !ehGeral(p)),pastaCaminho); comboP.ativo(true);
         const p=alvo.paiId!=null?find(pastas,alvo.paiId):null;
         if (p) comboP.definir(p);
         comboS.travar(true); comboG.travar(true); comboU.travar(true); comboP.travar(true);
@@ -1330,7 +1336,7 @@ listen(doc,'submit',async()=>{
   if (!writer() || (view!=='enviar' && !envioModal)) return;
   if (selecionados.length && !anexosFixados) return fixarAnexos();
   if (!doc.elements.subgrupoId.value) return notice('Selecione a hierarquia completa.');
-  if (!doc.elements.pastaId.value) return notice('Crie uma pasta neste subgrupo antes de enviar o documento.');
+  // A pasta é opcional: sem pasta escolhida, o arquivo é enviado para a raiz do subgrupo.
   const arquivos=editing ? selecionados.slice(0,1) : selecionados.slice();
   const invalido=arquivos.find(a=>!a.size || a.size>LIMITE);
   if (invalido) return notice(`"${invalido.name}" está vazio ou passa de 100 MB.`);
@@ -1367,7 +1373,8 @@ listen(doc,'submit',async()=>{
     if (r?.confirmar?.length) {
       const faltantes=r.confirmar.map(b=>b.nome), plural=faltantes.length>1;
       const onde=`${plural?'nas bases':'na base'} ${faltantes.join(', ')}`;
-      criar=confirm(`O caminho da base atual não existe ${onde}. Deseja criar a mesma estrutura de setor, grupo, subgrupo e pasta ${plural?'nessas bases':'nessa base'} para cadastrar o documento?`)?'1':'0';
+      const estrutura=doc.elements.pastaId.value?'setor, grupo, subgrupo e pasta':'setor, grupo e subgrupo';
+      criar=confirm(`O caminho da base atual não existe ${onde}. Deseja criar a mesma estrutura de ${estrutura} ${plural?'nessas bases':'nessa base'} para cadastrar o documento?`)?'1':'0';
       data.set('criar',criar);
       r=arq ? await enviarArquivo('documentos','POST',data,arq,cards[i]) : await api('documentos','POST',data);
     }
@@ -1468,7 +1475,7 @@ listen(formPasta,'submit',async()=>{
   // Criada pelo atalho do formulário de envio (página cheia ou modal): a pasta nova entra na
   // lista do subgrupo e já fica selecionada no envio, que permanece aberto.
   if (destino.envio) {
-    comboP.trocar(pastas.filter(x=>String(x.subgrupoId)===String(destino.subgrupoId)),pastaCaminho);
+    comboP.trocar(pastas.filter(x=>String(x.subgrupoId)===String(destino.subgrupoId) && !ehGeral(x)),pastaCaminho);
     comboP.ativo(true); comboP.travar(false);
     comboP.definir(find(pastas,nova?.id));
   }
@@ -1515,9 +1522,9 @@ function montarEnvioModal(destino) {
   if (s && g) {
     comboS.definir(st); comboG.trocar(st?gruposDe(st.id):[]); comboG.ativo(true); comboG.definir(g);
     comboU.trocar(subsDe(g.id)); comboU.ativo(true); comboU.definir(s);
-    comboP.trocar(pastas.filter(x=>String(x.subgrupoId)===String(s.id)),pastaCaminho); comboP.ativo(true);
+    comboP.trocar(pastas.filter(x=>String(x.subgrupoId)===String(s.id) && !ehGeral(x)),pastaCaminho); comboP.ativo(true);
     if (p) comboP.definir(p);
-    // O caminho já foi definido pela pasta/subpasta atual: setor, grupo e subgrupo ficam travados e a pasta só é escolhida quando a ação parte do próprio subgrupo.
+    // O caminho já foi definido pela pasta/subpasta atual: setor, grupo e subgrupo ficam travados e a pasta é opcional quando a ação parte do próprio subgrupo (sem pasta, o arquivo fica na raiz do subgrupo).
     comboS.travar(true); comboG.travar(true); comboU.travar(true); comboP.travar(!!p);
   }
   anexosRender(); anexoRotuloRender();
