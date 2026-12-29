@@ -1263,7 +1263,17 @@ listen($('form-filtros'),'submit',async()=>{
   for (const key of Object.keys(applied)) applied[key]=$(key).value;
   filterDialog.close(); await search();
 });
-for (const b of document.querySelectorAll('[data-page]')) listen(b,'click',()=>navigate(b.dataset.page));
+for (const b of document.querySelectorAll('[data-page]')) listen(b,'click',()=>{
+  // O atalho "Criar pasta" fica dentro do formulário de envio. Com o modal de envio aberto, navegar
+  // esconderia o formulário sob o modal (top layer) e deixaria a caixa vazia; então abre o modal de
+  // criar pasta por cima do envio, para a pasta ser criada sem sair do envio.
+  if (b.classList.contains('atalho-criar-pasta') && envioModal) {
+    const subgrupoId=+$('subgrupoId').value;
+    if (!subgrupoId) return notice('Selecione um subgrupo para criar a pasta.');
+    return abrirModalPasta({subgrupoId,paiId:null,envio:true});
+  }
+  navigate(b.dataset.page);
+});
 listen($('nova-pasta'),'submit',async()=>{
   if (!writer() || view!=='criar') return;
   const subgrupoId=$('destino-pasta').value, nome=$('nome-pasta').value.trim();
@@ -1445,14 +1455,23 @@ modalPasta.addEventListener('close',()=>{ pastaDestino=null; erroPasta.textConte
 campoPasta.addEventListener('input',()=>{ campoPasta.removeAttribute('aria-invalid'); erroPasta.textContent=''; });
 listen(formPasta,'submit',async()=>{
   if (!modalPasta.open || !pastaDestino || !writer()) return;
+  const destino=pastaDestino;
   const nome=campoPasta.value.trim();
   if (!nome) { campoPasta.setAttribute('aria-invalid','true'); erroPasta.textContent='Informe o nome da pasta.'; campoPasta.focus(); return; }
+  let nova;
   try {
-    await api('pastas','POST',{nome, subgrupoId:+pastaDestino.subgrupoId, paiId:pastaDestino.paiId==null?null:+pastaDestino.paiId});
+    nova=await api('pastas','POST',{nome, subgrupoId:+destino.subgrupoId, paiId:destino.paiId==null?null:+destino.paiId});
   } catch (err) { erroPasta.textContent=messages.get(err) ?? 'Não foi possível criar a pasta.'; campoPasta.focus(); return; }
   modalPasta.close();
   await hierarchy();
   if (view==='subgrupo') renderPaginaNo(); else if (view==='biblioteca') render();
+  // Criada pelo atalho do modal de envio: a pasta nova entra na lista do subgrupo e já fica
+  // selecionada no envio, que permanece aberto.
+  if (destino.envio && envioModal) {
+    comboP.trocar(pastas.filter(x=>String(x.subgrupoId)===String(destino.subgrupoId)),pastaCaminho);
+    comboP.ativo(true); comboP.travar(false);
+    comboP.definir(find(pastas,nova?.id));
+  }
   notice('Pasta criada.');
 });
 const modalRenomear=$('modal-renomear'), formRenomear=$('form-renomear'), tituloRenomear=$('titulo-renomear'), rotuloRenomear=$('rotulo-renomear'), erroRenomear=$('erro-renomear'), campoRenomear=formRenomear.elements.nome;
