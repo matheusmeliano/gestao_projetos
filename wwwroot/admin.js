@@ -295,17 +295,30 @@
         rodape.append(remove, cancelarExclusao);
         exclusao.prepend(links);
         exclusao.append(rodape);
-        // Barra de ações do próprio item: renomear, criar subitem e excluir.
+        // Barra de ações do próprio item: renomear, criar subitem e excluir, em botões de ícone
+        // alinhados à direita, no mesmo modelo dos botões da lixeira.
         const acoes = el('div');
         acoes.className = 'hierarquia-item-acoes';
-        acoes.append(button('Renomear', () => edit(`Renomear ${tipo.toLowerCase()} "${row.nome}"`, path, {}, row)));
-        if (childPath) acoes.append(button(childLabel, () => edit(`${childLabel} em ${row.nome}`, childPath, body)));
-        const abrir = button('Excluir', () => {
+        const renomear = button('', () => edit(`Renomear ${tipo.toLowerCase()} "${row.nome}"`, path, {}, row));
+        renomear.setAttribute('aria-label', `Renomear ${alvo}`);
+        renomear.title = 'Renomear';
+        renomear.append(svg('M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z'));
+        acoes.append(renomear);
+        if (childPath) {
+          const criar = button('', () => edit(`${childLabel} em ${row.nome}`, childPath, body));
+          criar.setAttribute('aria-label', `${childLabel} em ${alvo}`);
+          criar.title = childLabel;
+          criar.append(svg('M12 5v14M5 12h14'));
+          acoes.append(criar);
+        }
+        const abrir = button('', () => {
           exclusao.hidden = !exclusao.hidden;
           if (!exclusao.hidden) exclusao.scrollIntoView({block:'nearest'});
         });
         abrir.className = 'hierarquia-excluir';
         abrir.setAttribute('aria-label', `Excluir ${alvo}`);
+        abrir.title = 'Excluir';
+        abrir.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'));
         acoes.append(abrir);
         const corpo = el('div');
         corpo.className = 'hierarquia-corpo';
