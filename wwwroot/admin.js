@@ -117,24 +117,37 @@
       // O editor guarda o formulário de criar/renomear, sempre no topo e escondido quando vazio.
       editor.className = 'hierarquia-editor';
       editor.hidden = true;
+      function fecharEditor() { editor.hidden = true; editor.replaceChildren(); definirIcone(false); }
+      function abrirEditor(node) { editor.replaceChildren(node); editor.hidden = false; definirIcone(true); }
       function edit(title, path, parent, row) {
         const form = el('form');
         form.append(el('h3', title));
         const name = field(form, 'Nome', 'nome', 'text', row?.nome);
         name.maxLength = 160;
         save(form, row ? `${path}/${row.id}` : path, row ? 'PUT' : 'POST', () => ({...parent, nome:name.value.trim()}));
-        const cancelar = button('Cancelar', () => { editor.hidden = true; editor.replaceChildren(); });
+        const cancelar = button('Cancelar', fecharEditor);
         cancelar.className = 'hierarquia-cancelar';
         form.append(cancelar);
-        editor.replaceChildren(form);
-        editor.hidden = false;
+        abrirEditor(form);
         name.focus();
       }
       tree.className = 'hierarquia-lista';
       const cabecalho = el('div'), intro = el('div');
       cabecalho.className = 'hierarquia-cabecalho';
-      intro.append(el('h2', 'Estrutura organizacional'));
-      cabecalho.append(intro, button('+ Novo setor', () => edit('Novo setor', 'setores', {})));
+      intro.className = 'hierarquia-titulo';
+      // Botão "+" ao lado do título, no mesmo estilo do usado em Usuários: abre e fecha o formulário.
+      const novo = button('', () => editor.hidden ? edit('Novo setor', 'setores', {}) : fecharEditor());
+      novo.className = 'botao-novo-usuario';
+      novo.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path class="traco-mais" d="M12 5v14"/></svg>';
+      function definirIcone(aberto) {
+        novo.classList.toggle('aberto', aberto);
+        const rotulo = aberto ? 'Fechar formulário' : 'Novo setor';
+        novo.setAttribute('aria-label', rotulo);
+        novo.title = rotulo;
+      }
+      definirIcone(false);
+      intro.append(el('h2', 'Estrutura organizacional'), novo);
+      cabecalho.append(intro);
       panel.append(cabecalho, editor, tree);
       if (!sectors.length) panel.append(el('p', 'Nenhum setor cadastrado.'));
       const lists = new Map();

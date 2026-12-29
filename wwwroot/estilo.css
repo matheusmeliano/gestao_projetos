@@ -357,6 +357,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-lista,.hierarquia-lista ul{list-style:none}
 .hierarquia-cabecalho{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.75rem 1rem;margin:1.5rem 0 1rem}
 .hierarquia-cabecalho h2{margin:0}
+.hierarquia-titulo{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .hierarquia-editor{margin:0 0 1rem;padding:1rem 1.15rem;border:1px solid #97b7d1;border-radius:.75rem;background:#f4f8fc}
 .hierarquia-editor[hidden]{display:none}
 .hierarquia-editor form{margin:0}
