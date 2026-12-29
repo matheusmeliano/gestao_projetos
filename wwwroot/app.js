@@ -1601,7 +1601,7 @@ function blocoDestino(base,alvo){
   opcoes.append(criar.label,linha('ignorar','Não publicar nesta base').label);
   const destinos=[...base.destinos].sort((a,b)=>semelhancaDestino(alvo,b.caminho)-semelhancaDestino(alvo,a.caminho));
   if(destinos.length){
-    const subtitulo=node('p','Destinos existentes nesta base (do mais parecido ao menos parecido)');
+    const subtitulo=node('p','Destinos semelhantes encontrados nesta base.');
     subtitulo.className='destino-subtitulo';
     const busca=document.createElement('input');
     busca.type='search'; busca.className='destino-busca'; busca.placeholder='Pesquisar setor, grupo, subgrupo ou pasta';
