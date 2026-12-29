@@ -288,19 +288,27 @@
         }
         // Na edicao do superadministrador as bases sao gravadas logo apos os dados, com o mesmo botao Salvar.
         const salvarBases = row && superAdmin ? () => api(`usuarios/${encodeURIComponent(row.id)}/bases`, 'PUT', {bases:selectedBases()}) : null;
+        // Alteracoes nao salvas: guarda o estado inicial do formulario para comparar na hora de sair.
+        const estado = () => JSON.stringify([email.value, role.value, sector.value, selectedBases?.() ?? null]);
+        const inicial = estado();
+        // Libera a saida quando nada mudou ou quando o usuario confirma que quer sair sem salvar.
+        const confirmarSaida = () => estado() === inicial || confirm('Há alterações que ainda não foram salvas. Deseja sair sem salvar?');
         save(form, row ? `usuarios/${row.id}` : 'usuarios', row ? 'PUT' : 'POST', () => ({email:email.value.trim(), perfil:role.value,
           setorId:sector.value ? Number(sector.value) : null, ...(password ? {senha:password.value, bases:selectedBases()} : {})}), row ? () => modal.close() : null, salvarBases);
         if (modal) {
-          const fechar = button('', () => modal.close());
+          const fechar = button('', () => { if (confirmarSaida()) modal.close(); });
           fechar.className = 'fechar-modal';
           fechar.setAttribute('aria-label', 'Fechar');
           fechar.title = 'Fechar';
           fechar.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6 18 18M18 6 6 18"/></svg>';
           form.prepend(fechar);
+          // O Esc dispara cancel antes de fechar: cancelar o evento mantem o modal aberto.
+          modal.addEventListener('cancel', event => { if (!confirmarSaida()) event.preventDefault(); });
           modal.addEventListener('close', () => modal.remove());
           panel.append(modal);
           modal.showModal();
         } else {
+          alteracoesPendentes = confirmarSaida;
           definirIcone(true);
         }
       }
@@ -321,9 +329,13 @@
       lupa.title = 'Buscar usuário';
       lupa.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>';
       campoBusca.append(busca, lupa);
+      // Preenchido pelo formulario aberto no painel: confirma antes de descartar alteracoes nao salvas.
+      let alteracoesPendentes = null;
       const novo = button('', () => {
-        if (editor.childElementCount) { editor.replaceChildren(); definirIcone(false); }
-        else edit();
+        if (!editor.childElementCount) return edit();
+        if (alteracoesPendentes && !alteracoesPendentes()) return;
+        editor.replaceChildren();
+        definirIcone(false);
       });
       novo.className = 'botao-novo-usuario';
       novo.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path class="traco-mais" d="M12 5v14"/></svg>';
