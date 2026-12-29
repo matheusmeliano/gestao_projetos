@@ -146,7 +146,7 @@
         novo.title = rotulo;
       }
       definirIcone(false);
-      intro.append(novo, el('h2', 'Estrutura organizacional'));
+      intro.append(novo, el('h3', 'Estrutura organizacional'));
       // Campo de busca igual ao de Usuários, para filtrar os setores pelo nome.
       const busca = el('input');
       busca.type = 'search';
