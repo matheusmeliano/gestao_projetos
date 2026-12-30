@@ -220,7 +220,6 @@
         exclusao.hidden = true;
         const destination = el('select');
         let consequence = 'Não há vínculos a transferir: a exclusão é imediata.';
-        exclusao.append(el('p', `Origem: ${origin}`));
         if (blocked) exclusao.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
         else if (linked) {
           consequence = {setores:'Os grupos e os usuários passarão para o setor de destino antes da exclusão.', grupos:'Os subgrupos passarão para o grupo de destino antes da exclusão.', subgrupos:'Os subgrupos filhos, as pastas e os documentos (inclusive arquivados) passarão para o subgrupo de destino antes da exclusão.'}[path];
