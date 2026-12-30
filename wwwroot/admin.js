@@ -271,38 +271,12 @@
           destinoExclusao.append(label);
           if (destination.options.length === 1) {
             destination.disabled = true;
-            if (path === 'subgrupos' && Number(row.filhos) > 0) {
-              destinoExclusao.append(el('p', 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'));
-            } else {
-              // Sem destino pronto: o administrador cria um agora e o conteúdo é transferido para ele.
-              destinoExclusao.append(el('p', 'Não há destino compatível nesta base. Crie um novo destino abaixo para transferir o conteúdo e excluir.'));
-              const criar = el('div');
-              criar.className = 'hierarquia-criar-destino';
-              const entrada = el('input');
-              entrada.type = 'text';
-              entrada.maxLength = 160;
-              entrada.placeholder = `Nome do novo ${tipo.toLowerCase()}`;
-              const criarBotao = button('Criar destino', async () => {
-                const nome = entrada.value.trim();
-                if (!nome) { entrada.focus(); return; }
-                criarBotao.disabled = true;
-                const version = revision;
-                try {
-                  const corpo = path === 'grupos' ? {nome, setorId: row.setorId} : path === 'subgrupos' ? {nome, grupoId: row.grupoId, paiId: null} : {nome};
-                  const novo = await api(path, 'POST', corpo);
-                  if (version !== revision || !mounted()) return;
-                  destination.add(new Option(nome, novo.id));
-                  destination.value = novo.id;
-                  destination.disabled = false;
-                  remove.disabled = false;
-                  criar.hidden = true;
-                  notice(`Destino "${nome}" criado. Selecione Excluir para transferir o conteúdo.`);
-                } catch (err) { if (version === revision && mounted()) report(err); }
-                finally { criarBotao.disabled = false; }
-              });
-              criar.append(entrada, criarBotao);
-              destinoExclusao.append(criar);
-            }
+            // Sem destino compatível, o vínculo é criado pela hierarquia (setor, grupo, subgrupo) e
+            // o administrador volta para concluir a exclusão; a criação aqui foi removida.
+            const semDestino = path === 'subgrupos' && Number(row.filhos) > 0
+              ? 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'
+              : `Não há destino compatível nesta base. Crie um ${tipo.toLowerCase()} de destino na hierarquia e tente novamente.`;
+            destinoExclusao.append(el('p', semDestino));
           }
           if (Number(row.geraisVazias) > 0) resumoExclusao.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
         }
