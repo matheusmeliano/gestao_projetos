@@ -977,7 +977,8 @@ html[data-tema=escuro] .botao-busca-usuarios{color:#93b8e0}
 html[data-tema=escuro] .botao-busca-usuarios:hover:not(:disabled){background:#2a2e31;color:#b7d4f2}
 html[data-tema=escuro] .modal-usuario::backdrop{background:rgba(0,0,0,.65)}
 html[data-tema=escuro] #admin .modal-usuario .fechar-modal{background:#2a2e31;color:var(--texto)}
-html[data-tema=escuro] #admin .modal-usuario .fechar-modal:hover:not(:disabled){background:#33373b}
+/* Repete a cor no hover: sem isto o azul-escuro do tema claro vence e o X some no fundo escuro. */
+html[data-tema=escuro] #admin .modal-usuario .fechar-modal:hover:not(:disabled){background:#33373b;color:#fff}
 html[data-tema=escuro] .usuarios-registro{border-color:var(--borda);background:var(--fundo-cartao)}
 html[data-tema=escuro] .usuarios-registro thead th{background:#202327;color:var(--titulo);border-bottom-color:var(--borda)}
 html[data-tema=escuro] .usuarios-registro tbody td{border-top-color:var(--borda-suave);color:var(--texto)}
