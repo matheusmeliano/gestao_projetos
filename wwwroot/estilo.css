@@ -896,6 +896,8 @@ html[data-tema=escuro] #login select:disabled{background-color:#23262a;color:#8b
 html[data-tema=escuro] :is(.combo-lista,#menu-contexto,.item-acoes){background:var(--fundo-suave);border-color:var(--borda)}
 html[data-tema=escuro] :is(.combo-lista button,#menu-contexto button){color:var(--texto)}
 html[data-tema=escuro] :is(.combo-lista button:hover,.combo-lista button:focus-visible,#menu-contexto button:hover:not(:disabled),#menu-contexto button:focus-visible){background:#33373b;color:#fff}
+/* No tema escuro os ícones do menu de contexto seguem a cor do texto (branco), em vez do azul fixo. */
+html[data-tema=escuro] #menu-contexto button svg{color:inherit}
 html[data-tema=escuro] #termo-topo{background:#1a1d1f;color:var(--texto)}
 html[data-tema=escuro] #termo-topo::placeholder{color:#8b9096}
 html[data-tema=escuro] #busca-topo button{color:#93b8e0}
