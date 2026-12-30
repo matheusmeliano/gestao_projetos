@@ -368,14 +368,14 @@ const comboS=criarCombo('es','es-busca','es-opcoes',{
 });
 comboG.ativo(false); comboU.ativo(false); comboP.ativo(false);
 async function hierarchy() {
-  const antes={setores:new Set(setores.map(x=>x.id)),grupos:new Set(grupos.map(x=>x.id)),subgrupos:new Set(subs.map(x=>x.id))};
+  const antes=new Set(setores.map(x=>x.id));
   [setores,grupos,subs]=await Promise.all(['setores','grupos','subgrupos'].map(p=>api(p)));
   pastas=await api('pastas').catch(()=>pastas);
   options($('fs'),setores,'Todos os setores'); filters();
   construirSetores();
-  for (const s of setores) if (!antes.setores.has(s.id)) expandirCaminho('s:'+s.id);
-  for (const g of grupos) if (!antes.grupos.has(g.id)) expandirCaminho('g:'+g.id);
-  for (const s of subs) if (!antes.subgrupos.has(s.id)) expandirCaminho('u:'+s.id);
+  // A árvore abre só até os grupos: o setor fica aberto e o grupo recolhido, então o subgrupo
+  // não aparece por padrão. Grupos e subgrupos só abrem quando o próprio usuário expande.
+  for (const s of setores) if (!antes.has(s.id)) expandir('s:'+s.id);
 }
 function action(text,fn) { const b=node('button',text); b.type='button'; listen(b,'click',fn); return b; }
 const actionPaths={
