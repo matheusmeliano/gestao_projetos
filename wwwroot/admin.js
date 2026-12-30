@@ -255,7 +255,7 @@
           }
           const label = el('label', `${tipo} de destino: `);
           label.append(destination);
-          exclusao.append(el('p', `Existem vínculos. ${consequence}`), label);
+          exclusao.append(el('p', `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`), label);
           if (destination.options.length === 1) {
             destination.disabled = true;
             if (path === 'subgrupos' && Number(row.filhos) > 0) {
