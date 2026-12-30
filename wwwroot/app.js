@@ -708,8 +708,9 @@ function svgIcone(d,classe) {
 }
 // Paginação padrão da aplicação, reaproveitada pela Lixeira, pela Auditoria e pela lista de usuários:
 // mesma aparência e navegação em qualquer lista paginada. Só aparece quando a lista atinge uma página
-// cheia (15 linhas). Padrão único e enxuto: seta anterior, número à esquerda, número à direita (última
-// página) e seta próxima, com reticências entre os números quando houver páginas no meio.
+// cheia (15 linhas). Padrão único e enxuto: seta anterior, primeira página, reticências, página atual
+// (destacada), reticências, última página e seta próxima — no máximo três números e dois números de
+// reticências, então a barra sempre cabe na largura disponível.
 function criarPaginacao({pagina,total,aoIr}) {
   const porPagina=15;
   if (!Number.isFinite(total) || total < porPagina) return null;
@@ -726,8 +727,9 @@ function criarPaginacao({pagina,total,aoIr}) {
     return b;
   };
   barra.append(nav(pagina-1,true));
-  // Um número de cada lado: a primeira e a última página.
-  const numeros=[...new Set([1,paginas])].filter(n=>n>=1&&n<=paginas).sort((a,b)=>a-b);
+  // Um número de cada lado (primeira e última página) e a página atual no meio, sempre destacada para
+  // o usuário saber onde está.
+  const numeros=[...new Set([1,pagina,paginas])].filter(n=>n>=1&&n<=paginas).sort((a,b)=>a-b);
   numeros.forEach((n,i)=>{
     if (i && n-numeros[i-1]>1) { const reticencias=node('span','…'); reticencias.className='paginacao-reticencias'; barra.append(reticencias); }
     const marcador=node('button',n); marcador.type='button'; marcador.className='paginacao-num';

@@ -572,9 +572,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .paginacao .paginacao-reticencias{color:#5b7189}
 .paginacao svg{flex:none;width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:650px){
-  .paginacao{flex-wrap:nowrap;gap:.3rem}
-  .paginacao button{min-width:2.15rem;padding:.4rem .5rem}
-  .paginacao .paginacao-nav{padding:.4rem .6rem}
+  .paginacao{flex-wrap:nowrap;gap:.25rem}
+  .paginacao button{min-width:2rem;padding:.4rem .45rem}
+  .paginacao .paginacao-nav{padding:.4rem .5rem}
 }
 #lixeira-vazio{margin:1.25rem 0 0;padding:1.25rem;color:#495f75;border:1px solid #d4dfeb;border-radius:.75rem;background:white}
 #detalhe{padding:0;overflow:hidden}
