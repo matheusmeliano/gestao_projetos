@@ -272,11 +272,8 @@
           if (destination.options.length === 1) {
             destination.disabled = true;
             // Sem destino compatível, o vínculo é criado pela hierarquia (setor, grupo, subgrupo) e
-            // o administrador volta para concluir a exclusão; a criação aqui foi removida.
-            const semDestino = path === 'subgrupos' && Number(row.filhos) > 0
-              ? 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'
-              : `Não há destino compatível nesta base. Crie um ${tipo.toLowerCase()} de destino na hierarquia e tente novamente.`;
-            destinoExclusao.append(el('p', semDestino));
+            // o administrador volta para concluir a exclusão. Só o caso dos subgrupos filhos avisa.
+            if (path === 'subgrupos' && Number(row.filhos) > 0) destinoExclusao.append(el('p', 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'));
           }
           if (Number(row.geraisVazias) > 0) resumoExclusao.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
         }
