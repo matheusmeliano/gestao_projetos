@@ -261,7 +261,9 @@
           }
           const label = el('label', `${tipo} de destino: `);
           label.append(destination);
-          resumoExclusao.append(el('p', `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`));
+          const instrucao = el('p', `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`);
+          instrucao.className = 'hierarquia-exclusao-instrucao';
+          resumoExclusao.append(instrucao);
           destinoExclusao.append(label);
           if (destination.options.length === 1) {
             destination.disabled = true;

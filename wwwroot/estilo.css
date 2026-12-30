@@ -387,6 +387,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-exclusao label{display:flex;align-items:center;gap:.4rem;flex:0 1 auto;min-width:0;font-size:.9rem}
 /* No desktop o painel fica em duas linhas: vínculos + instrução e destino + ações. */
 .hierarquia-exclusao-resumo{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1rem}
+.hierarquia-exclusao p.hierarquia-exclusao-instrucao{flex:0 1 auto;margin-inline-start:auto;text-align:right}
 .hierarquia-exclusao-destino{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem}
 .hierarquia-exclusao-acoes{display:flex;flex-wrap:nowrap;flex:0 0 auto;gap:.5rem;margin-inline-start:auto}
 .hierarquia-exclusao .hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
@@ -409,6 +410,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .hierarquia-exclusao{text-align:center}
   .hierarquia-exclusao-resumo,.hierarquia-exclusao-destino{flex-direction:column;align-items:center;text-align:center}
   .hierarquia-exclusao p,.hierarquia-exclusao label,.hierarquia-criar-destino{flex:0 0 auto}
+  .hierarquia-exclusao p.hierarquia-exclusao-instrucao{margin-inline-start:0;text-align:center}
   .hierarquia-exclusao label{justify-content:center}
   .hierarquia-exclusao-acoes{margin-inline-start:0;flex-wrap:nowrap;justify-content:center}
   .hierarquia-criar-destino{justify-content:center}
