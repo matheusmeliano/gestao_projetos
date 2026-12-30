@@ -251,7 +251,7 @@
         if (blocked) resumoExclusao.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
         else if (linked) {
           consequence = {setores:'Os grupos e os usuários passarão para o setor de destino antes da exclusão.', grupos:'Os subgrupos passarão para o grupo de destino antes da exclusão.', subgrupos:'Os subgrupos filhos, as pastas e os documentos (inclusive arquivados) passarão para o subgrupo de destino antes da exclusão.'}[path];
-          destination.add(new Option('Selecione um destino', ''));
+          destination.add(new Option('Selecione', ''));
           const filhos = path === 'subgrupos' ? rows.subgrupos.filter(s => s.paiId === row.id) : [];
           for (const candidate of rows[path]) {
             if (path === 'grupos' && candidate.setorId !== row.setorId) continue;

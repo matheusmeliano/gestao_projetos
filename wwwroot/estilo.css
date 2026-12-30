@@ -392,9 +392,10 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 /* O seletor de destino reaproveita o design do campo de busca de usuários. Sem a grade do campo
    de busca: o seletor ocupa a caixa inteira e não sobra espaço em branco à direita. */
 .hierarquia-exclusao .campo-busca-usuarios{display:block;margin-left:0;flex:0 1 16rem;min-width:min(11rem,100%);max-width:100%}
-/* Seletor de destino no mesmo design do campo de busca: caixa arredondada com borda. O
-   appearance:none mantém o controle igual em qualquer navegador, com a seta própria à direita. */
-.hierarquia-exclusao .campo-busca-usuarios select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;min-height:2.3rem;padding:.35rem 2.3rem .35rem .8rem;border:0;border-radius:.75rem;background-color:transparent;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319344e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .7rem center;background-size:1.05rem 1.05rem;color:#123e69;line-height:1.35}
+/* O seletor de destino segue o mesmo comportamento dos demais selects (appearance:base-select),
+   então a lista suspensa sai no mesmo design. A caixa arredondada vem do campo de busca e a seta
+   é o picker-icon nativo, sem display:block (que empilhava o texto e a seta). */
+.hierarquia-exclusao .campo-busca-usuarios select{width:100%;min-width:0;min-height:2.3rem;border:0;border-radius:.75rem;background-color:transparent;color:#123e69}
 .hierarquia-exclusao .campo-busca-usuarios select:disabled{color:#7d8fa3}
 .hierarquia-exclusao-acoes{display:flex;flex-wrap:nowrap;flex:0 0 auto;gap:.5rem;margin-inline-start:auto}
 .hierarquia-exclusao .hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
@@ -695,9 +696,6 @@ label:has(select) select,label:has(select) input{pointer-events:auto}
 @supports (appearance: base-select){
   select,::picker(select){appearance:base-select}
   select,#base-seletor select{background-image:none;padding-right:.7rem}
-  /* O seletor de destino permanece no modo classico (seta propria via background-image) mesmo em
-     navegadores com appearance:base-select, evitando que o texto e a seta fiquem empilhados. */
-  .hierarquia-exclusao .campo-busca-usuarios select{appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319344e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");padding-right:2.3rem}
   select::picker-icon{content:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319344e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");width:1.05rem;height:1.05rem;align-self:center}
   ::picker(select){position-area:bottom;position-try-fallbacks:none;block-size:fit-content;height:fit-content;margin:.35rem 0 0;padding:.25rem;border:1px solid #829ab2;border-radius:.75rem;background:white;overflow-x:hidden}
   option{min-height:0;padding:.5rem .7rem;border-radius:.5rem;font-weight:500;justify-content:center}
@@ -1010,7 +1008,6 @@ html[data-tema=escuro] .hierarquia-nome{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-nome-resumo{color:#8b9096}
 html[data-tema=escuro] .hierarquia-contagem{color:#8b9096}
 html[data-tema=escuro] .hierarquia-exclusao{background:#241a1b;border-color:#5a2a2d}
-html[data-tema=escuro] .hierarquia-exclusao .campo-busca-usuarios select{color:var(--texto);background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3e5e8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 html[data-tema=escuro] .hierarquia-item-acoes button,html[data-tema=escuro] .hierarquia-exclusao-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .hierarquia-item-acoes button:hover:not(:disabled),html[data-tema=escuro] .hierarquia-exclusao-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir,html[data-tema=escuro] .hierarquia-exclusao-acoes button.hierarquia-excluir{background:#a52327;color:#fff;border-color:#a52327}
