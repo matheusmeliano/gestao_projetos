@@ -215,7 +215,7 @@
         });
         const tipo = tipoNome[path];
         const alvo = `${tipo}: ${row.nome}`;
-        const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos (incluindo arquivados)', pastas:'pastas'};
+        const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos', pastas:'pastas'};
         const resumo = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos', pastas:'pastas'};
         const keys = {setores:['grupos','usuarios'], grupos:['subgrupos'], subgrupos:['filhos','documentos','pastas']}[path];
         const chain = ancestry(path, row);
