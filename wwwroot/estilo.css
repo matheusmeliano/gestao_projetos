@@ -415,6 +415,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .hierarquia-nome{flex:1 1 100%;text-align:center}
   .hierarquia-item-acoes{flex-basis:100%;margin-inline-start:0;justify-content:center}
   .hierarquia-filhos{gap:.6rem}
+}
+/* Empilhado a partir de 1200px: abaixo disso o painel de exclusão passa para uma coluna centralizada. */
+@media(max-width:1200px){
   .hierarquia-exclusao{text-align:center}
   .hierarquia-exclusao-resumo,.hierarquia-exclusao-destino{flex-direction:column;align-items:center;text-align:center}
   .hierarquia-exclusao p,.hierarquia-exclusao label,.hierarquia-criar-destino{flex:0 0 auto}
