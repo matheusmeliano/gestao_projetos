@@ -706,8 +706,10 @@ function svgIcone(d,classe) {
   if (classe) svg.setAttribute('class',classe);
   path.setAttribute('d',d); svg.append(path); return svg;
 }
-// Paginação padrão da aplicação, reaproveitada pela Lixeira e pela Auditoria: mesma aparência e
-// navegação em qualquer lista paginada. Só aparece quando a lista atinge uma página cheia (15 linhas).
+// Paginação padrão da aplicação, reaproveitada pela Lixeira, pela Auditoria e pela lista de usuários:
+// mesma aparência e navegação em qualquer lista paginada. Só aparece quando a lista atinge uma página
+// cheia (15 linhas). Padrão único e enxuto: seta anterior, número à esquerda, número à direita (última
+// página) e seta próxima, com reticências entre os números quando houver páginas no meio.
 function criarPaginacao({pagina,total,aoIr}) {
   const porPagina=15;
   if (!Number.isFinite(total) || total < porPagina) return null;
@@ -715,17 +717,17 @@ function criarPaginacao({pagina,total,aoIr}) {
   const barra=node('nav','');
   barra.className='paginacao';
   barra.setAttribute('aria-label','Paginação');
-  const nav=(rotulo,destino,anterior)=>{
+  const nav=(destino,anterior)=>{
     const b=node('button',''); b.type='button'; b.className='paginacao-nav';
     b.setAttribute('aria-label',anterior?'Página anterior':'Próxima página');
-    const texto=node('span',rotulo); texto.className='paginacao-rotulo';
-    b.append(...(anterior?[svgIcone('m15 18-6-6 6-6'),texto]:[texto,svgIcone('m9 18 6-6-6-6')]));
+    b.append(svgIcone(anterior?'m15 18-6-6 6-6':'m9 18 6-6-6-6'));
     b.disabled=destino<1||destino>paginas;
     if (!b.disabled) b.addEventListener('click',()=>aoIr(destino));
     return b;
   };
-  barra.append(nav('Anterior',pagina-1,true));
-  const numeros=[...new Set([1,2,pagina-1,pagina,pagina+1,paginas-1,paginas])].filter(n=>n>=1&&n<=paginas).sort((a,b)=>a-b);
+  barra.append(nav(pagina-1,true));
+  // Um número de cada lado: a primeira e a última página.
+  const numeros=[...new Set([1,paginas])].filter(n=>n>=1&&n<=paginas).sort((a,b)=>a-b);
   numeros.forEach((n,i)=>{
     if (i && n-numeros[i-1]>1) { const reticencias=node('span','…'); reticencias.className='paginacao-reticencias'; barra.append(reticencias); }
     const marcador=node('button',n); marcador.type='button'; marcador.className='paginacao-num';
@@ -733,7 +735,7 @@ function criarPaginacao({pagina,total,aoIr}) {
     else marcador.addEventListener('click',()=>aoIr(n));
     barra.append(marcador);
   });
-  barra.append(nav('Próxima',pagina+1,false));
+  barra.append(nav(pagina+1,false));
   return barra;
 }
 window.criarPaginacao=criarPaginacao;

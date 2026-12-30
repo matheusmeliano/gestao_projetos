@@ -566,14 +566,13 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .paginacao button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:2.5rem;padding:.45rem .7rem;background:white;color:#123e69;border:1px solid #c6d7e6;border-radius:.6rem;font-weight:600}
 .paginacao button:hover:not(:disabled){background:#edf4fa;color:#123e69}
 .paginacao button[aria-current=page],.paginacao button[aria-current=page]:disabled{background:#075599;color:white;border-color:#075599;opacity:1}
-.paginacao .paginacao-nav{background:#075599;color:white;border-color:#075599;padding:.45rem .95rem}
+.paginacao .paginacao-nav{background:#075599;color:white;border-color:#075599}
 .paginacao .paginacao-nav:hover:not(:disabled){background:#06467d;color:white}
 .paginacao .paginacao-nav:disabled{background:white;color:#9fb0c2;border-color:#dbe4ee}
 .paginacao .paginacao-reticencias{color:#5b7189}
 .paginacao svg{flex:none;width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:650px){
   .paginacao{flex-wrap:nowrap;gap:.3rem}
-  .paginacao .paginacao-rotulo{display:none}
   .paginacao button{min-width:2.15rem;padding:.4rem .5rem}
   .paginacao .paginacao-nav{padding:.4rem .6rem}
 }
