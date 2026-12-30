@@ -130,6 +130,28 @@
         abrirEditor(form);
         name.focus();
       }
+      // Nas ações do próprio item o formulário abre em um modal, no mesmo modelo do cadastro de usuários.
+      function editModal(title, path, parent, row) {
+        const modal = el('dialog');
+        modal.className = 'modal-usuario';
+        const form = el('form');
+        form.className = 'form-usuario';
+        form.append(el('h3', title));
+        const name = field(form, 'Nome', 'nome', 'text', row?.nome);
+        name.maxLength = 160;
+        const fechar = button('', () => modal.close());
+        fechar.className = 'fechar-modal';
+        fechar.setAttribute('aria-label', 'Fechar');
+        fechar.title = 'Fechar';
+        fechar.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6 18 18M18 6 6 18"/></svg>';
+        form.prepend(fechar);
+        save(form, row ? `${path}/${row.id}` : path, row ? 'PUT' : 'POST', () => ({...parent, nome:name.value.trim()}), () => modal.close());
+        modal.append(form);
+        modal.addEventListener('close', () => modal.remove());
+        panel.append(modal);
+        modal.showModal();
+        name.focus();
+      }
       tree.className = 'hierarquia-lista';
       const cabecalho = el('div'), intro = el('div');
       cabecalho.className = 'hierarquia-cabecalho';
@@ -307,13 +329,13 @@
         // alinhados à direita, no mesmo modelo dos botões da lixeira.
         const acoes = el('div');
         acoes.className = 'hierarquia-item-acoes';
-        const renomear = button('', () => edit(`Renomear ${tipo.toLowerCase()} "${row.nome}"`, path, {}, row));
+        const renomear = button('', () => editModal(`Renomear ${tipo.toLowerCase()} "${row.nome}"`, path, {}, row));
         renomear.setAttribute('aria-label', `Renomear ${alvo}`);
         renomear.title = 'Renomear';
         renomear.append(svg('M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z'));
         acoes.append(renomear);
         if (childPath) {
-          const criar = button('', () => edit(`${childLabel} em ${row.nome}`, childPath, body));
+          const criar = button('', () => editModal(`${childLabel} em ${row.nome}`, childPath, body));
           criar.setAttribute('aria-label', `${childLabel} em ${alvo}`);
           criar.title = childLabel;
           criar.append(svg('M12 5v14M5 12h14'));
