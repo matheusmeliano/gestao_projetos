@@ -373,7 +373,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-nome{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:650;color:#19344e}
 .hierarquia-nome-resumo{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.82rem;font-weight:500;color:#5b7288}
 .hierarquia-contagem{margin-inline-start:auto;font-size:.82rem;font-weight:500;color:#5b7288}
-.hierarquia-corpo{display:grid;gap:.75rem;padding:.7rem .85rem .85rem}
+.hierarquia-corpo{display:grid;gap:.75rem;padding:.7rem .85rem .85rem;container-type:inline-size}
 .hierarquia-linha{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
 .hierarquia-item-acoes{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:.5rem;margin-inline-start:auto}
 .hierarquia-item-acoes button,.hierarquia-exclusao-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
@@ -388,10 +388,12 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 /* No desktop o painel fica em duas linhas: vínculos + instrução e destino + ações. */
 .hierarquia-exclusao-resumo{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1rem}
 .hierarquia-exclusao p.hierarquia-exclusao-instrucao{flex:0 1 auto;margin-inline-start:auto;text-align:right}
-.hierarquia-exclusao-destino{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem}
+.hierarquia-exclusao-destino{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem;min-width:0}
+/* O aviso do destino ocupa a linha inteira para não empurrar o seletor nem os botões. */
+.hierarquia-exclusao-destino>p{flex:1 1 100%}
 /* O seletor de destino reaproveita o design do campo de busca de usuários. Sem a grade do campo
    de busca: o seletor ocupa a caixa inteira e não sobra espaço em branco à direita. */
-.hierarquia-exclusao .campo-busca-usuarios{display:block;margin-left:0;flex:0 1 16rem;min-width:min(11rem,100%);max-width:100%}
+.hierarquia-exclusao .campo-busca-usuarios{display:block;margin-left:0;flex:0 1 16rem;min-width:0;max-width:100%}
 /* O seletor de destino segue o mesmo comportamento dos demais selects (appearance:base-select),
    então a lista suspensa sai no mesmo design. A caixa arredondada vem do campo de busca e a seta
    é o picker-icon nativo, sem display:block (que empilhava o texto e a seta). */
@@ -421,6 +423,18 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .hierarquia-exclusao p,.hierarquia-exclusao label{flex:0 0 auto}
   .hierarquia-exclusao p.hierarquia-exclusao-instrucao{margin-inline-start:0;text-align:center}
   .hierarquia-exclusao label{width:100%;justify-content:center}
+  .hierarquia-exclusao-acoes{margin-inline-start:0;flex-wrap:nowrap;justify-content:center}
+}
+/* Consulta de container: em telas largas, itens aninhados deixam o painel estreito e o media query
+   acima não dispara, fazendo o seletor e os botões quebrarem linha. Aqui o empilhamento depende da
+   largura do próprio painel, então o layout não quebra em nenhuma profundidade da hierarquia. */
+@container (max-width:30rem){
+  .hierarquia-exclusao{text-align:center}
+  .hierarquia-exclusao-resumo,.hierarquia-exclusao-destino{flex-direction:column;align-items:center;text-align:center}
+  .hierarquia-exclusao p,.hierarquia-exclusao label,.hierarquia-exclusao-destino>p{flex:0 0 auto}
+  .hierarquia-exclusao p.hierarquia-exclusao-instrucao{margin-inline-start:0;text-align:center}
+  .hierarquia-exclusao label{width:100%;justify-content:center}
+  .hierarquia-exclusao .campo-busca-usuarios{flex:0 1 16rem;min-width:0;max-width:100%}
   .hierarquia-exclusao-acoes{margin-inline-start:0;flex-wrap:nowrap;justify-content:center}
 }
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#19344e;font:1rem/1.5 system-ui,sans-serif}header,nav,#lista li{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}header{background:linear-gradient(100deg,#1c5490,#123e69 55%,#0d3560);color:white;padding:.7rem 1.1rem;width:100%;margin:0;gap:1rem}header strong{font-size:1.3rem;border-right:1px solid rgba(255,255,255,.4);padding-right:.85rem}#marca-inicio span{font-size:1rem;color:rgba(255,255,255,.92)}nav{margin-left:auto}nav button[aria-current=page]{background:white;color:#123e69}#menu button[aria-current=page]:hover{background:#f5f5f5;color:#123e69}main{max-width:96rem;margin:auto;padding:2.5rem 4vw}section{background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:clamp(1rem,3vw,2rem);margin:1rem 0}h1,h2,h3{line-height:1.2}h2{margin-top:0}form{display:flex;flex-wrap:wrap;align-items:end;gap:1rem;margin:1rem 0}label{display:grid;gap:.25rem;font-weight:600;min-width:0}input,select,textarea,button,a{font:inherit}input,select,textarea,button{min-height:2.6rem;border-radius:.35rem;padding:.45rem .7rem;border:1px solid #829ab2;max-width:100%;min-width:0}button{background:#075599;color:white;border-color:transparent;cursor:pointer}button:hover:not(:disabled){background:#06467d;color:white}button:disabled{opacity:.65;cursor:default}a{color:#075599}#lista{padding:0;list-style:none}#lista li{padding:1rem 0;border-top:1px solid #d4dfeb}#lista li div{flex:1;min-width:12rem}small{display:block;color:#495f75;font-weight:400}#doc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#doc label:first-child,#rotuloArquivo{grid-column:1/-1}#rotuloArquivo{padding:1rem;border:2px dashed #708eab;background:#f4f8fc}#rotuloArquivo.over{background:#d1e5f7}dt{font-weight:600}dd{margin:0}section,button,dd{overflow-wrap:anywhere}#aviso:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem;border-left:4px solid #075599;background:#e2eef9}
