@@ -381,7 +381,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-item-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
 .hierarquia-item-acoes button.hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
 .hierarquia-item-acoes button.hierarquia-excluir:hover:not(:disabled){background:#83191d;color:white}
-.hierarquia-exclusao{display:grid;gap:.6rem;padding:.8rem;border:1px solid #e2b8b8;border-inline-start:3px solid #a52327;border-radius:.5rem;background:#fdf6f6}
+.hierarquia-exclusao{display:grid;gap:.6rem;padding:.8rem;border:1px solid #e2b8b8;border-radius:.5rem;background:#fdf6f6}
 .hierarquia-exclusao[hidden]{display:none}
 .hierarquia-exclusao p{margin:0;font-size:.9rem}
 .hierarquia-exclusao label{font-size:.9rem}
@@ -990,7 +990,7 @@ html[data-tema=escuro] .hierarquia-rotulo{background:#20303f;color:#9cc2ea}
 html[data-tema=escuro] .hierarquia-nome{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-nome-resumo{color:#8b9096}
 html[data-tema=escuro] .hierarquia-contagem{color:#8b9096}
-html[data-tema=escuro] .hierarquia-exclusao{background:#241a1b;border-color:#5a2a2d;border-inline-start-color:#a52327}
+html[data-tema=escuro] .hierarquia-exclusao{background:#241a1b;border-color:#5a2a2d}
 html[data-tema=escuro] .hierarquia-item-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .hierarquia-item-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir{background:#a52327;color:#fff;border-color:#a52327}
