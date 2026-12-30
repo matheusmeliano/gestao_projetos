@@ -259,7 +259,7 @@
             const alvoDestino = ancestry(path, candidate);
             if (alvoDestino && !alvoDestino.has(key)) destination.add(new Option(breadcrumb(alvoDestino), candidate.id));
           }
-          const label = el('label', `${tipo} de destino: `);
+          const label = el('label', 'Destino');
           // Mesmo design do campo de busca de usuários: borda, cantos arredondados e foco.
           const campoDestino = el('div');
           campoDestino.className = 'campo-busca-usuarios campo-destino';
