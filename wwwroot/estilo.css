@@ -923,6 +923,8 @@ html[data-tema=escuro] .paginacao button:hover:not(:disabled){background:#33373b
 html[data-tema=escuro] :is(.paginacao button[aria-current=page],.paginacao button[aria-current=page]:disabled){background:#075599;color:#fff;border-color:#075599}
 html[data-tema=escuro] .paginacao .paginacao-nav{background:#075599;color:#fff;border-color:#075599}
 html[data-tema=escuro] .paginacao .paginacao-nav:disabled{background:#23262a;color:#8b9096;border-color:#3a3f44}
+/* No hover do tema escuro o fundo escurece e a borda azul ficava visivel: sem borda. */
+html[data-tema=escuro] .paginacao .paginacao-nav:hover:not(:disabled){border-color:transparent}
 html[data-tema=escuro] .paginacao .paginacao-reticencias{color:var(--texto-suave)}
 /* Tabelas */
 html[data-tema=escuro] :is(.lixeira-registro,.auditoria-registro) thead th{background:#2a2e31;color:#d3d6da;border-bottom-color:var(--borda)}
