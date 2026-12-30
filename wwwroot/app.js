@@ -748,7 +748,9 @@ function noArvore(chave,texto,comFilhos) {
     const abrir=v=>{ lista.hidden=!v; seta.setAttribute('aria-expanded',String(v)); seta.setAttribute('aria-label',`${v?'Recolher':'Expandir'} ${texto}`); v?expandidos.add(chave):expandidos.delete(chave); };
     seta.addEventListener('click',()=>alternar(chave));
     linha.append(seta); li.append(lista); dado.lista=lista; dado.seta=seta; dado.abrir=abrir;
-    if (!arvoreIniciada) expandidos.add(chave);
+    // No primeiro carregamento a árvore abre só até os grupos: o setor abre, o grupo fica
+    // recolhido e o subgrupo só aparece quando o usuário expande o grupo.
+    if (!arvoreIniciada && chave.startsWith('s:')) expandidos.add(chave);
     abrir(expandidos.has(chave));
   }
   return dado;
