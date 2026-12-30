@@ -384,15 +384,16 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-exclusao{display:grid;gap:.6rem;padding:.8rem;border:1px solid #e2b8b8;border-radius:.5rem;background:#fdf6f6}
 .hierarquia-exclusao[hidden]{display:none}
 .hierarquia-exclusao p{flex:1 1 auto;min-width:0;margin:0;font-size:.9rem;overflow-wrap:anywhere}
-.hierarquia-exclusao label{display:flex;align-items:center;gap:.4rem;flex:0 1 auto;min-width:0;font-size:.9rem}
+.hierarquia-exclusao label{display:flex;align-items:center;gap:.4rem;flex:0 1 auto;min-width:0;font-size:.9rem;white-space:nowrap}
 /* No desktop o painel fica em duas linhas: vínculos + instrução e destino + ações. */
 .hierarquia-exclusao-resumo{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1rem}
 .hierarquia-exclusao p.hierarquia-exclusao-instrucao{flex:0 1 auto;margin-inline-start:auto;text-align:right}
 .hierarquia-exclusao-destino{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem}
 /* O seletor de destino reaproveita o design do campo de busca de usuários. Sem a grade do campo
    de busca: o seletor ocupa a caixa inteira e não sobra espaço em branco à direita. */
-.hierarquia-exclusao .campo-busca-usuarios{display:block;margin-left:0;flex:0 1 18rem}
-.hierarquia-exclusao .campo-busca-usuarios select{display:block;width:100%;min-height:2.3rem;padding:.35rem 2.3rem .35rem .8rem;border:0;border-radius:.75rem;background-color:transparent;color:#123e69}
+.hierarquia-exclusao .campo-busca-usuarios{display:block;margin-left:0;flex:0 1 16rem;min-width:min(11rem,100%);max-width:100%}
+.hierarquia-exclusao .campo-busca-usuarios select{display:block;width:100%;min-width:0;min-height:2.3rem;padding:.35rem 2.3rem .35rem .8rem;border:0;border-radius:.75rem;background-color:transparent;color:#123e69;line-height:1.35;white-space:nowrap}
+.hierarquia-exclusao .campo-busca-usuarios select:disabled{color:#7d8fa3}
 .hierarquia-exclusao-acoes{display:flex;flex-wrap:nowrap;flex:0 0 auto;gap:.5rem;margin-inline-start:auto}
 .hierarquia-exclusao .hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
 .hierarquia-exclusao .hierarquia-excluir:hover:not(:disabled){background:#83191d}
@@ -415,7 +416,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .hierarquia-exclusao-resumo,.hierarquia-exclusao-destino{flex-direction:column;align-items:center;text-align:center}
   .hierarquia-exclusao p,.hierarquia-exclusao label,.hierarquia-criar-destino{flex:0 0 auto}
   .hierarquia-exclusao p.hierarquia-exclusao-instrucao{margin-inline-start:0;text-align:center}
-  .hierarquia-exclusao label{justify-content:center}
+  .hierarquia-exclusao label{width:100%;justify-content:center}
   .hierarquia-exclusao-acoes{margin-inline-start:0;flex-wrap:nowrap;justify-content:center}
   .hierarquia-criar-destino{justify-content:center}
   .hierarquia-criar-destino input{text-align:center}
