@@ -406,8 +406,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .hierarquia-exclusao{flex-direction:column;align-items:stretch;text-align:center}
   .hierarquia-exclusao p,.hierarquia-exclusao label,.hierarquia-criar-destino{flex:0 0 auto}
   .hierarquia-exclusao label{justify-content:center}
-  .hierarquia-exclusao-acoes{margin-inline-start:0;flex-wrap:wrap;justify-content:center}
-  .hierarquia-exclusao-acoes button{flex:1 1 100%}
+  .hierarquia-exclusao-acoes{margin-inline-start:0;flex-wrap:nowrap;justify-content:center}
   .hierarquia-criar-destino{justify-content:center}
   .hierarquia-criar-destino input{text-align:center}
 }
