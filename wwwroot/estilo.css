@@ -1020,7 +1020,7 @@ html[data-tema=escuro] .hierarquia-rotulo{background:#20303f;color:#9cc2ea}
 html[data-tema=escuro] .hierarquia-nome{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-nome-resumo{color:#8b9096}
 html[data-tema=escuro] .hierarquia-contagem{color:#8b9096}
-html[data-tema=escuro] .hierarquia-exclusao{background:#241a1b;border-color:#5a2a2d}
+html[data-tema=escuro] .hierarquia-exclusao{background:#2e1517;border-color:#a52327}
 html[data-tema=escuro] .hierarquia-item-acoes button,html[data-tema=escuro] .hierarquia-exclusao-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .hierarquia-item-acoes button:hover:not(:disabled),html[data-tema=escuro] .hierarquia-exclusao-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir,html[data-tema=escuro] .hierarquia-exclusao-acoes button.hierarquia-excluir{background:#a52327;color:#fff;border-color:#a52327}
