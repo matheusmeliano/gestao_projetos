@@ -271,7 +271,7 @@
           }
           if (Number(row.geraisVazias) > 0) exclusao.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
         }
-        const remove = button('Excluir', async () => {
+        const remove = button('', async () => {
           if (remove.disabled) return;
           const target = linked ? `\nDestino: ${destination.selectedOptions[0].text}` : '';
           if (!window.confirm(`Excluir ${tipo}: ${origin} (ID ${row.id})?${target}\n${consequence}\nEsta ação não pode ser desfeita.`)) return;
@@ -292,7 +292,12 @@
         destination.addEventListener('change', () => { remove.disabled = !destination.value; });
         remove.className = 'hierarquia-excluir';
         remove.setAttribute('aria-label', `Excluir ${alvo}`);
-        const cancelarExclusao = button('Cancelar', () => { exclusao.hidden = true; destination.value = ''; remove.disabled = blocked || linked; });
+        remove.title = 'Excluir';
+        remove.append(svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'));
+        const cancelarExclusao = button('', () => { exclusao.hidden = true; destination.value = ''; remove.disabled = blocked || linked; });
+        cancelarExclusao.setAttribute('aria-label', 'Cancelar exclusão');
+        cancelarExclusao.title = 'Cancelar';
+        cancelarExclusao.append(svg('M18 6L6 18M6 6l12 12'));
         const rodape = el('div');
         rodape.className = 'hierarquia-exclusao-acoes';
         rodape.append(remove, cancelarExclusao);

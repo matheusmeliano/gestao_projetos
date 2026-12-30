@@ -376,21 +376,19 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-corpo{display:grid;gap:.75rem;padding:.7rem .85rem .85rem}
 .hierarquia-linha{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
 .hierarquia-item-acoes{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:.5rem;margin-inline-start:auto}
-.hierarquia-item-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
-.hierarquia-item-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hierarquia-item-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
-.hierarquia-item-acoes button.hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
-.hierarquia-item-acoes button.hierarquia-excluir:hover:not(:disabled){background:#83191d;color:white}
-.hierarquia-exclusao{display:grid;gap:.6rem;padding:.8rem;border:1px solid #e2b8b8;border-radius:.5rem;background:#fdf6f6}
+.hierarquia-item-acoes button,.hierarquia-exclusao-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
+.hierarquia-item-acoes button svg,.hierarquia-exclusao-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hierarquia-item-acoes button:hover:not(:disabled),.hierarquia-exclusao-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
+.hierarquia-item-acoes button.hierarquia-excluir,.hierarquia-exclusao-acoes button.hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
+.hierarquia-item-acoes button.hierarquia-excluir:hover:not(:disabled),.hierarquia-exclusao-acoes button.hierarquia-excluir:hover:not(:disabled){background:#83191d;color:white}
+.hierarquia-exclusao{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem;padding:.8rem;border:1px solid #e2b8b8;border-radius:.5rem;background:#fdf6f6}
 .hierarquia-exclusao[hidden]{display:none}
-.hierarquia-exclusao p{margin:0;font-size:.9rem}
-.hierarquia-exclusao label{font-size:.9rem}
-.hierarquia-exclusao-acoes{display:flex;flex-wrap:nowrap;gap:.5rem}
-.hierarquia-exclusao-acoes button{border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
-.hierarquia-exclusao-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
+.hierarquia-exclusao p{flex:1 1 auto;min-width:0;margin:0;font-size:.9rem;overflow-wrap:anywhere}
+.hierarquia-exclusao label{display:flex;align-items:center;gap:.4rem;flex:0 1 auto;min-width:0;font-size:.9rem}
+.hierarquia-exclusao-acoes{display:flex;flex-wrap:nowrap;flex:0 0 auto;gap:.5rem;margin-inline-start:auto}
 .hierarquia-exclusao .hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
 .hierarquia-exclusao .hierarquia-excluir:hover:not(:disabled){background:#83191d}
-.hierarquia-criar-destino{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.hierarquia-criar-destino{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;flex:1 1 100%}
 .hierarquia-criar-destino input{flex:1;min-width:12rem}
 .hierarquia-filhos{display:grid;gap:.5rem;padding-inline-start:1rem;margin:0}
 .hierarquia-filhos:empty{display:none}
@@ -405,8 +403,10 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
   .hierarquia-nome{flex:1 1 100%;text-align:center}
   .hierarquia-item-acoes{flex-basis:100%;margin-inline-start:0;justify-content:center}
   .hierarquia-filhos{gap:.6rem}
-  .hierarquia-exclusao{text-align:center}
-  .hierarquia-exclusao-acoes{flex-wrap:wrap;justify-content:center}
+  .hierarquia-exclusao{flex-direction:column;align-items:stretch;text-align:center}
+  .hierarquia-exclusao p,.hierarquia-exclusao label,.hierarquia-criar-destino{flex:0 0 auto}
+  .hierarquia-exclusao label{justify-content:center}
+  .hierarquia-exclusao-acoes{margin-inline-start:0;flex-wrap:wrap;justify-content:center}
   .hierarquia-exclusao-acoes button{flex:1 1 100%}
   .hierarquia-criar-destino{justify-content:center}
   .hierarquia-criar-destino input{text-align:center}
@@ -995,14 +995,10 @@ html[data-tema=escuro] .hierarquia-nome{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-nome-resumo{color:#8b9096}
 html[data-tema=escuro] .hierarquia-contagem{color:#8b9096}
 html[data-tema=escuro] .hierarquia-exclusao{background:#241a1b;border-color:#5a2a2d}
-html[data-tema=escuro] .hierarquia-exclusao-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
-html[data-tema=escuro] .hierarquia-exclusao-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
-html[data-tema=escuro] .hierarquia-exclusao-acoes button.hierarquia-excluir{background:#a52327;color:#fff;border-color:#a52327}
-html[data-tema=escuro] .hierarquia-exclusao-acoes button.hierarquia-excluir:hover:not(:disabled){background:#83191d;color:#fff}
-html[data-tema=escuro] .hierarquia-item-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
-html[data-tema=escuro] .hierarquia-item-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
-html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir{background:#a52327;color:#fff;border-color:#a52327}
-html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir:hover:not(:disabled){background:#83191d;color:#fff}
+html[data-tema=escuro] .hierarquia-item-acoes button,html[data-tema=escuro] .hierarquia-exclusao-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
+html[data-tema=escuro] .hierarquia-item-acoes button:hover:not(:disabled),html[data-tema=escuro] .hierarquia-exclusao-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
+html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir,html[data-tema=escuro] .hierarquia-exclusao-acoes button.hierarquia-excluir{background:#a52327;color:#fff;border-color:#a52327}
+html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir:hover:not(:disabled),html[data-tema=escuro] .hierarquia-exclusao-acoes button.hierarquia-excluir:hover:not(:disabled){background:#83191d;color:#fff}
 /* Pré-visualização */
 html[data-tema=escuro] :is(.detalhe-previa iframe,.detalhe-previa img,.detalhe-previa pre){border-color:var(--borda);background:#191c1e}
 html[data-tema=escuro] .detalhe-previa pre{color:var(--texto)}
