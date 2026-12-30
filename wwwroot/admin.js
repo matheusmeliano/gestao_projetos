@@ -218,6 +218,8 @@
         const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos', pastas:'pastas'};
         const resumo = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos', pastas:'pastas'};
         const keys = {setores:['grupos','usuarios'], grupos:['subgrupos'], subgrupos:['filhos','documentos','pastas']}[path];
+        // No subgrupo, o resumo mostra só a contagem de subgrupos filhos.
+        const keysResumo = path === 'subgrupos' ? ['filhos'] : keys;
         const chain = ancestry(path, row);
         const blocked = !chain || keys.some(k => !Number.isInteger(row[k]) || row[k] < 0);
         const linked = keys.some(k => row[k] > 0);
@@ -233,7 +235,7 @@
         // sem precisar expandir o item.
         const nomeResumo = el('span', row.nome);
         nomeResumo.className = 'hierarquia-nome-resumo';
-        const contagem = el('span', blocked ? 'vínculos indisponíveis' : keys.map(k => `${row[k] ?? 0} ${resumo[k]}`).join(' · '));
+        const contagem = el('span', blocked ? 'vínculos indisponíveis' : keysResumo.map(k => `${row[k] ?? 0} ${resumo[k]}`).join(' · '));
         contagem.className = 'hierarquia-contagem';
         summary.append(rotulo, nomeResumo, contagem);
         // Painel de exclusão: fica dentro do item e só aparece ao escolher Excluir.
