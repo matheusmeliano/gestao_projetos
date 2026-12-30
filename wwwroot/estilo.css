@@ -389,6 +389,9 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .hierarquia-exclusao-resumo{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1rem}
 .hierarquia-exclusao p.hierarquia-exclusao-instrucao{flex:0 1 auto;margin-inline-start:auto;text-align:right}
 .hierarquia-exclusao-destino{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem}
+/* O seletor de destino reaproveita o design do campo de busca de usuários. */
+.hierarquia-exclusao .campo-busca-usuarios{grid-template-columns:minmax(0,1fr);margin-left:0}
+.hierarquia-exclusao .campo-busca-usuarios select{width:100%;min-height:2.3rem;padding:.35rem 2.3rem .35rem .8rem;border:0;border-radius:.75rem;background-color:transparent;color:#123e69}
 .hierarquia-exclusao-acoes{display:flex;flex-wrap:nowrap;flex:0 0 auto;gap:.5rem;margin-inline-start:auto}
 .hierarquia-exclusao .hierarquia-excluir{background:#a52327;color:white;border-color:#a52327}
 .hierarquia-exclusao .hierarquia-excluir:hover:not(:disabled){background:#83191d}
@@ -1000,6 +1003,7 @@ html[data-tema=escuro] .hierarquia-nome{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-nome-resumo{color:#8b9096}
 html[data-tema=escuro] .hierarquia-contagem{color:#8b9096}
 html[data-tema=escuro] .hierarquia-exclusao{background:#241a1b;border-color:#5a2a2d}
+html[data-tema=escuro] .hierarquia-exclusao .campo-busca-usuarios select{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-item-acoes button,html[data-tema=escuro] .hierarquia-exclusao-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
 html[data-tema=escuro] .hierarquia-item-acoes button:hover:not(:disabled),html[data-tema=escuro] .hierarquia-exclusao-acoes button:hover:not(:disabled){background:#33373b;color:#b7d4f2}
 html[data-tema=escuro] .hierarquia-item-acoes button.hierarquia-excluir,html[data-tema=escuro] .hierarquia-exclusao-acoes button.hierarquia-excluir{background:#a52327;color:#fff;border-color:#a52327}

@@ -214,7 +214,7 @@
           if (details.open) expanded.add(key); else expanded.delete(key);
         });
         const tipo = tipoNome[path];
-        const alvo = `${tipo}: ${row.nome} (ID ${row.id})`;
+        const alvo = `${tipo}: ${row.nome}`;
         const labels = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos (incluindo arquivados)', pastas:'pastas'};
         const resumo = {grupos:'grupos', usuarios:'usuários', subgrupos:'subgrupos', filhos:'subgrupos filhos', documentos:'documentos', pastas:'pastas'};
         const keys = {setores:['grupos','usuarios'], grupos:['subgrupos'], subgrupos:['filhos','documentos','pastas']}[path];
@@ -257,10 +257,14 @@
             if (path === 'grupos' && candidate.setorId !== row.setorId) continue;
             if (path === 'subgrupos' && (candidate.grupoId !== row.grupoId || filhos.some(f => candidate.id >= f.id))) continue;
             const alvoDestino = ancestry(path, candidate);
-            if (alvoDestino && !alvoDestino.has(key)) destination.add(new Option(`${breadcrumb(alvoDestino)} (ID ${candidate.id})`, candidate.id));
+            if (alvoDestino && !alvoDestino.has(key)) destination.add(new Option(breadcrumb(alvoDestino), candidate.id));
           }
           const label = el('label', `${tipo} de destino: `);
-          label.append(destination);
+          // Mesmo design do campo de busca de usuários: borda, cantos arredondados e foco.
+          const campoDestino = el('div');
+          campoDestino.className = 'campo-busca-usuarios campo-destino';
+          campoDestino.append(destination);
+          label.append(campoDestino);
           const instrucao = el('p', `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`);
           instrucao.className = 'hierarquia-exclusao-instrucao';
           resumoExclusao.append(instrucao);
@@ -287,7 +291,7 @@
                   const corpo = path === 'grupos' ? {nome, setorId: row.setorId} : path === 'subgrupos' ? {nome, grupoId: row.grupoId, paiId: null} : {nome};
                   const novo = await api(path, 'POST', corpo);
                   if (version !== revision || !mounted()) return;
-                  destination.add(new Option(`${nome} (ID ${novo.id})`, novo.id));
+                  destination.add(new Option(nome, novo.id));
                   destination.value = novo.id;
                   destination.disabled = false;
                   remove.disabled = false;
@@ -305,7 +309,7 @@
         const remove = button('', async () => {
           if (remove.disabled) return;
           const target = linked ? `\nDestino: ${destination.selectedOptions[0].text}` : '';
-          if (!window.confirm(`Excluir ${tipo}: ${origin} (ID ${row.id})?${target}\n${consequence}\nEsta ação não pode ser desfeita.`)) return;
+          if (!window.confirm(`Excluir ${tipo}: ${origin}?${target}\n${consequence}\nEsta ação não pode ser desfeita.`)) return;
           remove.disabled = true;
           const version = revision;
           try {
