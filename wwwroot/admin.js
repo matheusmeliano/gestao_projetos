@@ -333,8 +333,14 @@
         rodape.className = 'hierarquia-exclusao-acoes';
         rodape.append(remove, cancelarExclusao);
         resumoExclusao.prepend(links);
-        destinoExclusao.append(rodape);
-        exclusao.append(resumoExclusao, destinoExclusao);
+        // Sem destino a escolher, o resumo e os botões ficam na mesma linha.
+        if (blocked || !linked) {
+          resumoExclusao.append(rodape);
+          exclusao.append(resumoExclusao);
+        } else {
+          destinoExclusao.append(rodape);
+          exclusao.append(resumoExclusao, destinoExclusao);
+        }
         // Barra de ações do próprio item: renomear, criar subitem e excluir, em botões de ícone
         // alinhados à direita, no mesmo modelo dos botões da lixeira.
         const acoes = el('div');
