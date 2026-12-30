@@ -76,8 +76,6 @@
       return d.toISOString().slice(0, 19);
     };
     const expanded = new Set();
-    // Controla a abertura inicial: apenas setores e grupos vêm abertos no primeiro carregamento.
-    let arvoreIniciada = false;
     function save(form, path, method, payload, aoSalvar, depois) {
       const submit = el('button', 'Salvar');
       submit.type = 'submit';
@@ -381,12 +379,6 @@
         });
         lists.clear();
         tree.replaceChildren();
-        // No primeiro carregamento setores e grupos vêm abertos; os subgrupos ficam fechados.
-        if (!arvoreIniciada) {
-          for (const s of setoresVisiveis) expanded.add(`setores/${s.id}`);
-          for (const g of gruposVisiveis) expanded.add(`grupos/${g.id}`);
-          arvoreIniciada = true;
-        }
         const nodes = [
           ...setoresVisiveis.map(s => add(s, 'setores', null, 'grupos', 'Novo grupo', {setorId:s.id})),
           ...gruposVisiveis.map(g => add(g, 'grupos', `setores/${g.setorId}`, 'subgrupos', 'Novo subgrupo', {grupoId:g.id, paiId:null})),
