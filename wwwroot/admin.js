@@ -240,9 +240,15 @@
         const exclusao = el('div');
         exclusao.className = 'hierarquia-exclusao';
         exclusao.hidden = true;
+        // Duas linhas no desktop: a primeira resume os vínculos e a instrução; a segunda traz o
+        // destino e os botões. No mobile as linhas empilham.
+        const resumoExclusao = el('div');
+        resumoExclusao.className = 'hierarquia-exclusao-resumo';
+        const destinoExclusao = el('div');
+        destinoExclusao.className = 'hierarquia-exclusao-destino';
         const destination = el('select');
         let consequence = 'Não há vínculos a transferir: a exclusão é imediata.';
-        if (blocked) exclusao.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
+        if (blocked) resumoExclusao.append(el('p', 'Não foi possível verificar a hierarquia ou os vínculos. Exclusão indisponível.'));
         else if (linked) {
           consequence = {setores:'Os grupos e os usuários passarão para o setor de destino antes da exclusão.', grupos:'Os subgrupos passarão para o grupo de destino antes da exclusão.', subgrupos:'Os subgrupos filhos, as pastas e os documentos (inclusive arquivados) passarão para o subgrupo de destino antes da exclusão.'}[path];
           destination.add(new Option('Selecione um destino', ''));
@@ -255,14 +261,15 @@
           }
           const label = el('label', `${tipo} de destino: `);
           label.append(destination);
-          exclusao.append(el('p', `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`), label);
+          resumoExclusao.append(el('p', `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`));
+          destinoExclusao.append(label);
           if (destination.options.length === 1) {
             destination.disabled = true;
             if (path === 'subgrupos' && Number(row.filhos) > 0) {
-              exclusao.append(el('p', 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'));
+              destinoExclusao.append(el('p', 'Não há destino compatível nesta base. Mova ou exclua antes os subgrupos filhos deste subgrupo.'));
             } else {
               // Sem destino pronto: o administrador cria um agora e o conteúdo é transferido para ele.
-              exclusao.append(el('p', 'Não há destino compatível nesta base. Crie um novo destino abaixo para transferir o conteúdo e excluir.'));
+              destinoExclusao.append(el('p', 'Não há destino compatível nesta base. Crie um novo destino abaixo para transferir o conteúdo e excluir.'));
               const criar = el('div');
               criar.className = 'hierarquia-criar-destino';
               const entrada = el('input');
@@ -288,10 +295,10 @@
                 finally { criarBotao.disabled = false; }
               });
               criar.append(entrada, criarBotao);
-              exclusao.append(criar);
+              destinoExclusao.append(criar);
             }
           }
-          if (Number(row.geraisVazias) > 0) exclusao.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
+          if (Number(row.geraisVazias) > 0) resumoExclusao.append(el('p', 'A pasta Geral vazia será removida junto com o subgrupo, sem perda de documentos.'));
         }
         const remove = button('', async () => {
           if (remove.disabled) return;
@@ -323,8 +330,9 @@
         const rodape = el('div');
         rodape.className = 'hierarquia-exclusao-acoes';
         rodape.append(remove, cancelarExclusao);
-        exclusao.prepend(links);
-        exclusao.append(rodape);
+        resumoExclusao.prepend(links);
+        destinoExclusao.append(rodape);
+        exclusao.append(resumoExclusao, destinoExclusao);
         // Barra de ações do próprio item: renomear, criar subitem e excluir, em botões de ícone
         // alinhados à direita, no mesmo modelo dos botões da lixeira.
         const acoes = el('div');
