@@ -492,7 +492,7 @@ li.acoes-abertas .menu-acao svg{transform:rotate(180deg)}
 .usuario-tag{display:inline-flex;align-items:center;max-width:100%;padding:.18rem .65rem;border:1px solid #c6d7e6;border-radius:999px;background:white;color:#425d75;font-size:.8rem;font-weight:600;white-space:nowrap}
 .usuario-tag-perfil{background:#075599;border-color:#075599;color:white}
 .usuario-acoes{display:flex;flex-wrap:nowrap;justify-content:center;gap:.5rem}
-.usuario-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.35rem;background:white;color:#075599;border:1px solid #a3b9cd}
+.usuario-acoes button{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;min-width:0;padding:0;border-radius:.75rem;background:white;color:#075599;border:1px solid #a3b9cd}
 .usuario-acoes button svg{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .usuario-acoes button:hover:not(:disabled){background:#edf4fa;color:#075599}
 .usuario-acoes .usuario-excluir{background:#a52327;color:white;border-color:#a52327}
