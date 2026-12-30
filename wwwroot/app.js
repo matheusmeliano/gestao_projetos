@@ -741,13 +741,12 @@ function noArvore(chave,texto,comFilhos) {
   const li=node('li',''), linha=node('div',''), alvo=node('button',''), rotulo=node('span',texto);
   li.className='arvore-no'; linha.className='arvore-item'; alvo.type='button'; alvo.className='arvore-alvo'; rotulo.className='arvore-rotulo';
   alvo.append(svgIcone(iconePastaTraco,'arvore-icone'),rotulo); linha.append(alvo); li.append(linha);
-  const dado={li,linha,alvo,lista:null,seta:null}; nosArvore.set(chave,dado);
+  const dado={li,linha,alvo,lista:null}; nosArvore.set(chave,dado);
   if (comFilhos) {
-    const lista=node('ul',''), seta=node('button','');
-    lista.className='arvore-filhos'; seta.type='button'; seta.className='arvore-seta'; seta.append(svgIcone(iconeSetaBaixo));
-    const abrir=v=>{ lista.hidden=!v; seta.setAttribute('aria-expanded',String(v)); seta.setAttribute('aria-label',`${v?'Recolher':'Expandir'} ${texto}`); v?expandidos.add(chave):expandidos.delete(chave); };
-    seta.addEventListener('click',()=>alternar(chave));
-    linha.append(seta); li.append(lista); dado.lista=lista; dado.seta=seta; dado.abrir=abrir;
+    const lista=node('ul','');
+    lista.className='arvore-filhos';
+    const abrir=v=>{ lista.hidden=!v; alvo.setAttribute('aria-expanded',String(v)); v?expandidos.add(chave):expandidos.delete(chave); };
+    li.append(lista); dado.lista=lista; dado.abrir=abrir;
     // No primeiro carregamento a árvore abre só até os grupos: o setor abre, o grupo fica
     // recolhido e o subgrupo só aparece quando o usuário expande o grupo.
     if (!arvoreIniciada && chave.startsWith('s:')) expandidos.add(chave);
@@ -796,7 +795,7 @@ function marcarSetorAtivo() {
 function expandir(chave) {
   const n=nosArvore.get(chave);
   if (!n?.lista || !n.lista.hidden) return;
-  n.lista.hidden=false; n.seta.setAttribute('aria-expanded','true'); n.seta.setAttribute('aria-label',`Recolher ${n.alvo.querySelector('.arvore-rotulo').textContent}`); expandidos.add(chave);
+  n.lista.hidden=false; n.alvo.setAttribute('aria-expanded','true'); expandidos.add(chave);
 }
 function expandirCaminho(chave) {
   const [tipo,id]=chave.split(':');
@@ -822,7 +821,7 @@ function alternar(chave) {
 }
 function botaoAbrir(dado,rotulo,fn) {
   const b=node('button',''); b.type='button'; b.className='arvore-abrir'; b.setAttribute('aria-label',`Abrir ${rotulo}`);
-  b.append(svgIcone(iconeSetaDiagonal)); b.addEventListener('click',fn); dado.seta ? dado.linha.insertBefore(b,dado.seta) : dado.linha.append(b);
+  b.append(svgIcone(iconeSetaDiagonal)); b.addEventListener('click',fn); dado.linha.append(b);
 }
 function aplicarSetor(fs,fg,fu) {
   applied.fs=fs==null?'':String(fs); applied.fg=fg==null?'':String(fg); applied.fu=fu==null?'':String(fu);
