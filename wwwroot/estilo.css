@@ -1021,7 +1021,7 @@ html[data-tema=escuro] .hierarquia-nome{color:var(--texto)}
 html[data-tema=escuro] .hierarquia-nome-resumo{color:#8b9096}
 html[data-tema=escuro] .hierarquia-contagem{color:#8b9096}
 /* No tema escuro o painel de exclusao tem so o fundo vermelho: sem borda de cor mais viva. */
-html[data-tema=escuro] .hierarquia-exclusao{background:#2e1517;border-color:transparent}
+html[data-tema=escuro] .hierarquia-exclusao{background:#3a1c1f;border-color:transparent}
 /* No tema escuro o valor do seletor de destino é branco; desabilitado (sem destino) segue apagado. */
 html[data-tema=escuro] .hierarquia-exclusao .campo-busca-usuarios select:not(:disabled){color:#fff}
 html[data-tema=escuro] .hierarquia-item-acoes button,html[data-tema=escuro] .hierarquia-exclusao-acoes button{background:var(--fundo-suave);color:#93b8e0;border-color:#3c4146}
