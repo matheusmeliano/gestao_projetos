@@ -32,7 +32,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #nova-pasta label{gap:.4rem}
 #perfil{background:transparent;border:0;padding:0;margin:0}
 .perfil-grid{display:grid;grid-template-columns:minmax(13rem,18rem) minmax(0,1fr);gap:1.25rem;margin:1rem 0 0;align-items:start}
-.cartao-identidade{display:grid;justify-items:center;background:white;border:1px solid #d4dfeb;border-radius:.7rem;overflow:hidden;text-align:center;padding-bottom:1.5rem}
+.cartao-identidade{display:grid;justify-items:center;background:white;border:1px solid #d4dfeb;border-radius:.75rem;overflow:hidden;text-align:center;padding-bottom:1.5rem}
 .faixa-identidade{width:100%;height:6rem;background:linear-gradient(100deg,#1c5490,#123e69 55%,#0d3560)}
 .avatar-perfil{display:grid;place-items:center;position:relative;overflow:hidden;width:5.5rem;height:5.5rem;margin-top:-2.75rem;padding:0;border:4px solid white;border-radius:50%;background:white;color:#075599;cursor:pointer;box-shadow:0 1px 4px rgba(16,62,105,.2)}
 .avatar-perfil:hover:not(:disabled){background:white;color:#075599}
@@ -55,7 +55,7 @@ body:has(#acesso:not([hidden])){background:#eef3f9}
 #editar-nome svg{fill:none;stroke:currentColor}
 .chip-papel{display:inline-flex;align-items:center;gap:.4rem;margin-top:.7rem;padding:.35rem .95rem;border-radius:999px;background:#075599;color:white;font-weight:600;font-size:.9rem}
 .chip-papel svg{fill:none;stroke:currentColor}
-.cartao-dados{background:white;border:1px solid #d4dfeb;border-radius:.7rem;padding:1.25rem 1.5rem}
+.cartao-dados{background:white;border:1px solid #d4dfeb;border-radius:.75rem;padding:1.25rem 1.5rem}
 .cartao-dados h3{margin:0}
 .cartao-dados > p{margin:.15rem 0 .5rem;color:#495f75}
 .lista-dados{margin:0;padding:0}
