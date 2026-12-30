@@ -265,11 +265,15 @@
           campoDestino.className = 'campo-busca-usuarios campo-destino';
           campoDestino.append(destination);
           label.append(campoDestino);
-          const instrucao = el('p', `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`);
+          // Sem destino compatível, orienta a criar outro vínculo; com destino, orienta a escolher.
+          const semDestino = destination.options.length === 1;
+          const instrucao = el('p', semDestino
+            ? `Crie outro ${tipo.toLowerCase()} para transferir os vínculos e permitir a exclusão.`
+            : `Para excluir este ${tipo.toLowerCase()}, mova os vínculos existentes para outro ${tipo.toLowerCase()}.`);
           instrucao.className = 'hierarquia-exclusao-instrucao';
           resumoExclusao.append(instrucao);
           destinoExclusao.append(label);
-          if (destination.options.length === 1) {
+          if (semDestino) {
             destination.disabled = true;
             // Sem destino compatível, o vínculo é criado pela hierarquia (setor, grupo, subgrupo) e
             // o administrador volta para concluir a exclusão. Só o caso dos subgrupos filhos avisa.
